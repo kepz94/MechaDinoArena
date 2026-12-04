@@ -61,6 +61,10 @@ VERSION = "1.10" -- v1.10 Team Deathmatch titles
 VERSION = "1.11" -- v1.11 Free for All lineup (B: two rows of 4) + intro
 VERSION = "1.12" -- v1.12 unlock-only: FULL KIT · R$149
 VERSION = "1.13" -- v1.13 unlock-only: UNLOCK IN THE LAB
+VERSION = "1.14" -- v1.14 locked dino: UNLOCK · R$149
+-- v1.14 (Kepu 2026-12-04 16:41 "all its parts"; DinoUnlockServer 1.1): a 40-point unlock now gives the full kit too, so while script
+--   attribute PregameRobuxUnlockTextEnabled ~= false (read per draw) a locked dino's Robux button reads "UNLOCK · R$149" next to
+--   "UNLOCK · 40 PTS" (1.13: "FULL KIT · R$149"). Same purchase. false = 1.13.
 -- v1.13 (bug hunt 2026-12-04 item 6): while the player's SkillUnlockOnly is true and script attribute PregameUnlockCopyEnabled ~= false
 --   (read per draw / tap) a part the player doesn't own reads "UNLOCK IN THE LAB" and its toast "UNLOCK <PART> IN THE LAB FIRST" (1.12:
 --   BUY). false = 1.12.
@@ -1028,6 +1032,7 @@ local function drawSelect()
 		maxBtn.Visible = lk == "locked"
 		maxBtn.Text = (player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("PregameFullKitTextEnabled") ~= false)
 			and "FULL KIT · R$149" or "MAXED · R$149" -- v1.12
+		if player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("PregameRobuxUnlockTextEnabled") ~= false then maxBtn.Text = "UNLOCK · R$149" end -- v1.14
 		if lk == "locked" then goBtn.Text = "UNLOCK · 40 PTS" elseif lk == "soon" then goBtn.Text = "COMING SOON" end
 	end
 	-- the slide: parts step widens the dino and hides the roster
