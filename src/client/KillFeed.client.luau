@@ -37,6 +37,10 @@ VERSION = "1.3" -- v1.3 rank badge
 VERSION = "1.4" -- v1.4 filler bot personas: no BOT tag
 VERSION = "1.5" -- v1.5 hidden while the phone menu drawer is open
 VERSION = "1.6" -- v1.6 Free for All: no team colours
+VERSION = "1.7" -- v1.7 PC: under the First Steps card
+-- v1.7 (bug hunt 2026-11-27 item 4, 2026-12-04 item 8): on PC the feed (left, under the HardpointHUD) drew over the First Steps
+--   card (left, y 150). While script attribute KillFeedBelowFirstStepsEnabled ~= false (read per frame) and PlayerGui.FirstSteps.Card
+--   is shown, the feed's top is at least 6 px under the card. The phone feed (top-right, v1.2) is unchanged. false = 1.6.
 -- v1.6 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)): while ReplicatedStorage.Hardpoint HpMode == "ffa" and script attribute KillFeedFfaEnabled
 --   ~= false (read per line) every name is white (no blue / red teams).
 -- v1.5 (Kepu 2026-11-26 03:27 "When I press the menu button top right, I can't see anything because it's hidden behind kill feed"):
@@ -308,6 +312,13 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 		if bottom then y = bottom + 6 end
+	end
+	do -- v1.7: under the First Steps card
+		local fs = script:GetAttribute("KillFeedBelowFirstStepsEnabled") ~= false and pg:FindFirstChild("FirstSteps")
+		local card = fs and fs:IsA("ScreenGui") and fs.Enabled and fs:FindFirstChild("Card")
+		if card and card:IsA("GuiObject") and card.Visible and card.AbsoluteSize.Y > 0 then
+			y = math.max(y, card.AbsolutePosition.Y + card.AbsoluteSize.Y - gui.AbsolutePosition.Y + 6)
+		end
 	end
 	feed.Position = UDim2.fromOffset(16, y)
 	local t = os.clock()

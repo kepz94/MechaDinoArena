@@ -24,6 +24,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 save switch (Studio test set)
+-- v1.1 (bug hunt 2026-11-27 item 6 / 2026-12-04 item 8): script attribute CameraSaveEnabled (default true, read at each save; false =
+--   nothing written, CameraSaveState "off", the change stays pending) so Studio tests don't write the live settings store. false = no
+--   writes; true = 1.0.
 local STORE = "MDA_Settings_v1"
 local SAVE_GAP = 6
 local MODES = {classic = true, shift = true, shoulder = true}
@@ -53,6 +57,7 @@ local state = {} -- [player] = {value = {camTouch, camMouse, camButtonOff}, save
 local function save(player)
 	local st = state[player]
 	if not (st and store and st.changed) then return end
+	if script:GetAttribute("CameraSaveEnabled") == false then script:SetAttribute("CameraSaveState", "off") return end -- v1.1
 	local v = {camTouch = st.value.camTouch, camMouse = st.value.camMouse, camButtonOff = st.value.camButtonOff}
 	st.changed = false
 	st.lastSave = os.clock()

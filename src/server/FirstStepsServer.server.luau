@@ -34,6 +34,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 step 2 also done by swapping a part
+-- v1.1 (bug hunt 2026-12-04 item 2, Kepu 16:09 "fix the rest"): a new player can't UNLOCK a part (the free dino owns every part,
+--   SkillServer 1.19 answers "owned"), so step 2 and the +3 bonus were out of reach. While script attribute FsSwapStepEnabled ~= false
+--   (default true, read per request) step 2 is also done by a SkillRequest("slot", n, partId) with a part id (not a clear) whose
+--   SkillLastResult reads "ok" 0.3 s later, while TutStep is 0 (FsLastEvent "swap"). The "buy" path is unchanged. false = 1.0.
 script:SetAttribute("FirstStepsServerVersion", VERSION)
 local DEFAULTS = {FsEnabled = true, FsSaveEnabled = true, FsStoreName = "MDA_FirstSteps_v1", FsPts = "1,1,1,2", FsBonus = 3, FsVetWait = 15}
 for k, v in pairs(DEFAULTS) do
@@ -280,7 +285,14 @@ end
 task.spawn(function()
 	local skillRemote = ReplicatedStorage:FindFirstChild("SkillRequest") or ReplicatedStorage:WaitForChild("SkillRequest", 30)
 	if not skillRemote then script:SetAttribute("FsLastEvent", "no SkillRequest") return end
-	skillRemote.OnServerEvent:Connect(function(player, action)
+	skillRemote.OnServerEvent:Connect(function(player, action, a1, a2)
+		if action == "slot" and script:GetAttribute("FsSwapStepEnabled") ~= false then -- v1.1: a part put on a slot counts for step 2
+			if (tonumber(player:GetAttribute("TutStep")) or 0) > 0 or type(a2) ~= "string" or a2 == "" then return end
+			task.delay(0.3, function()
+				if player.Parent == Players and player:GetAttribute("SkillLastResult") == "ok" then mark(player, 2, "swap") end
+			end)
+			return
+		end
 		if action ~= "buy" then return end
 		if (tonumber(player:GetAttribute("TutStep")) or 0) > 0 then return end
 		task.delay(0.3, function()

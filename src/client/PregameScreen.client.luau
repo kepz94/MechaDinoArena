@@ -60,6 +60,10 @@ VERSION = "1.9" -- v1.9 island pick back to the Lab
 VERSION = "1.10" -- v1.10 Team Deathmatch titles
 VERSION = "1.11" -- v1.11 Free for All lineup (B: two rows of 4) + intro
 VERSION = "1.12" -- v1.12 unlock-only: FULL KIT · R$149
+VERSION = "1.13" -- v1.13 unlock-only: UNLOCK IN THE LAB
+-- v1.13 (bug hunt 2026-12-04 item 6): while the player's SkillUnlockOnly is true and script attribute PregameUnlockCopyEnabled ~= false
+--   (read per draw / tap) a part the player doesn't own reads "UNLOCK IN THE LAB" and its toast "UNLOCK <PART> IN THE LAB FIRST" (1.12:
+--   BUY). false = 1.12.
 -- v1.12 (unlock-only progression, MDA-617, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 5, ADR-016; Kepu pick "Dino + all its parts"): while
 --   the player's SkillUnlockOnly is true and script attribute PregameFullKitTextEnabled ~= false (read per draw) the Robux button of
 --   a locked dino reads "FULL KIT · R$149" (1.11: "MAXED · R$149"). Same purchase.
@@ -920,7 +924,8 @@ local function drawParts()
 			text(b, {text = partText(id), size = 9, font = BODY, color = Color3.fromRGB(170, 182, 198), x = Enum.TextXAlignment.Left, wrap = true,
 				y = Enum.TextYAlignment.Top, pos = UDim2.fromOffset(left, 18), sz = UDim2.new(1, -left - 84, 0, 24)})
 		end
-		text(b, {text = own and (at and ("SLOT " .. at) or "EQUIP") or "BUY IN THE LAB", size = 6, color = own and (at and C.yellow or C.volt) or C.red,
+		text(b, {text = own and (at and ("SLOT " .. at) or "EQUIP") or ((player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("PregameUnlockCopyEnabled") ~= false) and "UNLOCK IN THE LAB" or "BUY IN THE LAB"), size = 6, -- v1.13
+			 color = own and (at and C.yellow or C.volt) or C.red,
 			x = Enum.TextXAlignment.Right, anchor = Vector2.new(1, 0), pos = UDim2.new(1, -8, 0, 0), sz = UDim2.new(0, 80, 1, 0)})
 		if not own then b.BackgroundTransparency = 0.4 end
 		b.MouseEnter:Connect(function() setGhost(id) end)
@@ -929,7 +934,7 @@ local function drawParts()
 			press("part:" .. id)
 			if not own then
 				setGhost(id)
-				showToast("BUY " .. string.upper(partName(id)) .. " IN THE LAB FIRST")
+				showToast(((player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("PregameUnlockCopyEnabled") ~= false) and "UNLOCK " or "BUY ") .. string.upper(partName(id)) .. " IN THE LAB FIRST") -- v1.13
 				return
 			end
 			if skillRemote then skillRemote:FireServer("slot", sel.act, id) end

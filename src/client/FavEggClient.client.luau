@@ -35,6 +35,7 @@ local GuiService = game:GetService("GuiService")
 local AvatarEditorService = game:GetService("AvatarEditorService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 dino prize hint: ALL PARTS UNLOCKED
 script:SetAttribute("FavEggClientVersion", VERSION)
 for k, v in pairs({FavEggClientEnabled = true, FavEggReelTime = 4, FavEggSeenNear = 55, FavEggTestFakeFavorite = false}) do
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
@@ -135,6 +136,9 @@ end
 local KIND = {skin = "SKIN", emote = "EMOTE", trail = "TRAIL", dino = "DINO", points = "POINTS"}
 local HINT = {skin = "EQUIP IT IN THE LAB", emote = "ADDED TO YOUR EMOTE WHEEL", trail = "ON EVERY DINO",
 	dino = "PICK IT WITH THE DINO BUTTON · ALL PARTS MAXED", points = "ADDED TO YOUR SKILL POINTS"}
+-- v1.1 (bug hunt 2026-12-04 item 6): with script attribute FavEggUnlockCopyEnabled ~= false (default true, read at start) the dino
+--   prize hint reads "... · ALL PARTS UNLOCKED" (1.0: MAXED; parts have no levels since SkillServer 1.19). false = 1.0.
+if script:GetAttribute("FavEggUnlockCopyEnabled") ~= false then HINT.dino = "PICK IT WITH THE DINO BUTTON · ALL PARTS UNLOCKED" end -- v1.1
 
 -- ---------- the reveal screen ----------
 local W, H = 1000, 460

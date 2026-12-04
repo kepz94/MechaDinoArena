@@ -113,6 +113,9 @@ VERSION = "1.8" -- v1.8 the tutorial ends with the first match
 VERSION = "1.9" -- v1.9 welcome FIGHT tile: 4v4 Arena matches
 VERSION = "1.10" -- v1.10 unlock-only copy + level-1 ability cards
 VERSION = "1.11" -- v1.11 no spend step: LEVEL UP -> NEXT, 4 training steps
+VERSION = "1.12" -- v1.12 LEVEL UP reads +1 POINT
+-- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
+--   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
 --   ~= false (default true, read per draw) the LEVEL UP screen's button reads NEXT (1.10: SPEND IT), the objective box reads
 --   "STEP n/4" with 4 bars (1.10: /5, 5 bars) and the equip coach chip "STEP 2/4". false = 1.10.
@@ -2071,7 +2074,7 @@ function render()
 			else
 				local col, add = sceneColumn("LEVEL UP", nil, nil)
 				add(text(col, tostring(player:GetAttribute("SkillLevel") or 2), "title", px(14, 96), C.yellow))
-				add(text(col, "+1 skill point", "body", px(1.9, 17), C.text))
+				add(text(col, script:GetAttribute("TutPointCopyEnabled") ~= false and "+1 POINT" or "+1 skill point", "body", px(1.9, 17), C.text)) -- v1.12
 				add(cta(col, script:GetAttribute("TutSkipSpendUiEnabled") ~= false and "NEXT" or "SPEND IT", function() send("next") end)) -- v1.11
 			end
 			flash()

@@ -31,6 +31,9 @@ local RunService = game:GetService("RunService")
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 card starts folded, toast on every server
 VERSION = "1.2" -- v1.2 unlock-only: step 2 copy
+VERSION = "1.3" -- v1.3 step 2: SWAP A PART IN THE LAB
+-- v1.3 (bug hunt 2026-12-04 item 2; FirstStepsServer 1.1): while script attribute FsSwapCopyEnabled ~= false (default true, read when
+--   the copy is set) step 2 reads "SWAP A PART IN THE LAB" (1.2: "UNLOCK A PART IN THE LAB"). false = 1.2.
 -- v1.2 (unlock-only progression, MDA-617, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 5): while the player's SkillUnlockOnly is true and
 --   script attribute FsUnlockCopyEnabled ~= false step 2 reads "UNLOCK A PART IN THE LAB" (1.1: "SPEND A POINT IN THE LAB"); the
 --   tick (FirstStepsServer: SkillRequest "buy" + "ok") is unchanged.
@@ -54,6 +57,7 @@ local STEPS = {{"PLAY YOUR FIRST MATCH", "+1 PT"}, {"SPEND A POINT IN THE LAB", 
 local function fsUnlockCopy() -- v1.2
 	STEPS[2][1] = (player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("FsUnlockCopyEnabled") ~= false)
 		and "UNLOCK A PART IN THE LAB" or "SPEND A POINT IN THE LAB"
+	if script:GetAttribute("FsSwapCopyEnabled") ~= false then STEPS[2][1] = "SWAP A PART IN THE LAB" end -- v1.3
 end
 fsUnlockCopy()
 player:GetAttributeChangedSignal("SkillUnlockOnly"):Connect(fsUnlockCopy)

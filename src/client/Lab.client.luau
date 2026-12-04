@@ -148,6 +148,12 @@ VERSION = "2.2" -- v2.2 island streak progress
 VERSION = "2.3" -- v2.3 no STATS tab while every stat is maxed
 VERSION = "2.4" -- v2.4 island DINO hub
 VERSION = "2.5" -- v2.5 unlock-only layout (C)
+VERSION = "2.6" -- v2.6 DINO badge only when something can be bought
+-- v2.6 (bug hunt 2026-12-04 item 5): the DINO button's points badge showed whenever SkillLeft > 0 (after the tutorial: "1" with
+--   nothing that costs 1). While SkillUnlockOnly and script attribute LabBadgeAffordEnabled ~= false (read each 0.5 s) it shows only
+--   when SkillLeft >= SkillPartPrice and the active dino's kit is not complete (SkillKitOwned < SkillKitTotal), or SkillLeft >= 40
+--   (the dino unlock) with ReplicatedStorage DinoUnlockGate true and a dino not in OwnedDinos nor DinoComingSoon. Parts of another
+--   owned dino are not counted (the client only has the active dino's steps). The number is still SkillLeft. false = 2.5.
 -- v2.5 (unlock-only progression, MDA-616, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 4, ADR-016; Kepu 2026-11-27 pick "C: A + FULL KIT
 --   button" on docs/mockups/unlock_only_v0.1/unlock_only_v0.1_sheet.jpg; "Build" 19:43). While the player's SkillUnlockOnly is true
 --   (SkillServer 1.19) and script attribute LabUnlockLayoutEnabled ~= false (read per draw):
@@ -409,6 +415,20 @@ local shared = ReplicatedStorage:WaitForChild("SkillShared", 30)
 local remote = ReplicatedStorage:WaitForChild("SkillRequest", 30)
 L5 = {} -- v2.5: unlock-only layout helpers (script-global)
 function L5.on() return player:GetAttribute("SkillUnlockOnly") == true and script:GetAttribute("LabUnlockLayoutEnabled") ~= false end
+function L5.badgeOn(left) -- v2.6: the DINO badge only when something can be bought now (see the header)
+	if script:GetAttribute("LabBadgeAffordEnabled") == false or player:GetAttribute("SkillUnlockOnly") ~= true then return left > 0 end
+	local price = tonumber(player:GetAttribute("SkillPartPrice")) or 10
+	local own, total = tonumber(player:GetAttribute("SkillKitOwned")) or 0, tonumber(player:GetAttribute("SkillKitTotal")) or 0
+	if left >= price and own < total then return true end
+	if left >= 40 and ReplicatedStorage:GetAttribute("DinoUnlockGate") == true then
+		local owned = "," .. tostring(player:GetAttribute("OwnedDinos") or "") .. ","
+		local soon = "," .. tostring(ReplicatedStorage:GetAttribute("DinoComingSoon") or "") .. ","
+		for _, d in ipairs({"Raptor", "TRex", "Pachy", "Herrera", "Teno", "Therizino", "Dilo", "Troodon"}) do
+			if not string.find(owned, "," .. d .. ",", 1, true) and not string.find(soon, "," .. d .. ",", 1, true) then return true end
+		end
+	end
+	return false
+end
 if not shared or not remote then return end
 local ST = require(shared:WaitForChild("SkillTree"))
 local pg = player:WaitForChild("PlayerGui")
@@ -4037,6 +4057,7 @@ task.spawn(function()
 		local left = tonumber(player:GetAttribute("SkillLeft")) or 0
 		lbBadge.Text = tostring(left)
 		lbBadge.Visible = left > 0
+		if L5.badgeOn then lbBadge.Visible = L5.badgeOn(left) end -- v2.6
 		task.wait(0.5)
 	end
 end)

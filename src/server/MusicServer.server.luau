@@ -15,6 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 save switch (Studio test set)
+-- v1.1 (bug hunt 2026-11-27 item 6 / 2026-12-04 item 8): script attribute MusicSaveEnabled (default true, read at each save; false =
+--   nothing written, MusicSaveState "off") so Studio tests don't write the live settings store. true = 1.0.
 local STORE = "MDA_Settings_v1"
 local SAVE_GAP = 6
 
@@ -41,6 +44,7 @@ local pending = {} -- [player] = {value, savedValue, lastSave}
 local function save(player)
 	local st = pending[player]
 	if not (st and store) or st.value == st.savedValue then return end
+	if script:GetAttribute("MusicSaveEnabled") == false then script:SetAttribute("MusicSaveState", "off") return end -- v1.1
 	local value = st.value
 	st.lastSave = os.clock()
 	local ok = pcall(function()
