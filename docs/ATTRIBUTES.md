@@ -3767,3 +3767,4 @@ Model numbers are generator output (old version = the flag in the last column, b
 - PracticeKit 1.5: PracticeServer `PrKitUnlockOnlyEnabled` (true, per spec; also needs SkillServer `SkillUnlockOnlyEnabled`).
 - PregameScreen 1.12: `PregameFullKitTextEnabled` (true, per draw). FirstSteps 1.2: `FsUnlockCopyEnabled` (true). Tutorial 1.10: `TutUnlockCopyEnabled` (true, per draw: gear sheet, showcase chips, welcome tile).
 - Lab 2.5: `LabUnlockLayoutEnabled` (true, per draw; reads player `SkillUnlockOnly`, `SkillPartPrice`, `SkillLeft`, `SkillKitOwned`, `SkillKitTotal`, `FreeDino`, `MaxedDinos`), `LabFullKitEnabled` (true, per draw).
+- TutorialServer 1.3: `TutSkipSpendEnabled` (true, per request): the bot kill goes to step 10; steps 8 / 9 go to 10. Tutorial 1.11: `TutSkipSpendUiEnabled` (true, per draw): LEVEL UP -> NEXT, 4 training steps.

@@ -112,6 +112,10 @@ VERSION = "1.7.1" -- v1.7.1 the reveal's dino fits (wider camera)
 VERSION = "1.8" -- v1.8 the tutorial ends with the first match
 VERSION = "1.9" -- v1.9 welcome FIGHT tile: 4v4 Arena matches
 VERSION = "1.10" -- v1.10 unlock-only copy + level-1 ability cards
+VERSION = "1.11" -- v1.11 no spend step: LEVEL UP -> NEXT, 4 training steps
+-- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
+--   ~= false (default true, read per draw) the LEVEL UP screen's button reads NEXT (1.10: SPEND IT), the objective box reads
+--   "STEP n/4" with 4 bars (1.10: /5, 5 bars) and the equip coach chip "STEP 2/4". false = 1.10.
 -- v1.10 (unlock-only progression, MDA-617, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 5, ADR-016): while the player's SkillUnlockOnly is
 --   true and script attribute TutUnlockCopyEnabled ~= false (read per draw): the gear sheet reads "All unlocked. They're yours." and
 --   its part cards "UNLOCKED" (1.9: "All maxed." / "MAXED ★"); the showcase ability cards keep their type and line but drop the
@@ -454,7 +458,8 @@ local function objective(s, tip, lessons)
 	pad(body, px(0.8, 6), px(1.4, 10), px(0.9, 7), px(1.8, 14))
 	list(body, nil, px(0.35, 3), Enum.HorizontalAlignment.Left)
 	local idx = s - 3
-	text(body, ("STEP %d/5"):format(idx), "title", px(1.4, 12), C.yellow, {LayoutOrder = 1})
+	local nSteps = script:GetAttribute("TutSkipSpendUiEnabled") ~= false and 4 or 5 -- v1.11
+	text(body, ("STEP %d/%d"):format(idx, nSteps), "title", px(1.4, 12), C.yellow, {LayoutOrder = 1})
 	text(body, OBJ[s] or "", "black", px(2.3, 19), C.white, {LayoutOrder = 2, TextWrapped = false})
 	if lessons and #lessons > 1 then
 		local row = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3}, body)
@@ -470,9 +475,9 @@ local function objective(s, tip, lessons)
 	end
 	local segs = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px(0.5, 4)), LayoutOrder = 5}, body)
 	list(segs, Enum.FillDirection.Horizontal, px(0.35, 3))
-	for k = 1, 5 do
+	for k = 1, nSteps do -- v1.11 (1.10: 5)
 		local b = make("Frame", {BackgroundColor3 = k < idx and C.green or k == idx and C.yellow or C.white,
-			BackgroundTransparency = k > idx and 0.85 or 0, Size = UDim2.new(0.2, -px(0.3, 3), 1, 0), LayoutOrder = k}, segs)
+			BackgroundTransparency = k > idx and 0.85 or 0, Size = UDim2.new(1 / nSteps, -px(0.3, 3), 1, 0), LayoutOrder = k}, segs)
 		corner(b, UDim.new(0.5, 0))
 	end
 	return f
@@ -1601,7 +1606,8 @@ local function coachBuild(s)
 	stroke(chip, C.yellow, 1.5, 0.6)
 	pad(chip, px(0.6, 4), px(1.4, 10))
 	list(chip, Enum.FillDirection.Horizontal, px(1.2, 8))
-	text(chip, s == 5 and "STEP 2/5" or "STEP 5/5", "title", px(1.4, 11), C.yellow, {LayoutOrder = 1, ZIndex = 7})
+	text(chip, s == 5 and (script:GetAttribute("TutSkipSpendUiEnabled") ~= false and "STEP 2/4" or "STEP 2/5") or "STEP 5/5", -- v1.11
+		 "title", px(1.4, 11), C.yellow, {LayoutOrder = 1, ZIndex = 7})
 	text(chip, OBJ[s] or "", "black", px(2, 15), C.white, {LayoutOrder = 2, ZIndex = 7, TextWrapped = false})
 	local count = text(chip, "", "title", px(1.4, 11), C.ink, {LayoutOrder = 3, ZIndex = 7, BackgroundTransparency = 0, BackgroundColor3 = C.green})
 	corner(count, UDim.new(0, px(0.5, 4)))
@@ -2066,7 +2072,7 @@ function render()
 				local col, add = sceneColumn("LEVEL UP", nil, nil)
 				add(text(col, tostring(player:GetAttribute("SkillLevel") or 2), "title", px(14, 96), C.yellow))
 				add(text(col, "+1 skill point", "body", px(1.9, 17), C.text))
-				add(cta(col, "SPEND IT", function() send("next") end))
+				add(cta(col, script:GetAttribute("TutSkipSpendUiEnabled") ~= false and "NEXT" or "SPEND IT", function() send("next") end)) -- v1.11
 			end
 			flash()
 		else

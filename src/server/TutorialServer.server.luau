@@ -71,6 +71,13 @@ local VERSION = "1.0"
 VERSION = "1.0.1" -- v1.0.1 the bot stands in DinoIsland.Bots
 VERSION = "1.1" -- v1.1 attack lessons, auto-advance
 VERSION = "1.2" -- v1.2 lessons need a hit on the bot, lane leash
+VERSION = "1.3" -- v1.3 no spend step: the kill goes to TRAINING COMPLETE
+-- v1.3 (Kepu 2026-12-04: average new-user session 2.4 min; Studio check the same day: every new player stopped at step 8 "SPEND YOUR
+--   POINT", 1:55 into the flow. Since SkillServer 1.18 (v1048) the stat rows are maxed and the STATS tab hidden, and with 1.19 the free
+--   dino owns every part, so SkillSpent never rises and step 8 never ends; no skip, a rejoin resumes at step 3. Pick "Straight to
+--   match"): while script attribute TutSkipSpendEnabled ~= false (default true, read per request) "next" at step 7 (bot killed) goes to
+--   step 10 (TRAINING COMPLETE / PLAY YOUR FIRST MATCH), and "next" at step 8 or 9 goes to 10 too. TutPtsStart is still written. Steps
+--   8 / 9 stay in the code for the switch-off path. false = 1.2.
 script:SetAttribute("TutorialServerVersion", VERSION)
 local DEFAULTS = {TutorialEnabled = true, TrainingOrigin = Vector3.new(0, 400, 4000), TrainingLanes = 8, TrainingSpacing = 300,
 	LanePad = 120, LaneWall = 30, TutBotSpecies = "Pachy", TutBotDistance = 28, TutBotSafeHealth = 100000, TutBotFinishHealth = 40,
@@ -184,6 +191,8 @@ ground.Parent = workspace
 -- ---------- per player ----------
 local st = {} -- [player] = {bot, conns, laneConn, grantDone}
 local function setStep(p, n) p:SetAttribute("TutStep", n) end
+if script:GetAttribute("TutSkipSpendEnabled") == nil then script:SetAttribute("TutSkipSpendEnabled", true) end -- v1.3
+local function skipSpend() return script:GetAttribute("TutSkipSpendEnabled") ~= false end -- v1.3
 local function step(p) return p:GetAttribute("TutStep") or 0 end
 local function result(p, why) p:SetAttribute("TutLastResult", why) end
 local function laneUsed()
@@ -410,7 +419,8 @@ local function onNext(p)
 		if b and b.Parent then botHealth(b, A("TutBotFinishHealth")) end
 	elseif s == 7 and p:GetAttribute("TutKilled") == true then
 		p:SetAttribute("TutPtsStart", p:GetAttribute("SkillSpent") or 0)
-		setStep(p, 8)
+		setStep(p, skipSpend() and 10 or 8) -- v1.3
+	elseif (s == 8 or s == 9) and skipSpend() then setStep(p, 10) -- v1.3
 	elseif s == 8 and ((p:GetAttribute("SkillSpent") or 0) > (p:GetAttribute("TutPtsStart") or 0)
 		or (p:GetAttribute("TutReplay") == true and (p:GetAttribute("SkillLeft") or 0) == 0)) then setStep(p, 9)
 	elseif s == 9 then setStep(p, 10)
