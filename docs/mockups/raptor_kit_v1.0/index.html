@@ -1,0 +1,117 @@
+<title>Raptor Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade
+   IDEA the game's part card, one per Raptor part, in one kit language
+   PICTURE each part's Blender render, large; the current in-game look as a small "now" thumb
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:72ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.now{display:flex;gap:10px;align-items:center;margin-top:auto;padding-top:8px;border-top:1px solid var(--edge)}
+.now img{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);flex:none}
+.now span{font-size:13px;color:var(--dim)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Raptor Kit v1.0</h1>
+  <p class="lede">The same pass as Micro Missiles, done for every Raptor part. Each part is <b>redesigned in one kit style</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game. The Raptor and Pachy are the real Studio models. Each card shows the current look as a small picture at the bottom.</p>
+  <ul class="map" aria-label="Where each part sits">
+    <li style="--c:#ff5a3c"><i></i><b>Blade Claws</b> forearms + feet</li>
+    <li style="--c:#ffb23c"><i></i><b>Thrusters</b> back</li>
+    <li style="--c:#7fe9ff"><i></i><b>Shock Cannon</b> right shoulder</li>
+    <li style="--c:#f0463c"><i></i><b>Micro Missiles</b> left shoulder</li>
+    <li style="--c:#5fd16a"><i></i><b>Adrenaline</b> spine</li>
+    <li style="--c:#5aa0ff"><i></i><b>Energy Shield</b> chest sides</li>
+    <li style="--c:#5ff3ff"><i></i><b>Cloak Field</b> flanks + mast</li>
+    <li style="--c:#9fe8ff"><i></i><b>Shock Mine</b> tail</li>
+  </ul>
+
+  <div class="parts" id="parts"></div>
+
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK them, I'll build them in game one at a time, behind switches, and send you the in-game version of each before anything is published. Still open: Shock Cannon damage at level 1 (my suggestion: keep the stun and add 30 damage).</p>
+  </div>
+  <p class="meta">Raptor Kit v1.0 · Mecha Dino Arena · 4 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · current looks are Studio captures of the live parts</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"blade", c:"#ff5a3c", name:"Blade Claws", tag:"always on", does:"Mech sickle claws: your attack lands 35% harder.",
+  design:"Armoured gauntlets on both forearms. Three curved steel blades per hand with hot orange cutting edges. Raised sickle blades and steel toe claws on the feet.",
+  fx:"The blade edges glow brighter during the stalk, then the Raptor pounces and latches on. Two rakes leave orange slash arcs and sparks. Bleed ticks drip and flash.",
+  now:"now/blade.jpg", nowtxt:"Now: thin rods with red tips"},
+ {id:"thrusters", c:"#ffb23c", name:"Thrusters", tag:"button", does:"Rocket boost for 1.37 s at 2x run speed.",
+  design:"Twin jet engines on the back. Each has a spinning intake fan, a nozzle bell, a fin and an amber status strip, on swivel mounts.",
+  fx:"The engines spool up with the fans spinning, then tilt down. Ignition throws a flash and a ring of dust. The flame is layered (white core, amber, orange) with shock diamonds. Speed lines and exhaust smoke follow, then skid dust and steam venting at the stop.",
+  now:"now/thrusters.jpg", nowtxt:"Now: two plain boxes"},
+ {id:"cannon", c:"#7fe9ff", name:"Shock Cannon", tag:"button", does:"Electric ball, 200 studs. The first dino hit is stunned 1.1 s.",
+  design:"Right-shoulder cannon. Three capacitor cells on the side act as a charge meter. Four cyan coil rings and a three-prong muzzle where the ball forms.",
+  fx:"The cells fill and the coils brighten as arcs crackle between the prongs and the ball grows. The cannon recoils with a muzzle ring. The ball flies with tendrils and a lightning wake, then bursts on impact. The stun freezes the target with electric veins, crawling arcs and stars circling its head.",
+  now:"now/cannon.jpg", nowtxt:"Now: barrel with two rings"},
+ {id:"missiles", c:"#f0463c", name:"Micro Missiles", tag:"new · v0.3", does:"4 homing missiles, 6 damage each, 80 studs.",
+  design:"Left-shoulder launcher pod, matched with the Shock Cannon on the other side. The front cover flips up, and ammo lights go out one by one.",
+  fx:"The pod opens and tilts up, then fires a staggered volley with smoke trails. Four hits, each with an explosion, brick debris and a 6.",
+  now:"", nowtxt:"You approved this look already"},
+ {id:"adrenaline", c:"#5fd16a", name:"Adrenaline Injector", tag:"button", does:"Heal 25% over 3 s and run 1.4x faster while it lasts.",
+  design:"Twin glass vials in a cage on the spine, with plungers and orange knobs. Two hoses run into the base of the neck.",
+  fx:"The plungers slam down and the vials drain as green pulses run down the hoses. The body glows green in time with a heartbeat, with heal crosses, aura rings and +25%. Then a sprint with green speed lines.",
+  now:"now/adrenaline.jpg", nowtxt:"Now: one dark tank"},
+ {id:"shield", c:"#5aa0ff", name:"Energy Shield", tag:"button", does:"Block all damage for 1.5 s, at half speed.",
+  design:"Chest pylons on both sides with blue lenses and flip-up fins.",
+  fx:"The fins flare and a hex bubble snaps up around the Raptor. A Pachy charge hits it with ripples, sparks and BLOCKED. Then the bubble flickers and shatters into hex shards.",
+  now:"now/shield_cloak.jpg", nowtxt:"Now: small disc under the cloak plates"},
+ {id:"cloak", c:"#5ff3ff", name:"Cloak Field", tag:"button", does:"Nearly invisible for 3 s and bots lose you. Ends when you attack.",
+  design:"Slim rails on both flanks with hex lenses, plus a short dorsal mast.",
+  fx:"A scan ring sweeps head to tail and the Raptor dissolves with cyan edges into a faint shimmer. The bot shows a ? and looks around. The Raptor decloaks in a burst straight into the strike.",
+  now:"now/shield_cloak.jpg", nowtxt:"Now: hex plates on the flanks"},
+ {id:"mine", c:"#9fe8ff", name:"Shock Mine", tag:"button", does:"Throw a mine 60 studs. Within 6 studs: 25 damage, blasted 25 studs back, dazed 1 s.",
+  design:"A cradle on the tail holds the mines, so you can see how many charges are left. Each mine has fold-out legs, a cyan core and an LED.",
+  fx:"The tail flicks and lobs the mine, which lands and snaps its legs down. A 6-stud ring pulses and the LED blinks faster as a target comes in. Then an electric dome, bolts, a ground shock and a 25, followed by knockback and daze stars.",
+  now:"now/mine.jpg", nowtxt:"Now: plain disc"}
+];
+const vid = {missiles:"MicroMissiles_v0.3.mp4"};
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="${vid[p.id] || ("Kit_" + p.id + "_v1.0.mp4")}" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="now">${p.now ? `<img src="${p.now}" alt="${p.name} as it looks now">` : ""}<span>${p.nowtxt}</span></div>
+  </div>
+ </article>`).join("");
+}
+</script>
