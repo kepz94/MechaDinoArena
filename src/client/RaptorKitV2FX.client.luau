@@ -1,4 +1,4 @@
--- RaptorKitV2FX v1.0 (Mecha Dino Arena) — Raptor Kit v1.0 pass 2: the effects on the new part looks (LocalScript,
+-- RaptorKitV2FX v1.1 (Mecha Dino Arena) — Raptor Kit v1.0 pass 2: the effects on the new part looks (LocalScript,
 -- StarterPlayerScripts). Kepu 2026-12-04 18:00 "do this exact quality pass over all the raptor parts for design, and vfx"
 -- -> mockup docs/mockups/raptor_kit_v1.0 -> 19:11 "Okay let's build these" -> 19:46 "Yes finish the raptor first".
 -- Additive and client only: draws on every client, for every character whose part models carry RaptorKitV2Server 1.0's
@@ -29,6 +29,12 @@
 --              dino other than the owner is within 9 studs), a ring pulses out to the 6-stud trigger every 1.1 s. Core /
 --              LED: yours blue, others red (MineColors 1.0's colours). Each "MineBurst": an electric dome, 6 bolts and a
 --              ground shock ring.
+--   missiles  (v1.1, RaptorKitV2Server 1.2's "Mecha_MicroMissiles" pod, MicroMissileServer 1.0) fresh MicroStartedAt: the front
+--              cover flips up and the pod tilts up 16 degrees, each missile leaves its tube MicroOpenDelay (0.25) + i x 0.12 s
+--              after it (muzzle flash + smoke; the pod missile is hidden on this client), the heat vents glow and cool, the cover
+--              closes after 1.2 s; the missiles come back one by one as MicroReadyAt nears and the four ammo lights show the
+--              ones loaded. Each "MicroBoom" (Workspace.MicroMissileFX): an orange blast, a ring, debris and smoke, and on a hit
+--              the damage number.
 -- Effects for another player's dino are not drawn while it is cloaked (except the shield, which ends a cloak anyway).
 -- Characters farther than DRAW_DIST (260) studs from the camera are skipped.
 -- Switches (script attributes): RaptorKitFXEnabled (default true; false = nothing drawn, joints / colours restored),
@@ -40,11 +46,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local player = Players.LocalPlayer
 player:SetAttribute("RaptorKitFXVersion", VERSION)
 if script:GetAttribute("RaptorKitFXEnabled") == nil then script:SetAttribute("RaptorKitFXEnabled", true) end
-local KEYS = {"Thrusters", "Cannon", "Adrenaline", "Shield", "Cloak", "Blade", "Mine"}
+local KEYS = {"Thrusters", "Cannon", "Adrenaline", "Shield", "Cloak", "Blade", "Mine", "Missiles"} -- v1.1: + Missiles
 for _, k in ipairs(KEYS) do
 	if script:GetAttribute("RaptorKitFX" .. k .. "Enabled") == nil then script:SetAttribute("RaptorKitFX" .. k .. "Enabled", true) end
 end
@@ -55,7 +61,8 @@ end
 local DRAW_DIST = 260
 local MINE_SCALE = 5
 local MODEL_OF = {thrusters = "Mecha_Thrusters", cannon = "Mecha_ShockCannon", adrenaline = "Mecha_Adrenaline",
-	shield = "Mecha_EnergyShield", cloak = "Mecha_Cloak", blade = "Mecha_Blade", mine = "Mecha_MineCradle"}
+	shield = "Mecha_EnergyShield", cloak = "Mecha_Cloak", blade = "Mecha_Blade", mine = "Mecha_MineCradle",
+	missiles = "Mecha_MicroMissiles"} -- v1.1
 
 local C = {
 	white = Color3.fromRGB(255, 255, 255), hot = Color3.fromRGB(255, 244, 214), amber = Color3.fromRGB(255, 178, 60),
@@ -849,6 +856,116 @@ local function bladeStep(st, box, dt, t)
 	end
 end
 
+-- MICRO MISSILES (v1.1) ------------------------------------------------------------------------------------------------
+local MM_OPEN, MM_STAGGER = 0.25, 0.12
+local function missileParts(box, i)
+	local list = {}
+	for _, p in ipairs(box:GetChildren()) do
+		if p:IsA("BasePart") and p.Name:sub(1, 9) == ("Missile" .. i .. "_") then list[#list + 1] = p end
+	end
+	return list
+end
+local function missilesStep(st, box, dt, t)
+	local char = st.char
+	local k = box:GetAttribute("KitV2Scale") or 1
+	local started = tonumber(char:GetAttribute("MicroStartedAt"))
+	local ft = started and (t - started) or 99
+	local n = math.clamp(math.floor(tonumber(char:GetAttribute("MicroCount")) or 4), 1, 4)
+	local cd = math.max(0.5, tonumber(char:GetAttribute("MicroCooldown")) or 14)
+	local readyAt = tonumber(char:GetAttribute("MicroReadyAt")) or 0
+	local prog = clamp01(1 - (readyAt - t) / cd)
+	-- cover + tilt
+	local lastOut = MM_OPEN + (n - 1) * MM_STAGGER
+	local open = 0
+	if ft >= 0 and ft < 0.18 then open = ease(ft / 0.18)
+	elseif ft >= 0.18 and ft < lastOut + 0.8 then open = 1
+	elseif ft >= lastOut + 0.8 and ft < lastOut + 1.1 then open = 1 - ease((ft - lastOut - 0.8) / 0.3) end
+	local w, rest = joint(box, "Pod_ShutterPivot")
+	setJoint(w, rest, CFrame.Angles(math.rad(110 * open), 0, 0))
+	local tilt = 0
+	if ft >= 0 and ft < 0.2 then tilt = ease(ft / 0.2) elseif ft >= 0.2 and ft < 1.2 then tilt = 1 elseif ft >= 1.2 and ft < 1.6 then tilt = 1 - ease((ft - 1.2) / 0.4) end
+	local wp, rp = joint(box, "Pod_Pivot")
+	setJoint(wp, rp, CFrame.Angles(math.rad(16 * tilt), 0, 0))
+	-- missiles: gone once fired, back one by one as the recharge fills
+	st.mmShown = st.mmShown or {true, true, true, true}
+	local hidden = hiddenToMe(char)
+	for i = 0, 3 do
+		local fired = ft >= 0 and ft < cd + 1 and i < n and ft >= MM_OPEN + i * MM_STAGGER
+		local loaded = (not fired) or prog >= (i + 1) / 4
+		if fired and prog >= 1 then loaded = true end
+		if not loaded or st.mmShown[i + 1] ~= loaded then -- every frame while hidden (CloakFX's restore puts LTM back to 0)
+			for _, p in ipairs(missileParts(box, i)) do p.LocalTransparencyModifier = loaded and 0 or 1 end
+		end
+		if st.mmShown[i + 1] ~= loaded then
+			st.mmShown[i + 1] = loaded
+			if not loaded and not hidden and ft < lastOut + 0.3 then
+				local hole = box:FindFirstChild("Pod_TubeHole" .. i)
+				local shell = box:FindFirstChild("Pod_Shell")
+				if hole then
+					local fwd = shell and shell.CFrame.LookVector or Vector3.zero
+					flash(hole.Position + fwd * 0.2 * k, C.hot, 0.3 * k, 1.4 * k, 0.14)
+					burstAt(hole.Position + fwd * 0.3 * k, ColorSequence.new(C.steam), 6, 6 * k, 0.8 * k, 0.6, SMOKE)
+				end
+			end
+		end
+		local light = box:FindFirstChild("Pod_AmmoLight" .. i)
+		if light then
+			setColor(light, loaded and baseColor(light) or C.dark)
+			setMat(light, loaded and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		end
+	end
+	-- heat vents
+	local heat = (ft >= 0 and ft < 3) and clamp01(1 - (ft - 0.4) / 2.6) or 0
+	for i = 0, 2 do
+		local v = box:FindFirstChild("Pod_Vent" .. i)
+		if v then
+			if heat > 0.05 then setMat(v, Enum.Material.Neon) setColor(v, C.dark:Lerp(C.glow, heat))
+			else setMat(v, Enum.Material.SmoothPlastic) setColor(v, baseColor(v)) end
+		end
+	end
+end
+local function microBoom(p)
+	if not on("Missiles") then return end
+	note("missiles", "boom")
+	local pos = p.Position
+	flash(pos, C.hot, 0.6, 4.2, 0.22)
+	flash(pos, C.orange, 1, 5.5, 0.32)
+	burstAt(pos, ColorSequence.new(C.hot, C.orange), 14, 22, 0.5, 0.35, SPARK)
+	burstAt(pos, ColorSequence.new(Color3.fromRGB(90, 90, 96)), 8, 7, 2.2, 0.9, SMOKE)
+	for i = 1, 6 do
+		local d = fxPart(Enum.PartType.Block, Vector3.one * (0.25 + math.random() * 0.25), CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), C.slate, 0, Enum.Material.SmoothPlastic)
+		local v = Vector3.new(math.random() - 0.5, 0.6 + math.random(), math.random() - 0.5).Unit * (6 + math.random() * 6)
+		tween(d, 0.5, {CFrame = d.CFrame + v, Transparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		Debris:AddItem(d, 0.55)
+	end
+	local g = groundBelow(pos + Vector3.new(0, 1, 0), fxFolder)
+	if (pos - g).Magnitude < 6 then disc(g + Vector3.new(0, 0.1, 0), C.orange, 1, 7, 0.35, 0.3) end
+	local dealt = tonumber(p:GetAttribute("MicroDamage")) or 0
+	if dealt > 0 then
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(70, 46)
+		bb.LightInfluence = 0
+		bb.AlwaysOnTop = true
+		local anchor = fxPart(Enum.PartType.Ball, Vector3.one * 0.1, CFrame.new(pos + Vector3.new(0, 1.5, 0)), C.white, 1)
+		bb.Adornee = anchor
+		local tl = Instance.new("TextLabel")
+		tl.BackgroundTransparency = 1
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.Text = tostring(math.floor(dealt + 0.5))
+		tl.Font = Enum.Font.FredokaOne
+		tl.TextScaled = true
+		tl.TextColor3 = Color3.fromRGB(255, 235, 200)
+		tl.TextStrokeColor3 = Color3.fromRGB(150, 30, 20)
+		tl.TextStrokeTransparency = 0
+		tl.Parent = bb
+		bb.Parent = player:FindFirstChildOfClass("PlayerGui") or fxFolder
+		tween(anchor, 0.8, {CFrame = anchor.CFrame + Vector3.new(0, 3, 0)})
+		tween(tl, 0.8, {TextTransparency = 1, TextStrokeTransparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Debris:AddItem(bb, 0.85)
+		Debris:AddItem(anchor, 0.85)
+	end
+end
+
 -- MINES ---------------------------------------------------------------------------------------------------------------
 -- the kit mine in its own space (SM_Mine0 pivot = origin; Roblox axes; sizes of RaptorKitLooksV2 1.0 x MINE_SCALE)
 local MINE_PARTS = {
@@ -1075,6 +1192,8 @@ workspace.DescendantAdded:Connect(function(d)
 		task.defer(function() if d.Parent and on("Mine") and not mines[d] then pcall(buildMine, d) end end)
 	elseif d:IsA("BasePart") and d.Name == "MineBurst" and d.Parent == workspace then
 		task.defer(function() pcall(mineBurst, d) end)
+	elseif d:IsA("BasePart") and d.Name == "MicroBoom" and d.Parent and d.Parent.Name == "MicroMissileFX" then -- v1.1
+		task.defer(function() pcall(microBoom, d) end)
 	end
 end)
 workspace.ChildRemoved:Connect(function(c) if mines[c] then dropMine(c) end end)
@@ -1092,6 +1211,7 @@ local STEPS = {
 	{key = "shield", flag = "Shield", fn = shieldStep},
 	{key = "cloak", flag = "Cloak", fn = cloakStep},
 	{key = "blade", flag = "Blade", fn = bladeStep},
+	{key = "missiles", flag = "Missiles", fn = missilesStep}, -- v1.1
 }
 local wasOn = {}
 local lastCount = -1

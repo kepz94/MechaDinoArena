@@ -410,6 +410,10 @@ VERSION = "1.51" -- v1.51 Sap Wall hold-to-aim: arc + wall ghost (MDA-549)
 VERSION = "1.52" -- v1.52 Sap Wall: no hold, the arc flashes on the throw (MDA-550)
 VERSION = "1.53" -- v1.53 tether aim stamps on PC too (MDA-552)
 VERSION = "1.54" -- v1.54 island spawn lock
+VERSION = "1.55" -- v1.55 Micro Missiles button
+-- v1.55 (Raptor Kit v1.0 pass 3, MicroMissileServer 1.0): TIMED_PARTS.mmissile = {"Micro", "DinoMicroMissileRequest", "MICRO MISSILES"},
+--   a normal press (the server picks the target). Switch: script attribute MechaButtonsMicroEnabled (default true, read at start;
+--   false = 1.54).
 -- v1.54 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 3; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
 --   picks "Island PROTECTED timer", "Attacks only"): while the character attribute HubSafe is true (islet + 3 s guard)
 --   a press / aim / tactical start of a slot holding an ATTACK or CONTROL part (HubLockRules.ATTACK_PARTS) is dropped
@@ -656,6 +660,7 @@ if DILO_BTN then -- v1.35: the dilo's mecha parts (build 1)
 end
 local SCOPE_BTN = DILO_BTN and script:GetAttribute("MechaButtonsScopeEnabled") ~= false -- v1.47
 if script:GetAttribute("MechaButtonsCruiseEnabled") ~= false then TIMED_PARTS.cmissile = {"Cruise", "DinoCruiseMissileRequest", "CRUISE MISSILE"} end -- v1.49
+if script:GetAttribute("MechaButtonsMicroEnabled") ~= false then TIMED_PARTS.mmissile = {"Micro", "DinoMicroMissileRequest", "MICRO MISSILES"} end -- v1.55
 if SCOPE_BTN then TIMED_PARTS.dscope = {"DiloPartScope", "DinoDiloScopeRequest", "SNIPER SCOPE"} end -- v1.47
 if script:GetAttribute("MechaButtonsTrooEnabled") == nil then script:SetAttribute("MechaButtonsTrooEnabled", true) end -- v1.39
 local TROO_BTN = script:GetAttribute("MechaButtonsTrooEnabled") ~= false

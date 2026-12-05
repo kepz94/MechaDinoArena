@@ -8,7 +8,7 @@
 --   and ATTACK_BUTTONS = the phone's main-attack buttons (ArenaTouch names); LEAP / HOP / RUN are not in them.
 -- isAttackPart(id) -> bool; isAttackMove(name) -> bool; isAttackButton(name) -> bool; locked(char, switchOn) -> bool.
 local M = {}
-M.Version = "1.0"
+M.Version = "1.1"
 M.ATTACK_PARTS = {}
 for _, id in ipairs({
 	-- ATTACK
@@ -21,6 +21,9 @@ M.ATTACK_MOVES = {Bite = true, Pounce = true, Ram = true, Headbutt = true, Slash
 	DiloAttack = true, TrooAttack = true}
 M.ATTACK_BUTTONS = {Bite = true, PounceMain = true, Ram = true, HeadbuttMain = true, SlashMain = true, TenoMain = true, TheriMain = true,
 	DiloMain = true, TrooMain = true}
+
+-- v1.1 (Raptor Kit v1.0 pass 3): + "mmissile" Micro Missiles (ATTACK). Switch: none (the calling scripts' own switches apply).
+M.ATTACK_PARTS.mmissile = true
 
 function M.isAttackPart(id) return type(id) == "string" and M.ATTACK_PARTS[id] == true end
 function M.isAttackMove(name) return type(name) == "string" and M.ATTACK_MOVES[name] == true end

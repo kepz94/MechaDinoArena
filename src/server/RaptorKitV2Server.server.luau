@@ -1,4 +1,4 @@
--- RaptorKitV2Server v1.1 (Mecha Dino Arena) — Raptor Kit v1.0 looks on the live parts. Kepu 2026-12-04 18:00 "do this exact
+-- RaptorKitV2Server v1.2 (Mecha Dino Arena) — Raptor Kit v1.0 looks on the live parts. Kepu 2026-12-04 18:00 "do this exact
 -- quality pass over all the raptor parts for design, and vfx" -> mockup docs/mockups/raptor_kit_v1.0 -> 19:11 "Okay let's
 -- build these". Pass 1 = the new LOOKS (the effects come in pass 2, Micro Missiles in pass 3).
 -- Additive: no part script changes. When a part script builds its model on a Raptor (a Model named below appears in a
@@ -35,11 +35,17 @@
 --   kit build fails keeps the old card model. Switch: script attribute RaptorKitV2LabEnabled (default true, read when a
 --   card is stored; RaptorKitV2Enabled false or the part's RaptorKitV2<Key>Enabled false also keeps the old card).
 --   Diagnostic: script RaptorKitV2LabCards (comma list of ids redone).
+-- v1.2 (Raptor Kit pass 3, Micro Missiles; RaptorKitLooksV2 1.1 "missiles" rows): while a Raptor's MicroEnabled is true
+--   (SkillEffects 1.65) a Model "Mecha_MicroMissiles" holds the left-shoulder launcher pod ("KitV2_missiles"; MicroMissileServer 1.0
+--   fires from its Pod_TubeHole0..3, RaptorKitV2FX 1.1 animates it); removed when MicroEnabled goes false. Lab card: a
+--   BindableFunction "BuildPreview_mmissile" under this script (LabPreviewServer 1.2 plug-and-play, PreviewBody "Raptor") builds the
+--   pod on the mannequin it is given. Switch: script attribute RaptorKitV2MissilesEnabled (default true; false = no pod, no card).
+--   Character diagnostic KitV2_missiles.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local VERSION = "1.1"
+local VERSION = "1.2"
 script:SetAttribute("RaptorKitV2ServerVersion", VERSION)
 if script:GetAttribute("RaptorKitV2Enabled") == nil then script:SetAttribute("RaptorKitV2Enabled", true) end
 
@@ -55,6 +61,7 @@ for _, v in pairs(KEYS) do
 	if script:GetAttribute("RaptorKitV2" .. v.flag .. "Enabled") == nil then script:SetAttribute("RaptorKitV2" .. v.flag .. "Enabled", true) end
 end
 if script:GetAttribute("RaptorKitV2MineEnabled") == nil then script:SetAttribute("RaptorKitV2MineEnabled", true) end
+if script:GetAttribute("RaptorKitV2MissilesEnabled") == nil then script:SetAttribute("RaptorKitV2MissilesEnabled", true) end -- v1.2
 
 local Kit
 local function kit()
@@ -186,6 +193,25 @@ local function refreshCradle(char)
 	cradleShow(char, holder)
 end
 
+-- v1.2: the Micro Missiles pod (no part script builds a body part for it)
+local function refreshPod(char)
+	local holder = char:FindFirstChild("Mecha_MicroMissiles")
+	local want = char:GetAttribute("MicroEnabled") == true and enabled("Missiles")
+	local K = want and kit()
+	if not (want and K and K.isRaptor(char)) then
+		if holder then holder:Destroy() end
+		return
+	end
+	if holder then return end
+	holder = Instance.new("Model")
+	holder.Name = "Mecha_MicroMissiles"
+	local box, why = K.dress(char, "missiles", holder, {})
+	if not box then char:SetAttribute("KitV2_missiles", why or "fail") holder:Destroy() return end
+	holder.Parent = char
+	char:SetAttribute("KitV2_missiles", "on")
+	bump()
+end
+
 local watched = setmetatable({}, {__mode = "k"})
 local function watchChar(char)
 	if watched[char] then return end
@@ -199,8 +225,10 @@ local function watchChar(char)
 	end)
 	char:GetAttributeChangedSignal("MineEnabled"):Connect(function() refreshCradle(char) end)
 	char:GetAttributeChangedSignal("MineChargesLeft"):Connect(function() cradleShow(char, char:FindFirstChild("Mecha_MineCradle")) end)
-	char:GetAttributeChangedSignal("Species"):Connect(function() refreshCradle(char) end)
+	char:GetAttributeChangedSignal("Species"):Connect(function() refreshCradle(char) refreshPod(char) end)
+	char:GetAttributeChangedSignal("MicroEnabled"):Connect(function() refreshPod(char) end) -- v1.2
 	task.defer(refreshCradle, char)
+	task.defer(refreshPod, char) -- v1.2
 end
 
 -- players and bots (bots live in a folder on the island): every Humanoid's parent Model, wherever it is
@@ -302,3 +330,22 @@ task.spawn(function()
 	folder.ChildAdded:Connect(function(c) task.defer(redoCard, folder, c) end)
 	for _, c in ipairs(folder:GetChildren()) do task.defer(redoCard, folder, c) end
 end)
+
+-- v1.2: the Micro Missiles Lab card (LabPreviewServer 1.2 finds BuildPreview_<pathId> under ServerScriptService)
+do
+	local fn = script:FindFirstChild("BuildPreview_mmissile") or Instance.new("BindableFunction")
+	fn.Name = "BuildPreview_mmissile"
+	fn:SetAttribute("PreviewBody", "Raptor")
+	fn.OnInvoke = function(body)
+		if typeof(body) ~= "Instance" or not body:IsA("Model") or not enabled("Missiles") then return nil end
+		local K = kit()
+		if not K then return nil end
+		local holder = Instance.new("Model")
+		holder.Name = "Mecha_MicroMissiles"
+		holder.Parent = body
+		local box = K.dress(body, "missiles", holder, {})
+		if not box then holder:Destroy() return nil end
+		return holder
+	end
+	fn.Parent = script
+end

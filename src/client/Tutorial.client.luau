@@ -114,6 +114,7 @@ VERSION = "1.9" -- v1.9 welcome FIGHT tile: 4v4 Arena matches
 VERSION = "1.10" -- v1.10 unlock-only copy + level-1 ability cards
 VERSION = "1.11" -- v1.11 no spend step: LEVEL UP -> NEXT, 4 training steps
 VERSION = "1.12" -- v1.12 LEVEL UP reads +1 POINT
+VERSION = "1.13" -- v1.13 Micro Missiles ability card (Raptor Kit v1.0 pass 3): SC_INFO.mmissile (ATTACK), no switch (a card line only)
 -- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
 --   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
@@ -1155,6 +1156,7 @@ local SC_INFO = {
 	osleep = {"CONTROL", "Fire a sleep dart. The target and one enemy next to it are out cold until something hits them.", {{"SLEEP", "3.4 S"}, {"TARGETS", "2"}, {"RANGE", "120"}, {"CD", "8.9 S"}}},
 	osentry = {"ATTACK", "Throw twin turrets. They shoot the nearest enemy until they run dry.", {{"DMG", "UP TO 20"}, {"TIME", "10.8 S"}, {"RANGE", "60"}, {"CD", "16.3 S"}}},
 }
+SC_INFO.mmissile = {"ATTACK", "Your shoulder pod fires 4 homing missiles at the nearest enemy.", {{"DMG", "6 EACH"}, {"MISSILES", "4"}, {"RANGE", "80"}, {"CD", "14 S"}}} -- v1.13
 local function scHead(stats) -- the row's headline: DMG if any, else the first stat
 	for _, kv in ipairs(stats) do
 		if kv[1] == "DMG" then

@@ -714,6 +714,16 @@ local function applyChar(char, st)
 	local mjam = false
 	if mnOn and e.mineJam == true then mjam = true end
 	char:SetAttribute("MineJam", mjam)
+	-- v1.65: Micro Missiles (path "mmissile", SkillTree 1.98; bought AND slotted, as every raptor button part)
+	if script:GetAttribute("SkillEffectsRaptorMicroEnabled") ~= false then
+		local mmOn = false
+		if live and (e.mmCount or 0) > 0 and inSlot("mmissile") then mmOn = true end
+		if char:GetAttribute("MicroEnabled") ~= mmOn then char:SetAttribute("MicroEnabled", mmOn) end
+		char:SetAttribute("MicroCount", mmOn and e.mmCount or 0)
+		char:SetAttribute("MicroDamage", mmOn and e.mmDamage or 0)
+		char:SetAttribute("MicroRange", mmOn and e.mmRange or 0)
+		char:SetAttribute("MicroCooldown", mmOn and e.mmCooldown or 0)
+	end
 	char:SetAttribute("MineLaunch", mnOn and (e.mineLaunch or 0) or 0) -- v1.10
 	char:SetAttribute("MineDaze", mnOn and (e.mineDaze or 0) or 0) -- v1.10
 	if DOME_ON then -- v1.13: Battering Dome (pachy only)
@@ -1801,6 +1811,11 @@ VERSION = "1.63" -- v1.63 Herrera Cruise Missile attributes (MDA-519)
 VERSION = "1.64" -- v1.64 dilo Toxin Mortar impact blast attribute (MDA-551)
 -- v1.64 (MDA-551; SkillTree 1.95): the Toxin Mortar (dmortar) also writes DiloPartMortarBlast from dMortarBlast (10 / 15 / 20 by
 --   rank, 0 when off). Switch: script attribute SkillEffectsDiloMortarBlastEnabled (default true, read at start; false = 1.63).
+VERSION = "1.65" -- v1.65 Raptor Micro Missiles attributes (Raptor Kit v1.0 pass 3)
+-- v1.65 (SkillTree 1.98, Kepu 2026-12-04 "Okay let's build these"): the Micro Missiles part (mmissile) writes MicroEnabled (bought AND
+--   slotted) and MicroCount / MicroDamage / MicroRange / MicroCooldown from mmCount / mmDamage / mmRange / mmCooldown (0 when off).
+--   Switch: script attribute SkillEffectsRaptorMicroEnabled (default true, read at each write; false = 1.64, nothing written).
+if script:GetAttribute("SkillEffectsRaptorMicroEnabled") == nil then script:SetAttribute("SkillEffectsRaptorMicroEnabled", true) end
 script:SetAttribute("SkillEffectsVersion", VERSION)
 if script:GetAttribute("SkillEffectsBotPassEnabled") == nil then script:SetAttribute("SkillEffectsBotPassEnabled", true) end
 do

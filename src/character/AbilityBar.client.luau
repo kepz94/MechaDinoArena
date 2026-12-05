@@ -201,6 +201,9 @@ VERSION = "1.42" -- v1.42 Sniper Scope tile (MDA-517)
 VERSION = "1.43" -- v1.43 Cruise Missile tile (MDA-524)
 VERSION = "1.44" -- v1.44 pre-match padlocks
 VERSION = "1.45" -- v1.45 island spawn padlocks
+VERSION = "1.46" -- v1.46 Micro Missiles tile
+-- v1.46 (Raptor Kit v1.0 pass 3): TIMED_PARTS.mmissile = "Micro" (recharge fill + seconds from MicroReadyAt / MicroCooldown).
+--   Switch: script attribute AbilityBarMicroEnabled (default true, read at start; false = 1.45).
 -- v1.45 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 3; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
 --   picks "Island PROTECTED timer", "Attacks only"): while the character attribute HubSafe is true (islet + 3 s guard)
 --   the attack move tiles (HubLockRules.ATTACK_MOVES; not LEAP / HOP / JUMP) and the slot tiles holding an ATTACK or
@@ -354,6 +357,7 @@ if script:GetAttribute("AbilityBarScopeEnabled") == nil then script:SetAttribute
 if script:GetAttribute("AbilityBarScopeEnabled") ~= false then TIMED_PARTS.dscope = "DiloPartScope" end -- v1.42
 if script:GetAttribute("AbilityBarCruiseEnabled") == nil then script:SetAttribute("AbilityBarCruiseEnabled", true) end -- v1.43
 if script:GetAttribute("AbilityBarCruiseEnabled") ~= false then TIMED_PARTS.cmissile = "Cruise" end -- v1.43
+if script:GetAttribute("AbilityBarMicroEnabled") ~= false then TIMED_PARTS.mmissile = "Micro" end -- v1.46
 if script:GetAttribute("AbilityBarSapChargesEnabled") ~= false and script:GetAttribute("AbilityBarTrooPartsEnabled") ~= false then
 	CHARGE_ATTR.osapwall = {"TrooPartSapLeft", "TrooPartSapCharges"} -- v1.41
 end

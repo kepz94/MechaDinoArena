@@ -1,4 +1,4 @@
--- RaptorKitLooksV2 v1.0 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/raptor_kit_v1.0/scripts:
+-- RaptorKitLooksV2 v1.1 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/raptor_kit_v1.0/scripts:
 -- k1_models.py + h_common.py + d_parts.py, exported by k_export.py to kit_spec.json, converted to this module). Kepu 2026-12-04
 -- 18:00 "do this exact quality pass over all the raptor parts for design, and vfx" -> mockup docs/mockups/raptor_kit_v1.0
 -- (Raptor Kit v1.0) -> 19:11 "Okay let's build these". Do not edit the PIECES by hand: change the Blender design, re-export.
@@ -22,8 +22,11 @@
 --     every existing effect / script that finds it by name keeps working.
 --   Only on a Raptor (char attribute Species "Raptor", or no Species and a Torso with "Torso_band6", i.e. a Raptor mannequin).
 -- Scale: k = Torso.Torso_body.Size.Y / 2.6 (2.6 = its height in this space).
+-- v1.1 (Raptor Kit pass 3, Micro Missiles): + the 74 "missiles" rows (Pod_* / Missile*: the left-shoulder launcher pod of
+--   docs/mockups/raptor_micro_missiles_v0.3, same export): pivots Pod_Pivot (the pod tilts on its hinge), Pod_ShutterPivot (the
+--   front cover flips up), Missile0..3 (each missile in its tube). Everything else as 1.0.
 local M = {}
-M.Version = "1.0"
+M.Version = "1.1"
 M.RING_SEGS = 10
 local R0 = {0, 0, 1, 0, 1, 0, -1, 0, 0}
 M.SEG_REST = { -- each segment Root's rest frame in this space (all share one rotation)
@@ -153,6 +156,80 @@ local ROWS = {
 {"cloak","CL_RailR","B","Torso",false,{1.21,.75,-.7},0x3a4350,"M",{.12,.36,3.2}},
 {"cloak","CL_RailTrimL","B","Torso",false,{-1.27,.93,-.7},0x8e9aa8,"M",{.04,.04,3}},
 {"cloak","CL_RailTrimR","B","Torso",false,{1.27,.93,-.7},0x8e9aa8,"M",{.04,.04,3}},
+{"missiles","Missile0","E","Torso","Pod_Pivot",{-2.34,2.59,-1.89}},
+{"missiles","Missile0_Band","C","Torso","Missile0",{-2.34,2.59,-2.14},0x7fe9ff,"N",{.27,.06,.27},1,.135,.135},
+{"missiles","Missile0_Body","C","Torso","Missile0",{-2.34,2.59,-1.89},0xc9d2dc,"M",{.26,.78,.26},1,.13,.13},
+{"missiles","Missile0_Fin0","B","Torso","Missile0",{-2.22,2.71,-1.59,.7071,.7071,0,-.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile0_Fin1","B","Torso","Missile0",{-2.46,2.71,-1.59,.7071,-.7071,0,.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile0_Fin2","B","Torso","Missile0",{-2.46,2.47,-1.59,-.7071,-.7071,0,.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile0_Fin3","B","Torso","Missile0",{-2.22,2.47,-1.59,-.7071,.7071,0,-.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile0_Nose","C","Torso","Missile0",{-2.34,2.59,-2.39},0xf0463c,"N",{.26,.24,.26},1,.13,.02},
+{"missiles","Missile0_Nozzle","C","Torso","Missile0",{-2.34,2.59,-1.46},0x2b2f35,"M",{.22,.1,.22},1,.09,.11},
+{"missiles","Missile1","E","Torso","Pod_Pivot",{-1.76,2.59,-1.89}},
+{"missiles","Missile1_Band","C","Torso","Missile1",{-1.76,2.59,-2.14},0x7fe9ff,"N",{.27,.06,.27},1,.135,.135},
+{"missiles","Missile1_Body","C","Torso","Missile1",{-1.76,2.59,-1.89},0xc9d2dc,"M",{.26,.78,.26},1,.13,.13},
+{"missiles","Missile1_Fin0","B","Torso","Missile1",{-1.64,2.71,-1.59,.7071,.7071,0,-.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile1_Fin1","B","Torso","Missile1",{-1.88,2.71,-1.59,.7071,-.7071,0,.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile1_Fin2","B","Torso","Missile1",{-1.88,2.47,-1.59,-.7071,-.7071,0,.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile1_Fin3","B","Torso","Missile1",{-1.64,2.47,-1.59,-.7071,.7071,0,-.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile1_Nose","C","Torso","Missile1",{-1.76,2.59,-2.39},0xf0463c,"N",{.26,.24,.26},1,.13,.02},
+{"missiles","Missile1_Nozzle","C","Torso","Missile1",{-1.76,2.59,-1.46},0x2b2f35,"M",{.22,.1,.22},1,.09,.11},
+{"missiles","Missile2","E","Torso","Pod_Pivot",{-2.34,2.05,-1.89}},
+{"missiles","Missile2_Band","C","Torso","Missile2",{-2.34,2.05,-2.14},0x7fe9ff,"N",{.27,.06,.27},1,.135,.135},
+{"missiles","Missile2_Body","C","Torso","Missile2",{-2.34,2.05,-1.89},0xc9d2dc,"M",{.26,.78,.26},1,.13,.13},
+{"missiles","Missile2_Fin0","B","Torso","Missile2",{-2.22,2.17,-1.59,.7071,.7071,0,-.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile2_Fin1","B","Torso","Missile2",{-2.46,2.17,-1.59,.7071,-.7071,0,.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile2_Fin2","B","Torso","Missile2",{-2.46,1.93,-1.59,-.7071,-.7071,0,.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile2_Fin3","B","Torso","Missile2",{-2.22,1.93,-1.59,-.7071,.7071,0,-.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile2_Nose","C","Torso","Missile2",{-2.34,2.05,-2.39},0xf0463c,"N",{.26,.24,.26},1,.13,.02},
+{"missiles","Missile2_Nozzle","C","Torso","Missile2",{-2.34,2.05,-1.46},0x2b2f35,"M",{.22,.1,.22},1,.09,.11},
+{"missiles","Missile3","E","Torso","Pod_Pivot",{-1.76,2.05,-1.89}},
+{"missiles","Missile3_Band","C","Torso","Missile3",{-1.76,2.05,-2.14},0x7fe9ff,"N",{.27,.06,.27},1,.135,.135},
+{"missiles","Missile3_Body","C","Torso","Missile3",{-1.76,2.05,-1.89},0xc9d2dc,"M",{.26,.78,.26},1,.13,.13},
+{"missiles","Missile3_Fin0","B","Torso","Missile3",{-1.64,2.17,-1.59,.7071,.7071,0,-.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile3_Fin1","B","Torso","Missile3",{-1.88,2.17,-1.59,.7071,-.7071,0,.7071,.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile3_Fin2","B","Torso","Missile3",{-1.88,1.93,-1.59,-.7071,-.7071,0,.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile3_Fin3","B","Torso","Missile3",{-1.64,1.93,-1.59,-.7071,.7071,0,-.7071,-.7071,0,0,0,1},0x3a4350,"M",{.05,.14,.22}},
+{"missiles","Missile3_Nose","C","Torso","Missile3",{-1.76,2.05,-2.39},0xf0463c,"N",{.26,.24,.26},1,.13,.02},
+{"missiles","Missile3_Nozzle","C","Torso","Missile3",{-1.76,2.05,-1.46},0x2b2f35,"M",{.22,.1,.22},1,.09,.11},
+{"missiles","Pod_AmmoLight0","B","Torso","Pod_Pivot",{-2.785,2.1,-.2},0xf0463c,"N",{.04,.16,.16}},
+{"missiles","Pod_AmmoLight1","B","Torso","Pod_Pivot",{-2.785,2.1,-.48},0xf0463c,"N",{.04,.16,.16}},
+{"missiles","Pod_AmmoLight2","B","Torso","Pod_Pivot",{-2.785,2.1,-.76},0xf0463c,"N",{.04,.16,.16}},
+{"missiles","Pod_AmmoLight3","B","Torso","Pod_Pivot",{-2.785,2.1,-1.04},0xf0463c,"N",{.04,.16,.16}},
+{"missiles","Pod_Bracket","B","Torso",false,{-1.5,1.34,-.75},0x3a4350,"M",{.62,.42,1.5}},
+{"missiles","Pod_BracketCap","B","Torso",false,{-1.5,1.58,-.75},0x7b8590,"M",{.66,.08,1.2}},
+{"missiles","Pod_FaceFrame","B","Torso","Pod_Pivot",{-2.05,2.32,-2.16},0x2b2f35,"M",{1.29,1.19,.12}},
+{"missiles","Pod_HingeBarrel","C","Torso",false,{-2.05,1.695,.15},0x8e9aa8,"M",{1.42,.4,.4},0,.2,.2},
+{"missiles","Pod_HingeCapO","C","Torso",false,{-2.78,1.695,.15},0x7fe9ff,"N",{.06,.28,.28},0,.14,.14},
+{"missiles","Pod_Pivot","E","Torso",false,{-2.05,1.695,.15}},
+{"missiles","Pod_Rear","B","Torso","Pod_Pivot",{-2.05,2.37,.35},0x2b2f35,"M",{1.05,.8,.12}},
+{"missiles","Pod_Shell","B","Torso","Pod_Pivot",{-2.05,2.32,-.95},0x3a4350,"M",{1.25,1.15,2.5}},
+{"missiles","Pod_Shutter","B","Torso","Pod_ShutterPivot",{-2.05,2.32,-2.42},0x3a4350,"M",{1.31,1.17,.09}},
+{"missiles","Pod_ShutterChev1","B","Torso","Pod_ShutterPivot",{-2.23,2.32,-2.51,.866,.5,0,-.5,.866,0,0,0,1},0xf0463c,"N",{.09,.55,.03}},
+{"missiles","Pod_ShutterChev2","B","Torso","Pod_ShutterPivot",{-1.87,2.32,-2.51,.866,-.5,0,.5,.866,0,0,0,1},0xf0463c,"N",{.09,.55,.03}},
+{"missiles","Pod_ShutterPivot","E","Torso","Pod_Pivot",{-2.05,2.915,-2.4}},
+{"missiles","Pod_ShutterPlate","B","Torso","Pod_ShutterPivot",{-2.05,2.32,-2.48},0x7b8590,"M",{1,.85,.04}},
+{"missiles","Pod_SideChevron","B","Torso","Pod_Pivot",{-2.785,2.1,-1.5},0xf0463c,"N",{.04,.1,.5}},
+{"missiles","Pod_SidePlate","B","Torso","Pod_Pivot",{-2.725,2.32,-.9},0x8e9aa8,"M",{.1,.95,2.1}},
+{"missiles","Pod_SideStrip","B","Torso","Pod_Pivot",{-2.785,2.5,-.9},0x7fe9ff,"N",{.04,.07,1.8}},
+{"missiles","Pod_Strut","B","Torso",false,{-1.78,1.55,-.2},0x2b2f35,"M",{.26,.6,.3}},
+{"missiles","Pod_TopArmor","B","Torso","Pod_Pivot",{-2.05,2.955,-.85},0x7b8590,"M",{1.37,.12,2.2}},
+{"missiles","Pod_TopRidge","B","Torso","Pod_Pivot",{-2.05,3.055,-.85},0x8e9aa8,"M",{.3,.1,1.9}},
+{"missiles","Pod_Tube0","C","Torso","Pod_Pivot",{-2.34,2.59,-2.24},0x8e9aa8,"M",{.44,.22,.44},1,.22,.22},
+{"missiles","Pod_Tube1","C","Torso","Pod_Pivot",{-1.76,2.59,-2.24},0x8e9aa8,"M",{.44,.22,.44},1,.22,.22},
+{"missiles","Pod_Tube2","C","Torso","Pod_Pivot",{-2.34,2.05,-2.24},0x8e9aa8,"M",{.44,.22,.44},1,.22,.22},
+{"missiles","Pod_Tube3","C","Torso","Pod_Pivot",{-1.76,2.05,-2.24},0x8e9aa8,"M",{.44,.22,.44},1,.22,.22},
+{"missiles","Pod_TubeHole0","C","Torso","Pod_Pivot",{-2.34,2.59,-2.26},0x0d1118,"S",{.34,.22,.34},1,.17,.17},
+{"missiles","Pod_TubeHole1","C","Torso","Pod_Pivot",{-1.76,2.59,-2.26},0x0d1118,"S",{.34,.22,.34},1,.17,.17},
+{"missiles","Pod_TubeHole2","C","Torso","Pod_Pivot",{-2.34,2.05,-2.26},0x0d1118,"S",{.34,.22,.34},1,.17,.17},
+{"missiles","Pod_TubeHole3","C","Torso","Pod_Pivot",{-1.76,2.05,-2.26},0x0d1118,"S",{.34,.22,.34},1,.17,.17},
+{"missiles","Pod_TubeRing0","T","Torso","Pod_Pivot",{-2.34,2.59,-2.36},0x7fe9ff,"N",{.47,.067,.47}},
+{"missiles","Pod_TubeRing1","T","Torso","Pod_Pivot",{-1.76,2.59,-2.36},0x7fe9ff,"N",{.47,.067,.47}},
+{"missiles","Pod_TubeRing2","T","Torso","Pod_Pivot",{-2.34,2.05,-2.36},0x7fe9ff,"N",{.47,.067,.47}},
+{"missiles","Pod_TubeRing3","T","Torso","Pod_Pivot",{-1.76,2.05,-2.36},0x7fe9ff,"N",{.47,.067,.47}},
+{"missiles","Pod_Vent0","B","Torso","Pod_Pivot",{-2.05,2.14,.42},0xff8a2a,"S",{.9,.08,.04}},
+{"missiles","Pod_Vent1","B","Torso","Pod_Pivot",{-2.05,2.34,.42},0xff8a2a,"S",{.9,.08,.04}},
+{"missiles","Pod_Vent2","B","Torso","Pod_Pivot",{-2.05,2.54,.42},0xff8a2a,"S",{.9,.08,.04}},
 {"cannon","SC_Barrel","C","Torso","SC_Pivot",{1.95,1.3,-4.5},0x8e9aa8,"M",{.56,4.2,.56},1,.28,.28},
 {"cannon","SC_Cell0","B","Torso","SC_Pivot",{2.48,1.2,-1.1},0x7fe9ff,"N",{.04,.46,.32}},
 {"cannon","SC_Cell1","B","Torso","SC_Pivot",{2.48,1.2,-1.52},0x7fe9ff,"N",{.04,.46,.32}},

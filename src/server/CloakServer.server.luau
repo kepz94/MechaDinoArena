@@ -1,4 +1,4 @@
--- CloakServer v1.9 (Mecha Dino Arena) — Cloak Field, the raptor's first own mecha part: requests, timer, breaks, and the
+-- CloakServer v1.10 (Mecha Dino Arena) — Cloak Field, the raptor's first own mecha part: requests, timer, breaks, and the
 -- visible emitter pack. MDA-51, plan docs/plans/CLOAK_v1.0.md Tasks 3 + 4b (Kepu 2026-10-29: faint shimmer, bots lose
 -- you at once, breaks on pounce / damage / another part, 12 s cooldown, star capped at 2x; every mecha part is visible
 -- hardware).
@@ -100,6 +100,7 @@ local PART_STAMPS = {"DashStartedAt", "AdrenalineStartedAt", "EnergyShieldStarte
 table.insert(PART_STAMPS, "ScentStartedAt") -- v1.4
 table.insert(PART_STAMPS, "ScreechStartedAt") -- v1.4
 table.insert(PART_STAMPS, "MineStartedAt") -- v1.5
+if script:GetAttribute("CloakMicroBreakEnabled") ~= false then table.insert(PART_STAMPS, "MicroStartedAt") end -- v1.10 (read at start)
 local METAL, CYAN = Color3.fromRGB(110, 122, 134), Color3.fromRGB(95, 243, 255)
 
 script:SetAttribute("CloakServerVersion", VERSION)
@@ -445,6 +446,9 @@ do
 end
 script:SetAttribute("CloakServerVersion", "1.8") -- v1.8 bot entrance
 script:SetAttribute("CloakServerVersion", "1.9") -- v1.9 pre-match lock
+script:SetAttribute("CloakServerVersion", "1.10") -- v1.10 Micro Missiles break the cloak
+-- v1.10 (Raptor Kit v1.0 pass 3, MicroMissileServer 1.0): PART_STAMPS also lists MicroStartedAt, so firing Micro Missiles ends your
+--   cloak like every other part ("part"). Switch: script attribute CloakMicroBreakEnabled (default true, read at start; false = 1.9).
 -- v1.9 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
