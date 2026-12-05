@@ -1,0 +1,115 @@
+<title>Pachy Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade (same page language as Raptor Kit v1.0)
+   IDEA the game's part card, one per Pachy part, all in the Raptor kit style
+   PICTURE each part's Blender render, large; a now / new still pair at the bottom of each card
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.pair figure{margin:0}
+.pair img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.pair figure:last-child figcaption{color:var(--c)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Pachy Kit v1.0</h1>
+  <p class="lede">The Raptor pass, done for all 8 Pachy parts. Each part is <b>redesigned in the same kit style as the Raptor</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game. The Pachy and Raptor are the real Studio models, and the numbers come from the live skill tree. Under each video: the part as it looks now next to the new design, from the same camera.</p>
+  <ul class="map" id="map" aria-label="Where each part sits"></ul>
+  <div class="parts" id="parts"></div>
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK it, I'll build it in game the same way as the Raptor (looks, then effects), behind switches, and send you in-game captures before anything is published. One new thing to check: the Med-Station now rides on the Pachy's back in a cradle (today it has no look on the dino at all).</p>
+  </div>
+  <p class="meta">Pachy Kit v1.0 · Mecha Dino Arena · 4 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · "now" stills are the live part models exported from Studio</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"kit", c:"#ffc93c", name:"The whole kit", tag:"all 8 parts", does:"All eight parts worn together, so you can see how they fit around each other.",
+  design:"Hook on the right arm, ink cannon on the left shoulder, blood vials on the neck, goggles on the face, Med-Station cradle on the back, servo pods on the hips, tether mortar on the tail base, pistons on the legs.",
+  fx:"Idle glows only. Each part's effects are in its own card below.", still:"full", where:"everything"},
+ {id:"hook", c:"#ffb23c", name:"Grappling Hook", tag:"button · attack", does:"Fire a claw at a dino (120 studs). It is pulled in for a head smash: 10 damage and a knockback.",
+  design:"Replaces the right forearm, as now. A slate winch gauntlet with an elbow cuff, a brass cable drum on the outside, amber status lights and a three-claw grapple seated in the muzzle.",
+  fx:"The arm lifts level. The muzzle flashes and the claw flies out with an amber streak, opening in flight. It clamps the target with a flash and sparks, the drum winds the cable and drags the raptor in. Then a head-down smash: flash, shock ring, dust and a 10. The claw flies home and the arm lowers.",
+  still:"hook", where:"right forearm", nowtxt:"Now: thin brass frame"},
+ {id:"legs", c:"#ff8a2a", name:"Mecha Legs", tag:"button · speed", does:"Piston leap: 50% farther and 20% more launch power, 4.2 s cooldown. Star: a double jump in mid-air.",
+  design:"Armoured shin plates with orange strips, silver knee caps, an exposed piston behind each shin and an orange heel vent on each foot.",
+  fx:"The pistons compress in the crouch and punch out at the push. The heel vents fire with a ring of dust and speed lines. The mid-air double jump fires bigger, with a white shock ring under the feet. The pistons squash on landing and the knees vent steam.",
+  still:"legs", where:"shins + heels", nowtxt:"Now: plain grey shin covers"},
+ {id:"servo", c:"#ffd27a", name:"Overclocked Servo Dash", tag:"button · speed", does:"Hip thrusters blast you forward, then you run at 2x top speed for 1 s and ignore the headbutt slow.",
+  design:"Two hip thruster pods with intake grilles, silver bands, wide nozzle bells and heat fins. Each has an overclock coil block on top.",
+  fx:"The coils heat from amber to white-hot as the Pachy squats. The launch blast throws a ground shockwave and dust. Then a 1 s steerable dash with flames, smoke and speed lines. At the stop it skids, the fins vent steam and the coils cool down.",
+  still:"servo", where:"hips", nowtxt:"Now: two boxes with a small bell"},
+ {id:"visor", c:"#5fe3ff", name:"Dome Visor", tag:"button · defense", does:"Goggles project a field in front of you for 1.5 s. It blocks bites, pounces, headbutts, hook smashes, Shock Cannon shots and ink from the front.",
+  design:"Slate goggles with silver rims and hex cyan lenses, a strap round the head, a bridge emitter over the snout and two temple prongs.",
+  fx:"The lenses flare and the prongs project a curved hex wall that sweeps up in front of the face. A raptor pounce bites the wall: ripple, sparks, knocked back. A Shock Cannon ball splashes on it in a burst of arcs. Then the wall folds away.",
+  still:"visor", where:"face", nowtxt:"Now: two big lens discs"},
+ {id:"ink", c:"#9b5cff", name:"Ink Shooter", tag:"button · engineering", does:"Aim and fire an ink glob (120 studs). The first dino hit is blinded for 2 s.",
+  design:"A pressure cannon on the left shoulder. A glass ink tank in a cage, a gauge and valve on the cap, pump bellows behind it, and a barrel over the blood vial with a violet glow ring.",
+  fx:"Two pump strokes swing the gauge needle and slosh the ink. The cannon fires a black glob with a violet flash and a smoke ring, trailing droplets. It splats the raptor's face, ink drips for the 2 s blind and BLINDED pops up while the raptor shakes its head.",
+  still:"ink", where:"left shoulder", nowtxt:"Now: dark box and short barrel"},
+ {id:"tether", c:"#ffc832", name:"Tether Spike", tag:"button · engineering", does:"Lob a spike (180 studs). The closest dino in the 15-stud circle is chained: it can't go more than 10 studs from the spike for 4 s.",
+  design:"A mortar on a turntable at the tail base. A silver tube angled over the back, yellow chain drums on both sides and a finned spike with a yellow band.",
+  fx:"A yellow aim circle on the ground. The mortar recoils and lobs the spike high with a yellow trail. It lands with dust and a yellow ring the size of the circle. The chain snaps onto the raptor, which bolts and is jerked back at 10 studs twice, with sparks at the spike.",
+  still:"tether", where:"tail base", nowtxt:"Now: box, tube and a yellow disc"},
+ {id:"blood", c:"#ff3048", name:"Blood Rush", tag:"button · attack", does:"Out of headbutt charges? ATTACK pays 25% of your max health for one more headbutt. Twice, then not again until you are back at full health.",
+  design:"A slate collar round the neck with a heartbeat display. Two caged glass vials stick out sideways with silver caps and red nozzles. One vial per use.",
+  fx:"A heartbeat thump, then the left vial drains as blood jets out of its nozzle in a red mist. A red surge ring and sparks rise, then the sacrifice headbutt charges in with red streaks and smashes the raptor back. The empty vial stays empty until you are back at full health.",
+  still:"blood", where:"neck", nowtxt:"Now: two long glass tubes"},
+ {id:"med", c:"#46e08a", name:"Med-Station", tag:"button · health", does:"Drop a pad at your feet. Standing in its 12-stud circle heals 10% of max health per second for 5 s (50% in total). 30 s cooldown.",
+  design:"New: the pad rides on the back in a slate cradle with green light strips and four clamps. The pad has fold-out legs, a green ring and a cross emitter that rises while it runs.",
+  fx:"The clamps open and the pad pops off, drops under the Pachy and unfolds its legs. The core rises and projects the 12-stud circle and a faint dome. A heal wave rolls out every second with green crosses and +9 over the head, then it shuts down.",
+  still:"med", where:"back + ground", nowtxt:"Now: the pad on the ground only"}
+];
+document.getElementById("map").innerHTML = P.slice(1).map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.where}</a></li>`).join("");
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="Pachy_${p.id}_v1.0.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="pair">
+    <figure><img src="now/${p.still}.jpg" alt="${p.name} as it looks now" loading="lazy"><figcaption>${p.nowtxt || "Now"}</figcaption></figure>
+    <figure><img src="new/${p.still}.jpg" alt="${p.name} new design" loading="lazy"><figcaption>New</figcaption></figure>
+   </div>
+  </div>
+ </article>`).join("");
+}
+</script>
