@@ -1,0 +1,88 @@
+<title>Raptor Micro Missiles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade
+   IDEA the game's own part card: dark panel, yellow title, cyan numbers
+   PICTURE the Blender render of the Raptor firing the pod, full width
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, cyan #6fe3ff
+   TYPE Lilita One + Nunito
+   LAYOUT video full width; below, fit table beside numbers on laptop, stacked on phone */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c;--cyan:#6fe3ff;--ok:#5fd16a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 18px;max-width:70ch}
+.lede b{color:var(--ink)}
+.vid{background:#000;border:2px solid var(--yel);border-radius:16px;overflow:hidden;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:2px solid var(--edge);border-radius:16px;padding:16px 18px}
+h2{font:400 24px/1.1 "Lilita One",sans-serif;margin:0 0 10px;letter-spacing:.01em}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:8px 6px;border-top:1px solid var(--edge);vertical-align:top}
+td:first-child{white-space:nowrap;color:var(--ink);font-weight:800;padding-left:0}
+td:last-child{color:var(--dim)}
+.tick{color:var(--ok);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:#0e1622;border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:400 26px/1.1 "Lilita One",sans-serif;color:var(--cyan);white-space:nowrap}
+.stat span{font-size:13px;color:var(--dim)}
+.list{margin:12px 0 0;padding-left:18px;color:var(--dim);font-size:15px}
+.list li{margin:4px 0}
+.list b{color:var(--ink)}
+.ask{margin-top:18px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 30ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Raptor: Micro Missiles</h1>
+  <p class="lede">You picked C. This is the Raptor model and its current parts, taken from Studio, animated in Blender. The <b>launcher pod sits on the left shoulder</b>, opposite the Shock Cannon, so the two make a matched pair. It opens, tilts up, fires 4 missiles one after another, and they hit the Pachy for 6 each.</p>
+
+  <div class="vid"><video src="MicroMissiles_v0.3.mp4" autoplay muted loop playsinline controls preload="auto" aria-label="Raptor firing Micro Missiles"></video></div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>How it fits with the other parts</h2>
+      <table>
+        <tr><td>Shock Cannon</td><td><span class="tick">Clear.</span> The cannon is on the right flank and the pod is on the left. They share the same slate pod, silver trim and cyan rings, so both read as one set.</td></tr>
+        <tr><td>Thrusters</td><td><span class="tick">Clear.</span> The pod sits 0.25 studs outside the left booster. The booster swivel during a boost still needs a check in game.</td></tr>
+        <tr><td>Adrenaline</td><td><span class="tick">Clear.</span> The tank is on the spine in front of the pod.</td></tr>
+        <tr><td>Energy Shield</td><td><span class="tick">Clear.</span> The pod is above and behind the left emitter.</td></tr>
+        <tr><td>Cloak Field</td><td><span class="tick">Clear.</span> The pod is 0.6 studs above the flank plates, and its mount clears them too.</td></tr>
+        <tr><td>Blade Claws</td><td><span class="tick">Clear.</span> They're on the wrists and feet.</td></tr>
+        <tr><td>Shock Mine</td><td><span class="tick">Clear.</span> It's dropped on the ground, so nothing is worn.</td></tr>
+      </table>
+      <ul class="list">
+        <li><b>Ammo lights:</b> 4 orange lights on the side of the pod go out as each missile fires, so you can read the volley at a glance.</li>
+        <li><b>Colours</b> come from the kit itself: slate and silver from the Cannon, grey from the Thrusters, cyan from the coils, and orange tips like the Blade Claws.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Numbers</h2>
+      <div class="stats">
+        <div class="stat"><b>4 × 6</b><span>damage (24)</span></div>
+        <div class="stat"><b>80</b><span>stud range</span></div>
+        <div class="stat"><b>14 s</b><span>recharge</span></div>
+        <div class="stat"><b>Homing</b><span>locks the nearest enemy</span></div>
+      </div>
+      <ul class="list">
+        <li><b>Shot 1:</b> idle, then the pod opens and tilts up.</li>
+        <li><b>Shot 2:</b> 4 missiles fire 0.2 s apart and leave smoke trails.</li>
+        <li><b>Shot 3:</b> over the shoulder as they arc toward the target.</li>
+        <li><b>Shot 4:</b> 4 hits with a damage number each, then the Raptor roars and the pod closes and vents.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ask">
+    <strong>OK this look?</strong>
+    <p>If yes, I'll build the pod and the volley in game. Then I'll send you the in-game version to check before anything is published.</p>
+  </div>
+  <p class="meta">Mockup v0.3 · Mecha Dino Arena · 4 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps, 7.5 s · models from Studio (Raptor + 6 live parts, Pachy)</p>
+</div>
