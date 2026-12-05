@@ -1,0 +1,150 @@
+<title>Admin Button v0.1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Montserrat:wght@700;800;900&display=swap">
+<style>
+/* VOICE work tool on a game screen (one dark look, like the menu itself)
+   IDEA the live main menu (MainMenu hero layout, the real Studio backdrop) with the ADMIN button added, tappable
+   PICTURE the phone menu, large; tap ADMIN to open the panel, try UNLOCK and RESET
+   COLOUR night #07090e, menu yellow #ffc832, volt #7fe9ff, admin red #ff4d5e, unlock green #46e08a
+   TYPE Fredoka (menu titles) + Montserrat (pills)
+   LAYOUT laptop: phone frame left, the two placements + rules right; phone: frame then text */
+:root{color-scheme:dark;--page:#07090e;--text:#dfe6f0;--muted:#8a95a8;--card:#101622;--line:#222c3c;--yel:#ffc832;--volt:#7fe9ff;--red:#ff4d5e;--green:#46e08a;--orange:#ff6412}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--page);color:var(--text);font:600 15px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding-block:22px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font:700 clamp(26px,3.4vw,38px)/1.05 Fredoka,sans-serif;margin:0;color:var(--yel)}
+.sub{color:#c4cdda;margin:4px 0 0;max-width:80ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font:800 13px Montserrat,sans-serif;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--yel);color:#1b1406;border-color:var(--yel)}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:2.165/1;border-radius:22px;overflow:hidden;border:6px solid #1c2230;background:#0b0f18 url(menu_bg.jpg) center/cover;container-type:inline-size}
+/* the menu, sized in cqw so it scales with the frame like the game's ch units */
+.m{position:absolute;font-family:Montserrat,sans-serif}
+.title{left:50%;top:3cqw;transform:translateX(-50%);text-align:center;line-height:1}
+.title i{display:block;font:900 1.3cqw Montserrat;color:var(--yel);letter-spacing:.2em;font-style:normal}
+.title b{display:block;font:700 4.2cqw Fredoka;color:#fff;letter-spacing:.12em;margin-top:.6cqw}
+.pills{right:2.4cqw;top:2.4cqw;display:flex;gap:.8cqw}
+.pill{font:900 1.35cqw Montserrat;color:#fff;background:rgba(10,14,24,.88);border:.18cqw solid #3a4660;border-radius:.6cqw;padding:.9cqw 1.3cqw;letter-spacing:.06em;cursor:default}
+.pill.v{color:var(--volt)}
+.adm{color:var(--red);border-color:var(--red);background:rgba(40,8,14,.9);cursor:pointer}
+.adm:hover,.adm:focus-visible{background:var(--red);color:#fff;outline:none}
+.lab{left:2.6cqw;top:12cqw;width:12cqw;height:6.6cqw;background:#5fd8ff;border-radius:1cqw;display:grid;place-items:center;font:700 2.4cqw Fredoka;color:#06202a;letter-spacing:.12em}
+.shop{left:2.6cqw;top:20.2cqw;width:12cqw;height:5cqw;background:var(--orange);border-radius:1cqw;display:grid;place-items:center;font:700 2cqw Fredoka;color:#2a0c00}
+.mech{left:16.5cqw;top:9.6cqw;font:800 1.1cqw Montserrat;color:var(--volt);background:rgba(10,14,24,.8);border-radius:.5cqw;padding:.5cqw .8cqw}
+.dino{left:50%;bottom:6.6cqw;transform:translateX(-50%);text-align:center}
+.dino b{font:700 2.6cqw Fredoka;letter-spacing:.14em;color:#fff;display:block}
+.dino span{font:800 1.1cqw Montserrat;color:var(--muted)}
+.arrow{bottom:7.4cqw;width:4.2cqw;height:4.2cqw;background:rgba(10,14,24,.9);border:.18cqw solid #3a4660;border-radius:.6cqw;color:#fff;display:grid;place-items:center;font:900 1.8cqw Montserrat}
+.play{right:3cqw;bottom:3cqw;width:16cqw;height:8.6cqw;background:var(--yel);border-radius:1cqw;display:grid;place-items:center;text-align:center;line-height:1;color:#1b1406}
+.play b{font:700 3.4cqw Fredoka;letter-spacing:.14em;display:block}
+.play span{font:900 1cqw Montserrat;letter-spacing:.1em}
+.cornerAdm{left:2.6cqw;bottom:3cqw}
+/* panel */
+.veil{position:absolute;inset:0;background:rgba(5,6,10,.62);display:grid;place-items:center}
+.panel{width:56cqw;background:#0e1420;border:.25cqw solid #2c3850;border-radius:2cqw;padding:2.2cqw 2.6cqw;display:grid;gap:1.4cqw}
+.ph{display:flex;align-items:center;justify-content:space-between;border-bottom:.25cqw solid var(--red);padding-bottom:1cqw}
+.ph b{font:700 3.2cqw Fredoka;color:var(--red);letter-spacing:.1em}
+.ph button{font:900 1.8cqw Montserrat;background:none;border:0;color:#fff;cursor:pointer;min-width:5cqw;min-height:5cqw}
+.who{font:800 1.15cqw Montserrat;color:var(--muted);display:flex;justify-content:space-between;gap:1cqw;flex-wrap:wrap}
+.who em{font-style:normal;color:var(--yel)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw}
+.act{background:#141c2b;border:.18cqw solid #263248;border-radius:1.2cqw;padding:1.4cqw;display:grid;gap:1cqw;align-content:start}
+.act p{margin:0;font:700 1.12cqw/1.45 Montserrat;color:#c4cdda}
+.act button{font:700 1.9cqw Fredoka;letter-spacing:.08em;border:0;border-radius:.9cqw;min-height:5.4cqw;cursor:pointer}
+.go{background:var(--green);color:#052014}
+.wipe{background:var(--red);color:#2a0308}
+.wipe.arm{background:#fff;color:var(--red);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.wipe.arm{animation:none}}
+.done{font:800 1.15cqw Montserrat;color:var(--green)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.note h2{font:700 20px/1.1 Fredoka,sans-serif;margin:0;color:#fff}
+.note p,.note li{margin:0;color:#c4cdda;font-size:14px}
+.note ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.rec{color:var(--yel);font-weight:800}
+.small{font-size:13px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Admin button v0.1</h1>
+    <p class="sub">An ADMIN button on the main menu that only shows on your account. Tap it, then <b>UNLOCK EVERYTHING</b> or <b>RESET TO FRESH</b>. The frame below is the real menu layout (phone size). Pick where the button sits: A or B. Tap the red ADMIN button to try the panel.</p>
+  </div>
+  <div class="tabs" role="group" aria-label="Placement">
+    <button id="tA" aria-pressed="true">A · Bottom-left corner (recommended)</button>
+    <button id="tB" aria-pressed="false">B · Top row, before SETTINGS</button>
+  </div>
+  <div class="grid">
+    <div class="stage" id="stage">
+      <div class="m title"><i>MECHA DINO</i><b>ARENA</b></div>
+      <div class="m pills" id="pills"><span class="pill">SETTINGS</span><span class="pill v">MUSIC ON</span><span class="pill">CREDITS</span></div>
+      <div class="m lab">LAB</div>
+      <div class="m shop">R$ SHOP</div>
+      <div class="m mech">MECH VIEW</div>
+      <div class="m arrow" style="left:34cqw">&lt;</div>
+      <div class="m arrow" style="right:34cqw">&gt;</div>
+      <div class="m dino"><b>RAPTOR</b><span>60 HP · FAST HUNTER</span></div>
+      <div class="m play"><div><b>PLAY</b><span>ONTO THE ISLAND</span></div></div>
+      <button class="m pill adm cornerAdm" id="admA">ADMIN</button>
+      <div class="veil" id="veil" hidden>
+        <div class="panel" role="dialog" aria-label="Admin">
+          <div class="ph"><b>ADMIN</b><button id="close" aria-label="Close">X</button></div>
+          <div class="who"><span>Only on your account · BloxSolidYT</span><span>Now: <em id="state">Your normal save</em></span></div>
+          <div class="acts">
+            <div class="act">
+              <p>Every dino, every mecha part, all skins, emotes and trails, and plenty of points. Happens right away, no rejoin.</p>
+              <button class="go" id="unlock">UNLOCK EVERYTHING</button>
+            </div>
+            <div class="act">
+              <p>Wipes your whole save. Next time you open the game you are a brand-new player: welcome, tutorial, first egg, no parts.</p>
+              <button class="wipe" id="wipe">RESET TO FRESH</button>
+            </div>
+          </div>
+          <div class="done" id="msg" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>How it works</h2>
+      <ul>
+        <li><b>Who sees it:</b> only your account (UserId 8595585713, the game's owner). The server checks it too, so nobody else can fire it.</li>
+        <li><b>Unlock everything:</b> uses the game's own grant hooks (dinos, parts, skins, emotes, trails, points), so it is your real save, unlocked. It stays unlocked until you reset.</li>
+        <li><b>Reset to fresh:</b> tap twice (the second tap confirms within 3 s). Your save is wiped the moment you leave the game, after everything else has finished saving. The next time you open it, you start from the welcome screen.</li>
+        <li><b>Robux:</b> gamepasses you bought from Roblox can't be undone by the game. Anything the game itself records (dinos and parts bought with points or Robux receipts) is wiped.</li>
+      </ul>
+      <p class="rec">My pick: A, the empty bottom-left corner, away from PLAY and the other pills, so it can't be hit by accident.</p>
+      <p class="small">Mockup only. Nothing is built yet. The real button uses the menu's own pill style and sizes.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const pills = $("pills"), stage = $("stage");
+let top = null, armed = 0, timer = 0;
+function place(v){
+  $("tA").setAttribute("aria-pressed", v === "A"); $("tB").setAttribute("aria-pressed", v === "B");
+  $("admA").hidden = v !== "A";
+  if (v === "B" && !top){ top = document.createElement("button"); top.className = "pill adm"; top.textContent = "ADMIN"; top.onclick = open; pills.prepend(top); }
+  if (top) top.hidden = v !== "B";
+}
+function open(){ $("veil").hidden = false; }
+function close(){ $("veil").hidden = true; disarm(); }
+function disarm(){ armed = 0; clearTimeout(timer); $("wipe").classList.remove("arm"); $("wipe").textContent = "RESET TO FRESH"; }
+$("tA").onclick = () => place("A"); $("tB").onclick = () => place("B");
+$("admA").onclick = open; $("close").onclick = close;
+$("veil").onclick = e => { if (e.target.id === "veil") close(); };
+$("unlock").onclick = () => { disarm(); $("state").textContent = "Everything unlocked"; $("msg").style.color = "var(--green)"; $("msg").textContent = "Done: every dino, part, skin, emote and trail unlocked."; };
+$("wipe").onclick = () => {
+  if (!armed){ armed = 1; $("wipe").classList.add("arm"); $("wipe").textContent = "TAP AGAIN TO RESET"; timer = setTimeout(disarm, 3000); return; }
+  disarm(); $("state").textContent = "Reset when you leave"; $("msg").style.color = "var(--red)";
+  $("msg").textContent = "Reset set. Leave the game: your save is wiped and you start fresh next time.";
+};
+place("A");
+}
+</script>
