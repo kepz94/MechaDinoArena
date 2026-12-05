@@ -1,4 +1,4 @@
--- PachyMovesFX v1.0 (Mecha Dino Arena) — the pachy animation pass effects on this client (LocalScript,
+-- PachyMovesFX v1.2 (Mecha Dino Arena) — the pachy animation pass effects on this client (LocalScript,
 -- StarterPlayerScripts). MDA-313 (+ the FX parts of MDA-304 / 305 / 306 / 308 / 310 / 311), plan
 -- docs/plans/PACHY_MOVES_ANIM_v1.0.md; Kepu 2026-11-05 23:34 "A for everything"; red-team: no landing FX (the pistons
 -- squash, nothing else), keep the tail + dome tells; mockup docs/mockups/pachy_moves_anim.html v0.1.
@@ -29,6 +29,10 @@
 -- v1.1 (MDA-313 Play test 2026-11-06): the ink window gets back its own colour and material (1.0 put back Glass), kept from
 --   before the first pump, so a press during a pump does not keep the neon. Switch: script attribute PachyFXInkRestoreEnabled
 --   (default true, read at each pump; false = 1.0).
+-- v1.2 (Pachy Kit v1.0 pass 1, PachyKitV2Server 1.0): when the kit has hidden an old piston (PistonL / PistonR carries the
+--   attribute KitV2HidT), no local piston copy is made (the copy was drawn at Transparency 0 and showed the old piston again);
+--   the kit pistons get their own motion in the kit effects. Switch: script attribute PachyFXPistonKitSkipEnabled (default
+--   true, read each frame; false = 1.1).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -36,6 +40,8 @@ local Debris = game:GetService("Debris")
 
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 ink window restore
+VERSION = "1.2" -- v1.2 kit piston skip
+if script:GetAttribute("PachyFXPistonKitSkipEnabled") == nil then script:SetAttribute("PachyFXPistonKitSkipEnabled", true) end -- v1.2
 if script:GetAttribute("PachyFXInkRestoreEnabled") == nil then script:SetAttribute("PachyFXInkRestoreEnabled", true) end -- v1.1
 script:SetAttribute("PachyMovesFXVersion", VERSION)
 for _, k in ipairs({"PachyFXBullEnabled", "PachyFXPactEnabled", "PachyFXPistonEnabled", "PachyFXHookEnabled", "PachyFXServoEnabled",
@@ -318,7 +324,8 @@ local function pistonTick(m, st)
 	for _, side in ipairs({"L", "R"}) do
 		local orig = legs and legs:FindFirstChild("Piston" .. side)
 		local copy = st.pistons[side]
-		if onP and orig and orig:IsA("BasePart") then
+		local kitHid = orig and orig:GetAttribute("KitV2HidT") ~= nil and script:GetAttribute("PachyFXPistonKitSkipEnabled") ~= false -- v1.2
+		if onP and orig and orig:IsA("BasePart") and not kitHid then
 			if not copy or not copy.Parent then
 				copy = part(orig.Size, orig.Color, orig.Material, orig.CFrame, 0)
 				copy.Name = "PistonCopy" .. side
