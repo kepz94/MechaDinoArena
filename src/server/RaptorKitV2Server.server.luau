@@ -1,4 +1,4 @@
--- RaptorKitV2Server v1.0 (Mecha Dino Arena) — Raptor Kit v1.0 looks on the live parts. Kepu 2026-12-04 18:00 "do this exact
+-- RaptorKitV2Server v1.1 (Mecha Dino Arena) — Raptor Kit v1.0 looks on the live parts. Kepu 2026-12-04 18:00 "do this exact
 -- quality pass over all the raptor parts for design, and vfx" -> mockup docs/mockups/raptor_kit_v1.0 -> 19:11 "Okay let's
 -- build these". Pass 1 = the new LOOKS (the effects come in pass 2, Micro Missiles in pass 3).
 -- Additive: no part script changes. When a part script builds its model on a Raptor (a Model named below appears in a
@@ -25,9 +25,21 @@
 --   models built after the change), RaptorKitV2<Key>Enabled per part (Thrusters, Cannon, Adrenaline, Shield, Cloak, Blade,
 --   Mine; default true).
 -- Diagnostics: script RaptorKitV2ServerVersion, RaptorKitV2Dressed (count); character KitV2_<key> ("on" / reason).
+-- v1.1 (Raptor Kit pass 1b, Kepu 2026-12-04 19:46 "Yes finish the raptor first"): the Lab part cards show the kit looks.
+--   LabPreviewServer 1.2 is unchanged; when it stores ReplicatedStorage.LabPreviews.<pathId> for thrusters, screech,
+--   adrenaline, shield, cloak, blade or traps (and for those already stored at start), this script builds a raptor
+--   mannequin (RaptorModelData via DinoModelBuilder, at the origin facing -Z, never in Workspace), has the part script's
+--   BuildPreview build the old part on it, dresses it as above (traps: the tail cradle with three mines), and stores the
+--   kit pieces in its place: same name, attributes PathId and LabPreviewSize (bounding box size), every part anchored,
+--   no joints, centred on the origin like LabPreviewServer's clean, plus attribute KitV2Preview = true. A part whose
+--   kit build fails keeps the old card model. Switch: script attribute RaptorKitV2LabEnabled (default true, read when a
+--   card is stored; RaptorKitV2Enabled false or the part's RaptorKitV2<Key>Enabled false also keeps the old card).
+--   Diagnostic: script RaptorKitV2LabCards (comma list of ids redone).
 local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 script:SetAttribute("RaptorKitV2ServerVersion", VERSION)
 if script:GetAttribute("RaptorKitV2Enabled") == nil then script:SetAttribute("RaptorKitV2Enabled", true) end
 
@@ -111,6 +123,17 @@ local function afterCannon(model, box)
 	if mz and n > 0 then moveAttachment(mz, sum / n) end
 end
 
+local function optsFor(spec, model)
+	local opts = {hide = spec.hide}
+	if spec.key == "thrusters" then
+		local L, R = model:FindFirstChild("Booster_L"), model:FindFirstChild("Booster_R")
+		opts.mounts = {TH_PivotL = (L and L:FindFirstChild("BoosterHinge")) and L or nil, TH_PivotR = (R and R:FindFirstChild("BoosterHinge")) and R or nil}
+	elseif spec.key == "cannon" then
+		opts.mounts = {SC_Pivot = model:FindFirstChild("Pod")}
+	end
+	return opts
+end
+
 local function dressModel(char, model)
 	local spec = KEYS[model.Name]
 	if not spec then return end
@@ -120,14 +143,7 @@ local function dressModel(char, model)
 	if not K then char:SetAttribute("KitV2_" .. spec.key, "noModule") return end
 	if not K.isRaptor(char) then char:SetAttribute("KitV2_" .. spec.key, "notRaptor") return end
 	if spec.key == "adrenaline" and not model:FindFirstChild("Tank_1") then char:SetAttribute("KitV2_" .. spec.key, "notTanks") return end
-	local opts = {hide = spec.hide}
-	if spec.key == "thrusters" then
-		local L, R = model:FindFirstChild("Booster_L"), model:FindFirstChild("Booster_R")
-		opts.mounts = {TH_PivotL = (L and L:FindFirstChild("BoosterHinge")) and L or nil, TH_PivotR = (R and R:FindFirstChild("BoosterHinge")) and R or nil}
-	elseif spec.key == "cannon" then
-		opts.mounts = {SC_Pivot = model:FindFirstChild("Pod")}
-	end
-	local box, why = K.dress(char, spec.key, model, opts)
+	local box, why = K.dress(char, spec.key, model, optsFor(spec, model))
 	if not box then char:SetAttribute("KitV2_" .. spec.key, why or "fail") return end
 	guard(model)
 	if spec.key == "thrusters" then afterThrusters(model, box)
@@ -199,3 +215,90 @@ end)
 for _, d in ipairs(workspace:GetDescendants()) do
 	if d:IsA("Humanoid") and d.Parent and d.Parent:IsA("Model") then watchChar(d.Parent) end
 end
+
+-- v1.1: Lab part cards ----------------------------------------------------------------------------------------------
+if script:GetAttribute("RaptorKitV2LabEnabled") == nil then script:SetAttribute("RaptorKitV2LabEnabled", true) end
+local CARDS = { -- pathId -> the part script and its model name (traps: the mine cradle, built here)
+	thrusters = {script = "MechaServer", model = "Mecha_Thrusters"}, screech = {script = "ScreechServer", model = "Mecha_ShockCannon"},
+	adrenaline = {script = "AdrenalineServer", model = "Mecha_Adrenaline"}, shield = {script = "EnergyShieldServer", model = "Mecha_EnergyShield"},
+	cloak = {script = "CloakServer", model = "Mecha_Cloak"}, blade = {script = "BladeServer", model = "Mecha_Blade"},
+	traps = {mine = true},
+}
+local cardsDone = {}
+local function mannequin()
+	local da = ServerStorage:FindFirstChild("DinoArcade")
+	local b = da and da:FindFirstChild("DinoModelBuilder")
+	local d = da and da:FindFirstChild("Models") and da.Models:FindFirstChild("RaptorModelData")
+	if not (b and d) then return nil end
+	local m = require(b).build(require(d), {name = "KitLabMannequin"})
+	m:PivotTo(CFrame.new())
+	return m
+end
+local function cardModel(id)
+	local c = CARDS[id]
+	local K = kit()
+	if not (c and K) then return nil end
+	local m = mannequin()
+	if not m then return nil end
+	local box
+	local ok, err = pcall(function()
+		if c.mine then
+			if not enabled("Mine") then return end
+			local holder = Instance.new("Model")
+			holder.Name = "Mecha_MineCradle"
+			holder.Parent = m
+			box = K.dress(m, "mine", holder, {})
+		else
+			local spec = KEYS[c.model]
+			if not (spec and enabled(spec.flag)) then return end
+			local s = ServerScriptService:FindFirstChild(c.script, true)
+			local fn = s and s:FindFirstChild("BuildPreview")
+			local r = fn and fn:Invoke(m)
+			if typeof(r) ~= "Instance" or not r:IsA("Model") then return end
+			r.Parent = m
+			if spec.key == "adrenaline" and not r:FindFirstChild("Tank_1") then return end
+			box = K.dress(m, spec.key, r, optsFor(spec, r))
+		end
+	end)
+	if not ok then warn("RaptorKitV2Server card " .. id .. ": " .. tostring(err)) end
+	if not box then m:Destroy() return nil end
+	box.Parent = nil
+	for _, d in ipairs(box:GetDescendants()) do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") then d:Destroy() end
+	end
+	for _, d in ipairs(box:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	m:Destroy()
+	local cf, size = box:GetBoundingBox()
+	box.WorldPivot = CFrame.new(cf.Position)
+	box:PivotTo(CFrame.new())
+	box.Name = id
+	box:SetAttribute("PathId", id)
+	box:SetAttribute("LabPreviewSize", size)
+	box:SetAttribute("KitV2Preview", true)
+	return box
+end
+local function redoCard(folder, child)
+	if not CARDS[child.Name] or child:GetAttribute("KitV2Preview") == true then return end
+	if script:GetAttribute("RaptorKitV2LabEnabled") == false or script:GetAttribute("RaptorKitV2Enabled") == false then return end
+	local id = child.Name
+	local model = cardModel(id)
+	if not model then return end
+	if child.Parent == folder then child:Destroy() end
+	model.Parent = folder
+	cardsDone[id] = true
+	local ids = {}
+	for k in pairs(cardsDone) do ids[#ids + 1] = k end
+	table.sort(ids)
+	script:SetAttribute("RaptorKitV2LabCards", table.concat(ids, ","))
+end
+task.spawn(function()
+	local folder = ReplicatedStorage:WaitForChild("LabPreviews", 120)
+	if not folder then return end
+	folder.ChildAdded:Connect(function(c) task.defer(redoCard, folder, c) end)
+	for _, c in ipairs(folder:GetChildren()) do task.defer(redoCard, folder, c) end
+end)
