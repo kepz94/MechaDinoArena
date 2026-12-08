@@ -89,6 +89,10 @@ M.Version = "1.2" -- v1.2 every part, no roll (1.1 = hookarm back)
 M.Version = "1.3" -- v1.3 Blood Rush, Mecha Legs, Glider, Stun Breaker
 M.Version = "1.4" -- v1.4 Elite combos
 M.Version = "1.5" -- v1.5 unlock-only: bot parts at level 1
+M.Version = "1.6" -- v1.6 bot parts at full power
+-- v1.6 (Kepu 2026-12-07 17:14 "2." = unlocked parts at full power, SkillServer 1.20 / SkillTree 1.99): after unlockSteps the bot's
+--   steps go through SkillTree.fullSteps (owned parts at 4) while SkillServer's SkillUnlockFullEnabled ~= false and PracticeServer's
+--   PrKitUnlockFullEnabled ~= false (default on, read per spec), so bots use the same part numbers as players. false = 1.5.
 -- v1.5 (unlock-only progression, MDA-615, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 3, ADR-016): while ServerScriptService.SkillServer's
 --   SkillUnlockOnlyEnabled ~= false and PracticeServer's script attribute PrKitUnlockOnlyEnabled ~= false (default on, read per spec)
 --   prepareSpec's rolled steps go through SkillTree.unlockSteps: the bot's parts at level 1 and no stat rows, like players. false = 1.4.
@@ -270,6 +274,10 @@ function M.prepareSpec(spec, rng)
 		if ST.unlockSteps and ss and ss:GetAttribute("SkillUnlockOnlyEnabled") ~= false
 			and not (pr and pr:GetAttribute("PrKitUnlockOnlyEnabled") == false) then
 			steps = ST.unlockSteps(steps, species)
+			if ST.fullSteps and ss:GetAttribute("SkillUnlockFullEnabled") ~= false
+				and not (pr and pr:GetAttribute("PrKitUnlockFullEnabled") == false) then
+				steps = ST.fullSteps(steps) -- v1.6: bot parts at full power, like players
+			end
 		end
 	end
 	local loadout = {}

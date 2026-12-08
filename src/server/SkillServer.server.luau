@@ -172,6 +172,13 @@ VERSION = "1.17" -- v1.17 dino unlock spend
 --   Launch reset (Kepu 2026-11-26 08:10 "everybody has clean sheets nothing on their accounts ready for launch"): SkillSaveStoreName default "MDA_Skills_v4" ("MDA_Skills_v3" kept).
 VERSION = "1.18" -- v1.18 every stat row maxed for everyone
 VERSION = "1.19" -- v1.19 unlock-only progression
+VERSION = "1.20" -- v1.20 unlocked parts at full power
+-- v1.20 (Kepu 2026-12-07 17:13 "I just used the Raptor thrusters and it only has one dash charge now" -> 17:14 "2." = every part at
+--   its fully upgraded numbers once unlocked): in unlock-only mode stepsFor runs SkillTree.unlockSteps' result through
+--   SkillTree.fullSteps (1.99): every owned / given part publishes SkillPath_<id> = 4 (star) instead of 1, so SkillEffects and the
+--   part servers use the top numbers (Thrusters 2 charges, 50 studs, rocket hop). Owned checks stay ">= 1"; buys, the wallet, the
+--   saved steps and loadouts are unchanged. Switch: script attribute SkillUnlockFullEnabled (default true, read at each use; a change
+--   shows at the next publish of a player) - false = 1.19 (level 1).
 -- v1.19 (unlock-only progression, MDA-614, plan docs/plans/UNLOCK_ONLY_v1.0.md Task 2, ADR-016; Kepu 2026-11-27 19:31 "take out the
 --   upgrade and stat system entirely so that people are just unlocking Dino's and mecha parts. Not upgrading the mecha parts"; picks
 --   "Base numbers", "Level 1", "Flat 10 points each", "Dino + all its parts", "One shared wallet", "Stay unlocked, free"; 19:43
@@ -297,6 +304,7 @@ local function testCloak(d) -- v1.4; v1.6: true when the layer gives any part to
 end
 -- v1.11: every stat row the active dino sees (not soon, not a live mecha part) while max-all is on
 if script:GetAttribute("SkillUnlockOnlyEnabled") == nil then script:SetAttribute("SkillUnlockOnlyEnabled", true) end -- v1.19
+if script:GetAttribute("SkillUnlockFullEnabled") == nil then script:SetAttribute("SkillUnlockFullEnabled", true) end -- v1.20
 if script:GetAttribute("SkillPartPrice") == nil then script:SetAttribute("SkillPartPrice", ST.PART_PRICE or 10) end -- v1.19
 local function unlockOnly() return script:GetAttribute("SkillUnlockOnlyEnabled") ~= false and ST.unlockSteps ~= nil end -- v1.19
 local function partPrice() return math.max(0, math.floor(tonumber(script:GetAttribute("SkillPartPrice")) or ST.PART_PRICE or 10)) end
@@ -321,7 +329,9 @@ local function stepsFor(d) -- v1.5: real steps, plus the test parts at star whil
 	if unlockOnly() then -- v1.19: owned / given parts at 1, stat rows at 0
 		local given = {}
 		for _, id in ipairs(testParts(d)) do given[id] = true end
-		return ST.unlockSteps(d.steps, d.active, given)
+		local u = ST.unlockSteps(d.steps, d.active, given)
+		if ST.fullSteps and script:GetAttribute("SkillUnlockFullEnabled") ~= false then u = ST.fullSteps(u) end -- v1.20: full power
+		return u
 	end
 	local stats = testStats(d) -- v1.11
 	if #stats > 0 then
