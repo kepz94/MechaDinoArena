@@ -149,6 +149,12 @@ VERSION = "2.3" -- v2.3 no STATS tab while every stat is maxed
 VERSION = "2.4" -- v2.4 island DINO hub
 VERSION = "2.5" -- v2.5 unlock-only layout (C)
 VERSION = "2.6" -- v2.6 DINO badge only when something can be bought
+VERSION = "2.7" -- v2.7 full-power part text in unlock-only
+-- v2.7 (Kepu 2026-12-07 17:13 "it only has one dash charge now" -> 17:14 "2." -> 17:21 "Publish then do the fix"): parts run at their
+--   full numbers once unlocked (SkillServer 1.20 / 1.21), so while L5.on(), the player's SkillUnlockFull is true and script attribute
+--   LabFullTextEnabled ~= false (read per draw) the part INFO sheet lists every step line, not only the level-1 line: line 1 as
+--   before, then each later step as "+ <text>" in the same white, no badges; lines that read "No upgrade ..." are left out.
+--   false = 2.6 (level-1 line only).
 -- v2.6 (bug hunt 2026-12-04 item 5): the DINO button's points badge showed whenever SkillLeft > 0 (after the tutorial: "1" with
 --   nothing that costs 1). While SkillUnlockOnly and script attribute LabBadgeAffordEnabled ~= false (read each 0.5 s) it shows only
 --   when SkillLeft >= SkillPartPrice and the active dino's kit is not complete (SkillKitOwned < SkillKitTotal), or SkillLeft >= 40
@@ -2477,7 +2483,9 @@ local function drawDetail()
 	stepsBox.Size = UDim2.new(1, 0, 0, 0)
 	stepsBox.LayoutOrder = 3
 	list(stepsBox, Enum.FillDirection.Vertical, math.max(0.9 * S.ch, 5))
-	for i = 1, (L5.on() and 1 or 4) do -- v2.5: level 1 only in unlock-only
+	local fullText = L5.on() and player:GetAttribute("SkillUnlockFull") == true and script:GetAttribute("LabFullTextEnabled") ~= false -- v2.7
+	for i = 1, (L5.on() and (fullText and 4 or 1) or 4) do -- v2.5: level 1 only in unlock-only; v2.7: every line at full power
+		if fullText and i > 1 and string.sub(stepText(p, i), 1, 10) == "No upgrade" then continue end -- v2.7
 		local row = frame(stepsBox, "Step" .. i)
 		row.AutomaticSize = Enum.AutomaticSize.Y
 		row.Size = UDim2.new(1, 0, 0, 0)
@@ -2488,7 +2496,7 @@ local function drawDetail()
 		bd.BackgroundColor3 = WHITE
 		bd.Size = UDim2.fromOffset(bw, math.max(3 * S.ch, 18))
 		corner(bd, UDim.new(0, 0.7 * S.ch))
-		local tx = label(row, "Text", Enum.Font.GothamBold, S.stepS, MUTED, stepText(p, i))
+		local tx = label(row, "Text", Enum.Font.GothamBold, S.stepS, MUTED, (fullText and i > 1) and ("+ " .. stepText(p, i)) or stepText(p, i)) -- v2.7: "+ " on the later lines
 		tx.TextXAlignment = Enum.TextXAlignment.Left
 		tx.TextYAlignment = Enum.TextYAlignment.Top
 		tx.TextWrapped = true

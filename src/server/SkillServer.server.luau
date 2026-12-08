@@ -173,6 +173,10 @@ VERSION = "1.17" -- v1.17 dino unlock spend
 VERSION = "1.18" -- v1.18 every stat row maxed for everyone
 VERSION = "1.19" -- v1.19 unlock-only progression
 VERSION = "1.20" -- v1.20 unlocked parts at full power
+VERSION = "1.21" -- v1.21 player SkillUnlockFull
+-- v1.21 (Kepu 2026-12-07 17:21 "Publish then do the fix" = the Lab text for full-power parts): publish() also sets player attribute
+--   SkillUnlockFull (true while unlock-only, SkillTree.UNLOCK_FULL and SkillUnlockFullEnabled are all on), so the Lab (2.7) knows
+--   owned parts run at their full numbers. Nothing else changes.
 -- v1.20 (Kepu 2026-12-07 17:13 "I just used the Raptor thrusters and it only has one dash charge now" -> 17:14 "2." = every part at
 --   its fully upgraded numbers once unlocked): in unlock-only mode stepsFor runs SkillTree.unlockSteps' result through
 --   SkillTree.fullSteps (1.99): every owned / given part publishes SkillPath_<id> = 4 (star) instead of 1, so SkillEffects and the
@@ -376,6 +380,7 @@ local function publish(player, d, levelUp)
 	player:SetAttribute("SkillTestStats", #testStats(d)) -- v1.11
 	player:SetAttribute("SkillAllStatsMax", script:GetAttribute("SkillAllStatsMaxEnabled") ~= false or unlockOnly()) -- v1.18; v1.19: + unlock-only (STATS tab hidden)
 	player:SetAttribute("SkillUnlockOnly", unlockOnly()) -- v1.19
+	player:SetAttribute("SkillUnlockFull", unlockOnly() and ST.fullSteps ~= nil and ST.UNLOCK_FULL ~= false and script:GetAttribute("SkillUnlockFullEnabled") ~= false) -- v1.21
 	player:SetAttribute("SkillPartPrice", partPrice()) -- v1.19
 	local level, into, nxt = ST.levelOf(d.xp)
 	local earned = earnedOf(d) -- v1.15 (1.14: ST.pointsOf(level))
