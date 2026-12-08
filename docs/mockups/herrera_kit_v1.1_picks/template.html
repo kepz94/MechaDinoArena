@@ -1,0 +1,119 @@
+<title>Herrera Kit v1.1 Picks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f1ea;--panel:#ffffff;--fg:#1d211a;--muted:#5d6455;--line:#d9d6ca;--accent:#c2410c;--accent-soft:#fde9dc;--ok:#3f6212;--ok-soft:#e8f2d6;--chip:#ece9df}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15170f;--panel:#1f2218;--fg:#eceee4;--muted:#a3a993;--line:#353a2b;--accent:#fb8a4c;--accent-soft:#3a2416;--ok:#a3d16b;--ok-soft:#24301a;--chip:#2a2e22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15170f;--panel:#1f2218;--fg:#eceee4;--muted:#a3a993;--line:#353a2b;--accent:#fb8a4c;--accent-soft:#3a2416;--ok:#a3d16b;--ok-soft:#24301a;--chip:#2a2e22;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:1.6rem}
+h2{font-size:1.2rem}
+.lede{color:var(--muted);max-width:68ch;margin:6px 0 0}
+.tag{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:var(--chip);color:var(--muted);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+section{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.q p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+figure{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+figure img{width:100%;border-radius:8px;display:block;aspect-ratio:627/288;object-fit:cover;background:var(--chip)}
+figcaption{font-size:.8rem;color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.opt{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;cursor:pointer;min-width:0;text-align:left;font:inherit;color:inherit}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--panel) 60%)}
+.opt h3{margin:0;font-family:"Space Grotesk",Inter,sans-serif;font-size:1.05rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rec{font-family:Inter,sans-serif;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:2px 7px}
+.views{display:flex;gap:6px}
+.views span{font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:32px;display:inline-flex;align-items:center;cursor:pointer;user-select:none}
+.views span.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.opt ul{margin:0;padding-left:18px;font-size:.9rem}
+.opt li.plus::marker{content:"+  ";color:var(--ok)}
+.opt li.minus::marker{content:"\2212  ";color:var(--accent)}
+.pick{margin-top:6px;font-size:.85rem;color:var(--muted)}
+.pick b{color:var(--fg)}
+.foot{margin-top:28px;font-size:.8rem;color:var(--muted);max-width:75ch}
+code{font-size:.85em;background:var(--chip);padding:1px 5px;border-radius:4px}
+</style>
+
+<div class="wrap">
+  <span class="tag">Mecha Dino Arena · Herrera Kit v1.1 · decision mockup</span>
+  <h1>Herrera Kit v1.1 picks</h1>
+  <p class="lede">Two looks need your call before the Herrera Kit v1.0 build is published. Every picture is a real Studio Play capture of the built kit. Tap an option to mark it; the recommended option is marked first.</p>
+
+  <section id="overlap">
+    <div class="q">
+      <span class="tag">Pick 1 · Smoke + Plating</span>
+      <h2>The smoke canisters sit inside the plating plates</h2>
+      <p>With Smoke and Plating both slotted, the two canisters on the hips go through back plates 4 and 5. Only the look changes; smoke still vents from the canister ends in every option.</p>
+    </div>
+    <div class="now">
+      <figure><img src="{{now_rear}}" alt="Now, rear three-quarter view: canisters buried in the plates"><figcaption>Now: rear 3/4. The canisters go through plates 4 and 5.</figcaption></figure>
+      <figure><img src="{{now_side}}" alt="Now, side view"><figcaption>Now: side.</figcaption></figure>
+    </div>
+    <div class="opts" data-group="overlap">
+      <button class="opt" data-opt="B" aria-pressed="true">
+        <h3>B · Hip mount <span class="rec">Recommended</span></h3>
+        <div class="views"><span class="on" data-v="b_rear">Rear 3/4</span><span data-v="b_side">Side</span></div>
+        <figure><img src="{{b_rear}}" data-b_rear="{{b_rear}}" data-b_side="{{b_side}}" alt="Option B"></figure>
+        <ul><li class="plus">Both parts fully visible; no plate is hidden</li><li class="plus">The back line stays low and clean</li><li class="minus">Hips are 0.3 studs wider when Smoke is slotted</li></ul>
+        <p class="pick">Canisters move <b>0.6 out</b> to each side and <b>0.35 down</b> to hang on the hips. This applies only when Plating is also slotted.</p>
+      </button>
+      <button class="opt" data-opt="A" aria-pressed="false">
+        <h3>A · On top of the plates</h3>
+        <div class="views"><span class="on" data-v="a_rear">Rear 3/4</span><span data-v="a_side">Side</span></div>
+        <figure><img src="{{a_rear}}" data-a_rear="{{a_rear}}" data-a_side="{{a_side}}" alt="Option A"></figure>
+        <ul><li class="plus">Canisters read as a backpack</li><li class="minus">Tallest silhouette; covers plates 4 and 5 from above</li><li class="minus">Looks bolted on, not built in</li></ul>
+        <p class="pick">Canisters and saddle rise <b>0.6</b> to sit on the plates. This applies only when Plating is also slotted.</p>
+      </button>
+      <button class="opt" data-opt="C" aria-pressed="false">
+        <h3>C · Plates make room</h3>
+        <div class="views"><span class="on" data-v="c_rear">Rear 3/4</span><span data-v="c_side">Side</span></div>
+        <figure><img src="{{c_rear}}" data-c_rear="{{c_rear}}" data-c_side="{{c_side}}" alt="Option C"></figure>
+        <ul><li class="plus">Smoke stays exactly as in the approved mockup</li><li class="minus">Plates 4 and 5 disappear: a gap in the armor line</li><li class="minus">Plating looks damaged when Smoke is slotted</li></ul>
+        <p class="pick">Plates 4 and 5, with their edges, ridges and rivets, are <b>hidden</b> while Smoke is slotted.</p>
+      </button>
+    </div>
+  </section>
+
+  <section id="glider">
+    <div class="q">
+      <span class="tag">Pick 2 · Glider folded</span>
+      <h2>How the wings look while not gliding</h2>
+      <p>The approved mockup folds the wings along the flanks with the canvas hanging down. In game that canvas covers the legs and reads as half open, so I changed it to a sword fold without asking. This pick decides which one ships. The open wings are the same in both.</p>
+    </div>
+    <div class="opts" data-group="glider">
+      <button class="opt" data-opt="B" aria-pressed="true">
+        <h3>B · Sword fold <span class="rec">Recommended</span></h3>
+        <figure><img src="{{glider_b_folded}}" alt="Glider option B, sword fold"></figure>
+        <ul><li class="plus">Reads clearly as closed; open vs. closed is easy to tell</li><li class="plus">Legs and hip parts stay visible</li><li class="minus">Differs from the approved mockup video</li></ul>
+        <p class="pick">The canvas and finger rods fade out while folded and fade in over the 0.25 s open. Currently in the repo (HerreraKitV2FX 1.0).</p>
+      </button>
+      <button class="opt" data-opt="A" aria-pressed="false">
+        <h3>A · Canvas hangs (approved mockup)</h3>
+        <figure><img src="{{glider_a_folded}}" alt="Glider option A, canvas hanging"></figure>
+        <ul><li class="plus">Matches the approved mockup exactly</li><li class="minus">The canvas covers the legs and looks half open</li><li class="minus">A large orange block over the legs and lower hips, even when standing still</li></ul>
+        <p class="pick">Revert to the mockup fold: the canvas stays visible while folded.</p>
+      </button>
+    </div>
+    <figure><img src="{{glider_open}}" alt="Glider open, same in both options" style="max-width:520px"><figcaption>Open while gliding: the same in both options.</figcaption></figure>
+  </section>
+
+  <p class="foot">Build: HerreraKitLooksV2 1.0, HerreraKitV2Server 1.0, HerreraKitV2FX 1.0 (commit 553ef32), not published. Each pick ships behind its own switch in the v1.1 update. Captures: Studio Play, 2026-12-07.</p>
+</div>
+
+<script>
+document.querySelectorAll('.opts').forEach(function(g){
+  g.querySelectorAll('.opt').forEach(function(o){
+    o.addEventListener('click',function(e){
+      var v=e.target.closest('.views span');
+      if(v){
+        var img=o.querySelector('figure img');
+        img.src=img.getAttribute('data-'+v.dataset.v);
+        o.querySelectorAll('.views span').forEach(function(s){s.classList.toggle('on',s===v)});
+      }
+      g.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed',x===o?'true':'false')});
+    });
+  });
+});
+</script>
