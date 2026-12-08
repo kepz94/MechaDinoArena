@@ -9,7 +9,7 @@
 -- every effect and script that finds them by name / TPartRole keeps working:
 --   TPart_tgrab -> tgrab (Pincer Tail: tail-tip grapple head, two jaws)
 --   TPart_tmortar -> tmortar (Back Cannon: dorsal mortar turret + 2-boulder hip rack; the "muzzle" piece is moved onto the new
---     muzzle ring: TenoMovesServer starts the boulders there, TenoMovesFX puts the flash and smoke there)
+--     muzzle bore: TenoMovesServer starts the boulders there, TenoMovesFX puts the flash and smoke there)
 --   TPart_tstomp -> tstomp (Quake Hooves: iron boots on both front feet)
 --   TPart_tbellow -> tbellow (Shriek Sacs: throat collar with two horn speakers)
 --   TPart_tchallenge -> tchallenge (Alarm Beacon: crown beacon; the "lens" piece is moved onto the beacon core, where
@@ -107,7 +107,7 @@ end
 
 local AFTER = {}
 AFTER.tmortar = function(model, box)
-	local w = kitPos(box, "TM_Muzzle")
+	local w = kitPos(box, "TM_Bore") -- the bore disc in the muzzle ring (TM_Muzzle is a ring of TM_Muzzle_<i> segments)
 	for _, p in ipairs(rolePieces(model, "muzzle")) do moveTo(p, w) end
 end
 AFTER.tchallenge = function(model, box)
