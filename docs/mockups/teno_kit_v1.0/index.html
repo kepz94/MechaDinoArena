@@ -1,0 +1,111 @@
+<title>Teno Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade (same page language as the Raptor, Pachy and Herrera Kit v1.0)
+   IDEA the game's part card, one per Teno part, all in the Raptor kit style
+   PICTURE each part's Blender render, large; a now / new still pair at the bottom of each card
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.pair figure{margin:0}
+.pair img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.pair figure:last-child figcaption{color:var(--c)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Teno Kit v1.0</h1>
+  <p class="lede">The same pass as the Raptor, Pachy and Herrera, done for all 7 Teno parts. Each part keeps the idea you picked for it in November, is <b>redesigned in the kit style</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game. The Teno and Raptor are the real Studio models at their in-game size, and the numbers come from the live skill tree. Under each video: the part as it looks now next to the new design, from the same camera.</p>
+  <ul class="map" id="map" aria-label="Where each part sits"></ul>
+  <div class="parts" id="parts"></div>
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK it, I'll build it in game the same way as the Herrera (looks, then effects), behind switches, and send you in-game captures before anything is published. One thing to check: Shield Mane and Back Cannon both sit on the back; the mane fins start in front of the cannon ring so they don't touch.</p>
+  </div>
+  <p class="meta">Teno Kit v1.0 · Mecha Dino Arena · 7 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · "now" stills are the live part models exported from Studio</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"kit", c:"#ffc93c", name:"The whole kit", tag:"all 7 parts", does:"All seven parts worn together, so you can see how they fit around each other. In a match up to 4 ride at once.",
+  design:"The pincer head on the tail tip, the mortar turret and boulder rack on the back, the shield mane over the shoulders, the horn collar on the throat, the alarm beacon on the crown, iron boots on the front feet and rams down the back legs.",
+  fx:"Idle glows only, the beacon turning. Each part's effects are in its own card below.", still:"full", where:"everything"},
+ {id:"tgrab", c:"#ffb23c", name:"Tail Grab & Fling", tag:"button · attack", does:"Grab the nearest dino within 12 studs with your tail and fling it 45 studs ahead: 8 damage, stunned 1 s when it lands. Grabs up to pachy size, and the flung dino crashes into others for 8 each. 16 s cooldown.",
+  design:"Pincer Tail: a slate sleeve on the tail tip with a silver collar and a piston on top, ending in a grapple head with two silver-and-steel jaws, amber lamps on the sides and amber strips inside the jaws.",
+  fx:"The jaws open and glow, the tail swings round and clamps the raptor with an amber flash, whips it up over the back and lets go. The raptor tumbles 45 studs and crashes down in a dust ring: 8 and STUNNED.",
+  still:"tgrab", where:"tail tip", nowtxt:"Now: grey tail plates with red stripes and a white pincer"},
+ {id:"tmortar", c:"#ff7a1a", name:"Boulder Mortar", tag:"button · attack", does:"Lob a boulder where your crosshair points (15 to 180 studs). 12 damage in a 14-stud splash, slowed 30% for 2 s. Lobs 2 boulders side by side and leaves a rubble patch for 4 s. 14 s cooldown.",
+  design:"Back Cannon: a turret ring on the back with grey cheek plates, a short dark mortar tube with grey bands, a steel muzzle with an orange glow ring and an orange vent on the breech. Behind it, a rack on the hips holding the 2 boulders.",
+  fx:"The tube lifts and the muzzle heats orange. Two shots, one after the other, each with a muzzle flash, a smoke puff and a recoil kick. The boulders leave the rack, arc high and land either side of the raptor: two splash rings, 12 and 12, SLOWED 30%, and a rubble patch that stays.",
+  still:"tmortar", where:"back + hips", nowtxt:"Now: black cannon on a blue box with grey boulders"},
+ {id:"tstomp", c:"#ff6212", name:"Stomp Shockwave", tag:"button · defense", does:"Rear up and stomp: a 20-stud shockwave, 6 damage and stunned 1 s. A raptor latched on you loses 50 stamina. 15 s cooldown.",
+  design:"Quake Hooves: slate iron boots on both front feet with steel soles and grey toe caps, glowing magma vents on the sides, and a grey cuff with a small ram on each forearm.",
+  fx:"The Teno rears up while the boots heat to magma orange, then slams down: a flash at each hoof, glowing cracks in the ground, a 20-stud shockwave ring and a dust wall. The raptor is thrown back: 6 and STUNNED 1 S.",
+  still:"tstomp", where:"front feet", nowtxt:"Now: blue-and-gold hoof plates with cyan studs"},
+ {id:"tbellow", c:"#62ff9a", name:"Herd Bellow", tag:"button · health", does:"You and squadmates within 40 studs take 50% less damage and run 50% faster for 6 s, and it clears their stuns. 30 s cooldown.",
+  design:"Shriek Sacs: a slate collar round the throat with silver ribs, two silver horn speakers flaring out of the sides with green glow rings, and a grey resonator tank underneath.",
+  fx:"The Teno throws its head up and bellows. Green sound rings pour out of both horns and a 40-stud call rings out across the ground. A stunned squadmate snaps out of it (STUN CLEARED), and both get a green aura with rising chevrons: -50% DAMAGE and +50% SPEED.",
+  still:"tbellow", where:"throat", nowtxt:"Now: cyan glow sacs on the neck"},
+ {id:"tchallenge", c:"#ff3048", name:"Challenge Call", tag:"button · defense", does:"Enemies within 45 studs are marked for 7 s: they deal 40% less damage, bots go for you, and they are slowed 20%. 20 s cooldown.",
+  design:"Alarm Beacon: a red beacon on the crown of the head, in a grey cage under a glass dome with a spinning steel reflector, a red-tipped antenna, and red brow lamps over the eyes.",
+  fx:"The beacon spins up and sweeps a red beam round, then a 45-stud alarm ring goes out. A red reticle locks onto the raptor: MARKED 7 S, -40% DAMAGE and SLOWED 20%, and it turns to come after the Teno.",
+  still:"tchallenge", where:"crown of the head", nowtxt:"Now: cyan beacon on the shoulders and a twin antenna"},
+ {id:"tleap", c:"#ffd34d", name:"Hydraulic Leap", tag:"jump · speed", does:"Every jump is a hydraulic leap, 55 studs forward. Landing slams the tail: 10 damage within 12 studs, stunned 0.5 s. 2 charges, 4.2 s recharge.",
+  design:"Chicken-Leg Rams: a slate clamp on each thigh with a dark ram running down the outside of the leg to a clamp on the shin, yellow glow coils at the top, and a heel plate with a yellow light on each back foot.",
+  fx:"The Teno sinks down on the rams while the coils glow yellow, then launches with a burst at each leg and a dust ring. It sails 55 studs with speed lines and lands with a tail slam: a 12-stud ring, 10 and STUNNED 0.5 S. 2 CHARGES.",
+  still:"tleap", where:"back legs", nowtxt:"Now: blue ram and a gold gear on the thigh"},
+ {id:"tmud", c:"#9646ff", name:"Shield Armor", tag:"button · defense", does:"A purple energy shield for 12 s blocks your next 4 hits completely. Each blocked hit slows enemies within 15 studs 40% for 4 s, and latched raptors are knocked off. When it ends it bursts 12 studs around. 20 s cooldown.",
+  design:"Shield Mane: a slate spine plate over the shoulders carrying a row of grey emitter fins with purple tips, one more on the neck, and a silver emitter node with a purple ring on each shoulder.",
+  fx:"The fins light and a hex-patterned purple dome snaps up round the Teno. The raptor attacks four times and every hit flashes off the dome (BLOCKED 1/4 to 4/4), each sending out a purple slow ring. Then the shield bursts outward: BURST 12 STUDS.",
+  still:"tmud", where:"shoulders", nowtxt:"Now: purple-ringed pylons on the shoulders"}
+];
+document.getElementById("map").innerHTML = P.slice(1).map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.where}</a></li>`).join("");
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="Teno_${p.id}_v1.0.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="pair">
+    <figure><img src="now/${p.still}.jpg" alt="${p.name} as it looks now" loading="lazy"><figcaption>${p.nowtxt || "Now"}</figcaption></figure>
+    <figure><img src="new/${p.still}.jpg" alt="${p.name} new design" loading="lazy"><figcaption>New</figcaption></figure>
+   </div>
+  </div>
+ </article>`).join("");
+}
+</script>

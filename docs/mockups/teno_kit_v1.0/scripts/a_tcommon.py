@@ -1,0 +1,235 @@
+# Teno kit v1.0 - shared animation helpers for the part scenes (after t0_scene + d_teno). Adapted from the Herrera kit
+# a_hcommon.py: PS / proot are the Teno (teno()), p_idle / t_walk drive it.
+import bpy, bmesh, math, random
+from mathutils import Matrix, Vector
+
+PS, proot = teno()
+RS, rroot = raptor()
+PZ0, RZ0 = proot.location.z, rroot.location.z
+
+def p_idle(f0, f1, lean=None, neck=None, head=None, jaw=None):
+    """breathing + tail sway; extra(f) callables add degrees"""
+    bake(PS["Torso"], "rotation_euler", 0, lambda f: rad(0.8 * math.sin(2 * math.pi * f / 48) + (lean(f) if lean else 0)), f0, f1)
+    bake(PS["Neck"], "rotation_euler", 0, lambda f: rad(1.2 * math.sin(2 * math.pi * f / 48 - 0.6) + (neck(f) if neck else 0)), f0, f1)
+    bake(PS["Head"], "rotation_euler", 0, lambda f: rad(1.0 * math.sin(2 * math.pi * f / 48 - 1.2) + (head(f) if head else 0)), f0, f1)
+    if jaw: bake(PS["Jaw"], "rotation_euler", 0, lambda f: rad(jaw(f)), f0, f1)
+    idle_tail(PS, f0, f1, amp=0.7)
+
+def p_legs(f0, f1, run=lambda f: 0.0, per=11.0, crouch=lambda f: 0.0):
+    """run(f) 0..1 blends a gallop; crouch(f) 0..1 bends the legs"""
+    def ph(f): return 2 * math.pi * f / per
+    for s, sg in (("L", 0.0), ("R", math.pi)):
+        bake(PS["Leg" + s], "rotation_euler", 0, lambda f, sg=sg: rad(34 * math.sin(ph(f) + sg) * run(f) + 26 * crouch(f)), f0, f1)
+        bake(PS["Shin" + s], "rotation_euler", 0, lambda f, sg=sg: rad((-40 * max(0.0, -math.cos(ph(f) + sg))) * run(f) - 44 * crouch(f)), f0, f1)
+        bake(PS["Foot" + s], "rotation_euler", 0, lambda f, sg=sg: rad(22 * math.sin(ph(f) + sg + 1.0) * run(f) + 20 * crouch(f)), f0, f1)
+
+def r_idle(f0, f1, lean=None, neck=None, head=None, jaw=None, run=None, per=9.0):
+    bake(RS["Torso"], "rotation_euler", 0, lambda f: rad(1.0 * math.sin(2 * math.pi * f / 40) + (lean(f) if lean else 0)), f0, f1)
+    bake(RS["Neck"], "rotation_euler", 0, lambda f: rad(neck(f) if neck else 0), f0, f1)
+    bake(RS["Head"], "rotation_euler", 0, lambda f: rad(1.2 * math.sin(2 * math.pi * f / 40) + (head(f) if head else 0)), f0, f1)
+    bake(RS["Jaw"], "rotation_euler", 0, lambda f: rad(-3 + (jaw(f) if jaw else 0)), f0, f1)
+    if run:
+        def ph(f): return 2 * math.pi * f / per
+        for s, sg in (("L", 0.0), ("R", math.pi)):
+            bake(RS["Leg" + s], "rotation_euler", 0, lambda f, sg=sg: rad(40 * math.sin(ph(f) + sg) * run(f)), f0, f1)
+            bake(RS["Shin" + s], "rotation_euler", 0, lambda f, sg=sg: rad((-45 * max(0.0, -math.cos(ph(f) + sg)) - 8) * run(f)), f0, f1)
+            bake(RS["Foot" + s], "rotation_euler", 0, lambda f, sg=sg: rad(28 * math.sin(ph(f) + sg + 1.0) * run(f)), f0, f1)
+    idle_tail(RS, f0, f1)
+
+def world_of(local, parent, f=None):
+    """world position of a point given in TENO model space (rest), riding on a segment at frame f"""
+    if f is not None: scn.frame_set(f)
+    rest = PROOT_REST @ (Vector(local) * KS)
+    return parent.matrix_world @ (PARENT_REST[parent.name].inverted() @ rest)
+PROOT_REST = proot.matrix_world.copy()
+PARENT_REST = {o.name: o.matrix_world.copy() for o in list(PS.values()) + [proot]}
+
+def ring_fx(name, f0, life, center, r0, r1, m, tube=0.08, axis='Z', a0=0.95, rot=None):
+    me = torus_mesh(name + "M", 1.0, tube, axis, 48, 8)
+    ob = fxobj(name, me, m)
+    ob.location = Vector(center)
+    if rot is not None: ob.rotation_euler = rot
+    key_scale(ob, 1, 0); key_scale(ob, f0 - 1, 0)
+    for k in range(life + 1):
+        t = k / life; s = r0 + (r1 - r0) * (1 - (1 - t) ** 2.2)
+        ob.scale = (s, s, s if axis != 'Z' else 1.0) if axis == 'Z' else (s, s, s)
+        ob.keyframe_insert("scale", frame=f0 + k)
+        key_color(ob, f0 + k, (1, 1, 1, a0 * (1 - t) ** 1.3))
+    key_scale(ob, f0 + life + 1, 0)
+    return ob
+
+def disc_fx(name, f0, life, center, r0, r1, m, a0=0.8):
+    me = bpy.data.meshes.new(name + "M"); bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=1.0)
+    bm.to_mesh(me); bm.free()
+    ob = fxobj(name, me, m); ob.location = Vector(center)
+    key_scale(ob, 1, 0); key_scale(ob, f0 - 1, 0)
+    for k in range(life + 1):
+        t = k / life; s = r0 + (r1 - r0) * (1 - (1 - t) ** 2)
+        key_scale(ob, f0 + k, s); key_color(ob, f0 + k, (1, 1, 1, a0 * (1 - t)))
+    key_scale(ob, f0 + life + 1, 0)
+    return ob
+
+def flash_fx(name, f, p, rgb, size=2.5, strength=16, life=6):
+    fl = fxobj(name, ico_mesh("FlashMesh", 0.35, 2), emit_mat(f"FX_Flash_{name}", rgb, strength))
+    fl.location = Vector(p)
+    key_scale(fl, 1, 0); key_scale(fl, f - 1, 0); key_scale(fl, f, size); key_scale(fl, f + 2, size * 0.5); key_scale(fl, f + life, 0)
+    key_color(fl, f, (1, 1, 1, 1)); key_color(fl, f + life, (1, 1, 1, 0))
+    return fl
+
+def point_light(name, p, rgb, keys, parent=None, radius=0.6):
+    lt = bpy.data.lights.new(name, 'POINT'); lt.color = rgb; lt.shadow_soft_size = radius
+    lo = bpy.data.objects.new(name, lt); fxcol().objects.link(lo)
+    if parent: lo.parent = parent
+    lo.location = Vector(p)
+    for f, e in keys:
+        lt.energy = e; lt.keyframe_insert("energy", frame=f)
+    return lo
+
+def dup_tree(root, name):
+    """copy an empty + its whole subtree as a free-flying world object (for parts that leave the dino)"""
+    bpy.context.view_layer.update()
+    mw = root.matrix_world.copy()
+    new_root = bpy.data.objects.new(name, None); new_root.empty_display_size = 0.2
+    fxcol().objects.link(new_root); new_root.matrix_world = mw
+    def rec(src, dst):
+        for c in src.children:
+            cc = c.copy()
+            if c.data is not None: cc.data = c.data
+            fxcol().objects.link(cc)
+            m = c.matrix_world.copy()
+            cc.parent = dst; cc.matrix_parent_inverse = Matrix.Identity(4)
+            cc.matrix_basis = dst.matrix_world.inverted() @ m
+            cc.matrix_world = m
+            rec(c, cc)
+    rec(root, new_root)
+    return new_root
+
+def hide_tree(root, f_hide, f_show=None):
+    obs = [root] + list(root.children_recursive)
+    for o in obs:
+        if o.type in ('MESH', 'CURVE'):
+            key_hide(o, 1, False); key_hide(o, f_hide - 1, False); key_hide(o, f_hide, True)
+            if f_show: key_hide(o, f_show - 1, True); key_hide(o, f_show, False)
+
+def show_tree(root, f_show, f_hide=None):
+    obs = [root] + list(root.children_recursive)
+    for o in obs:
+        if o.type in ('MESH', 'CURVE'):
+            key_hide(o, 1, True); key_hide(o, f_show - 1, True); key_hide(o, f_show, False)
+            if f_hide: key_hide(o, f_hide - 1, False); key_hide(o, f_hide, True)
+
+def hooked_curve(name, empties, radius, m, poly=False):
+    """a curve whose points follow empties (hook modifiers)"""
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = radius; cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY' if poly else 'NURBS'); sp.points.add(len(empties) - 1)
+    if not poly: sp.use_endpoint_u = True; sp.order_u = min(3, len(empties))
+    for i, e in enumerate(empties):
+        sp.points[i].co = (0.0, 0.0, 0.0, 1)     # each point sits on its hook object (hook inverse = identity)
+    cu.materials.append(m)
+    ob = bpy.data.objects.new(name, cu); fxcol().objects.link(ob); ob.visible_shadow = False
+    bpy.context.view_layer.objects.active = ob
+    for i, e in enumerate(empties):
+        md = ob.modifiers.new(f"Hook{i}", 'HOOK'); md.object = e
+        md.vertex_indices_set([i])
+    return ob
+
+def text_tag(name, text, f, base, cam, rgb_hex="ffffff", life=48, size=1.4, back_hex="0b0b12"):
+    """a camera-facing word on a dark backing plate (BLINDED / SLOWED style)"""
+    e = bpy.data.objects.new(name, None); fxcol().objects.link(e)
+    c = e.constraints.new('TRACK_TO'); c.target = cam; c.track_axis = 'TRACK_Z'; c.up_axis = 'UP_Y'
+    mt = kmat(f"FX_Tag_{rgb_hex}", rgb_hex, 0.0, 0.4, 1.4); mb = kmat(f"FX_TagBack_{back_hex}", back_hex, 0.0, 0.7)
+    cu = bpy.data.curves.new(name + "T", 'FONT'); cu.body = text; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    cu.size = size; cu.extrude = 0.05
+    t = bpy.data.objects.new(name + "T", cu); t.data.materials.append(mt); fxcol().objects.link(t); t.parent = e; t.visible_shadow = False
+    w = 0.62 * size * len(text) + 0.8
+    bk = fxobj(name + "B", bpy.data.meshes.new(name + "BM"), mb, e)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co.x *= w; v.co.y *= size * 1.25; v.co.z *= 0.06
+    bm.to_mesh(bk.data); bm.free(); bk.location = (0, 0, -0.08)
+    key_scale(e, 1, 0); key_scale(e, f, 0); key_scale(e, f + 3, 1.25); key_scale(e, f + 6, 1.0)
+    key_scale(e, f + life - 5, 1.0); key_scale(e, f + life, 0)
+    key_loc(e, f, Vector(base)); key_loc(e, f + life, Vector(base) + Vector((0, 0, 0.6)))
+    return e
+
+def speed_lines(prefix, f0, f1, center_fn, n=3, spread=(2.5, 6), zr=(2, 14), dir_axis='Y'):
+    M = emit_mat("FX_SpeedLine", (1.0, 1.0, 1.0, 1), 2.5)
+    me = bpy.data.meshes.get("SpeedLineMesh")
+    if not me:
+        me = bpy.data.meshes.new("SpeedLineMesh"); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+        for v in bm.verts: v.co.x *= 0.05; v.co.z *= 0.05; v.co.y *= 5.0
+        bm.to_mesh(me); bm.free()
+    for f in range(f0, f1):
+        c = center_fn(f)
+        for k in range(n):
+            ln = fxobj(f"{prefix}{f}_{k}", me, M)
+            side = random.choice((-1, 1))
+            ln.location = c + Vector((side * random.uniform(*spread), random.uniform(-3, 5), random.uniform(*zr)))
+            if dir_axis == 'Z': ln.rotation_euler.x = math.pi / 2
+            key_scale(ln, 1, 0); key_scale(ln, f - 1, 0); key_scale(ln, f, 1.0); key_scale(ln, f + 5, (0.6, 1.4, 0.6)); key_scale(ln, f + 6, 0)
+            key_color(ln, f, (1, 1, 1, 0.55)); key_color(ln, f + 5, (1, 1, 1, 0))
+
+def keyed_curve(name, pts_fn, f0, f1, radius, m, n=3, step=1):
+    """a curve whose n points are keyframed each frame from pts_fn(f) -> [Vector] (world space)"""
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = radius; cu.bevel_resolution = 2
+    cu.resolution_u = 8
+    sp = cu.splines.new('NURBS'); sp.points.add(n - 1); sp.use_endpoint_u = True; sp.order_u = min(3, n)
+    cu.materials.append(m)
+    ob = bpy.data.objects.new(name, cu); fxcol().objects.link(ob); ob.visible_shadow = False
+    for f in range(f0, f1 + 1, step):
+        pts = pts_fn(f)
+        for i in range(n):
+            p = pts[i]; sp.points[i].co = (p.x, p.y, p.z, 1)
+            sp.points[i].keyframe_insert("co", frame=f)
+    return ob
+
+# remember the rest matrix of every kit object too (world_of works on any of them)
+_orig_build_all = build_all
+def build_all():
+    k = _orig_build_all()
+    bpy.context.view_layer.update()
+    for o in bpy.data.collections["TENO"].all_objects:
+        PARENT_REST[o.name] = o.matrix_world.copy()
+    return k
+
+def t_walk(f0, f1, run=lambda f: 0.0, per=12.0, crouch=lambda f: 0.0, rear=lambda f: 0.0):
+    """quadruped gait for the Teno: run(f) 0..1 (diagonal pairs), crouch(f) 0..1 bends the hind legs, rear(f) degrees lifts
+    the front (torso pitch up, arms forward)"""
+    def ph(f): return 2 * math.pi * f / per
+    for s, sg in (("L", 0.0), ("R", math.pi)):
+        bake(PS["Leg" + s], "rotation_euler", 0, lambda f, sg=sg: rad(30 * math.sin(ph(f) + sg) * run(f) + 24 * crouch(f) - 0.6 * rear(f)), f0, f1)
+        bake(PS["Shin" + s], "rotation_euler", 0, lambda f, sg=sg: rad((-36 * max(0.0, -math.cos(ph(f) + sg))) * run(f) - 42 * crouch(f) + 0.3 * rear(f)), f0, f1)
+        bake(PS["Foot" + s], "rotation_euler", 0, lambda f, sg=sg: rad(20 * math.sin(ph(f) + sg + 1.0) * run(f) + 18 * crouch(f) + 0.3 * rear(f)), f0, f1)
+        bake(PS["Arm" + s], "rotation_euler", 0, lambda f, sg=sg: rad(26 * math.sin(ph(f) + sg + math.pi) * run(f) + 0.9 * rear(f)), f0, f1)
+
+KIT_PREFIX = {"tgrab": "TG_", "tmortar": "TM_", "tstomp": "TS_", "tbellow": "TB_", "tchallenge": "TC_", "tleap": "TL_",
+              "tmud": "TA_"}
+def show_only(*keys):
+    """a part scene shows only its own part (in game up to 4 of the 7 ride at once)"""
+    keep = tuple(KIT_PREFIX[k] for k in keys)
+    for o in list(bpy.data.collections["TENO"].all_objects):   # snapshot: hide_viewport rebuilds the all_objects cache
+        p = o.name[:3]
+        if p in KIT_PREFIX.values() and not o.name.startswith(keep):
+            o.hide_render = True; o.hide_viewport = True
+
+# camera Euler unwrap: to_track_quat().to_euler() can jump +-360 deg between frames (orbit past 180 deg), which motion
+# blur smears into a whole-frame ghost (kit orbit f60). Wrap cam_path and unwrap each rotation key against the previous.
+_orig_cam_path = cam_path
+def cam_path(ob, keys, frames, shake_fn=None, follow=None):
+    _orig_cam_path(ob, keys, frames, shake_fn, follow)
+    ad = ob.animation_data
+    if not (ad and ad.action): return
+    fcs = [fc for fc in getattr(ad.action, "fcurves", []) if fc.data_path == "rotation_euler"]
+    if not fcs:
+        try:
+            for layer in ad.action.layers:
+                for strip in layer.strips:
+                    for bag in strip.channelbags:
+                        fcs += [fc for fc in bag.fcurves if fc.data_path == "rotation_euler"]
+        except Exception: pass
+    for fc in fcs:
+        kp = sorted(fc.keyframe_points, key=lambda k: k.co.x)
+        for a, b in zip(kp, kp[1:]):
+            while b.co.y - a.co.y > math.pi: b.co.y -= 2 * math.pi
+            while b.co.y - a.co.y < -math.pi: b.co.y += 2 * math.pi
+        fc.update()
