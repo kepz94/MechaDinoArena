@@ -1,0 +1,123 @@
+<title>Herrera Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade (same page language as Raptor Kit v1.0 and Pachy Kit v1.0)
+   IDEA the game's part card, one per Herrera part, all in the Raptor kit style
+   PICTURE each part's Blender render, large; a now / new still pair at the bottom of each card
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.pair figure{margin:0}
+.pair img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.pair figure:last-child figcaption{color:var(--c)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Herrera Kit v1.0</h1>
+  <p class="lede">The Raptor and Pachy pass, done for all 10 Herrera parts. Each part is <b>redesigned in the same kit style</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game. The Herrera and Raptor are the real Studio models, and the numbers come from the live skill tree. Under each video: the part as it looks now next to the new design, from the same camera.</p>
+  <ul class="map" id="map" aria-label="Where each part sits"></ul>
+  <div class="parts" id="parts"></div>
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK it, I'll build it in game the same way as the Raptor and Pachy (looks, then effects), behind switches, and send you in-game captures before anything is published. Two things to check: the Glider Wings now ride folded along the flanks and only open while you glide, and Back Plating still swaps out the 7 back quills like today.</p>
+  </div>
+  <p class="meta">Herrera Kit v1.0 · Mecha Dino Arena · 7 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · "now" stills are the live part models exported from Studio</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"kit", c:"#ffc93c", name:"The whole kit", tag:"all 10 parts", does:"All ten parts worn together, so you can see how they fit around each other. In a match up to 4 ride at once.",
+  design:"Quill pods on the shoulders, plates down the spine, tesla coils and the missile cradle on the back, strobe lamps round the frill, goo sacs under the neck, the stim vial on the side, smoke canisters on the hips, the caltrop hopper on the tail and the wings folded along the flanks.",
+  fx:"Idle glows only. Each part's effects are in its own card below.", still:"full", where:"everything"},
+ {id:"quills", c:"#ff6212", name:"Quill Launcher", tag:"button · attack", does:"Fire 5 quills (80 studs), 4 damage each. 20 s cooldown.",
+  design:"Twin slate pods on the shoulders: 3 tubes on the left, 2 on the right, an orange glow strip down each side and an orange ring round every muzzle.",
+  fx:"Both pods tilt up and the muzzles heat orange. The 5 quills fire in a ripple, left, right, left, each with a muzzle flash and an orange trail, and hit the raptor one by one with a spark and a 4.",
+  still:"quills", where:"shoulders", nowtxt:"Now: one grey box with red tubes"},
+ {id:"glider", c:"#ff8a2a", name:"Glider Wings", tag:"hold · move", does:"Hold JUMP in the air to glide: you fall only 8 studs per second.",
+  design:"Sword-shaped wings with 3 silver rods and orange canvas, amber lights on the tips. They ride folded flat along the flanks and only open while you glide.",
+  fx:"In the air the wings snap open off the flanks and the legs tuck up. The Herrera glides forward, sinking slowly, with amber contrails off the wingtips. It lands in a puff of dust and the wings fold back along the body.",
+  still:"glider", where:"flanks", nowtxt:"Now: two flat silver planks"},
+ {id:"smoke", c:"#b48cff", name:"Smoke Pods", tag:"button · defense", does:"Dump a 28-stud smoke cloud for 4 s. Inside it your name and health bar are hidden and bots lose you. 18 s cooldown.",
+  design:"Twin slate canisters on the hips with silver bands, violet vent rings and hinged louvres on the ends.",
+  fx:"The louvres snap open and both canisters blast violet-grey smoke that rolls out into a big cloud round the Herrera. HIDDEN pops up, and the raptor outside looks around, lost, with a ?.",
+  still:"smoke", where:"hips", nowtxt:"Now: grey box with 4 fins"},
+ {id:"strobe", c:"#ffe7b0", name:"Strobe Frill", tag:"button · defense", does:"A blinding flash in a 60° cone (20 studs). Dinos in it are dazed for 1 s. 16 s cooldown.",
+  design:"11 lamps in silver bezels and dishes round the rim of the frill, with a hub at the back of the head. The frill itself stays the Herrera's own.",
+  fx:"The lamps charge in a ring round the frill, then one blinding white flash in a cone ahead. The raptor in it reels back with stars and DAZED over its head.",
+  still:"strobe", where:"frill rim", nowtxt:"Now: white disc with orange bulbs"},
+ {id:"plating", c:"#7fa9d6", name:"Back Plating", tag:"passive · defense", does:"Hits from behind do 10% less damage. Replaces the 7 back quills while worn.",
+  design:"10 overlapping dark slate plates from the shoulders down to the tail. They replace the back quills, as now.",
+  fx:"A raptor pounces on the Herrera's back. Its claws skid off the plates in sparks and glints run down the plates. The hit shows 9 instead of 10, with -10% FROM BEHIND.",
+  still:"plating", where:"spine + tail", nowtxt:"Now: silver plates with blue lines"},
+ {id:"breaker", c:"#7fe9ff", name:"Stun Breaker", tag:"button · defense", does:"Break free of a stun or a pin at once. 20 s cooldown.",
+  design:"Twin tesla coils on the back: copper windings on silver columns, a silver toroid on each and a glowing cyan orb on top, on a slate base.",
+  fx:"Pinned under a raptor with STUNNED and stars over the head. The coils charge and arcs jump between the two orbs, then a discharge: bolts into the raptor, a flash and a shock ring blow it off, and BREAK FREE.",
+  still:"breaker", where:"back", nowtxt:"Now: two copper towers"},
+ {id:"caltrops", c:"#ff4040", name:"Razor Caltrops", tag:"button · trap", does:"Drop 6 spikes in a 10-stud patch for 8 s. A dino that steps in bleeds 3 per second for 3 s and is slowed 30% for 1 s. 16 s cooldown.",
+  design:"A slate hopper on the tail with yellow hazard stripes, a red warning light, a drop flap and 6 razor spikes showing on top.",
+  fx:"The flap drops and the 6 caltrops spill out behind, bouncing into a patch. The chasing raptor runs into them: red sparks and bleed drips, 3/s and SLOWED.",
+  still:"caltrops", where:"tail", nowtxt:"Now: grey box with a chute"},
+ {id:"goo", c:"#9cff3a", name:"Goo Blob Shooter", tag:"button · trap", does:"Shoot a goo blob (60 studs). It splats into a 21-stud puddle for 5 s: dinos in it are slowed 50%, and stay slowed 3 s after they leave. 14 s cooldown.",
+  design:"A saddle with braces round the neck holding two glass sacs of green goo, a feed line forward and a nozzle under the jaw.",
+  fx:"The sacs pump and the jaw nozzle lobs a green blob in an arc. It splats into a wide puddle that spreads to full size, and the raptor wading through it slows right down with SLOWED 50%.",
+  still:"goo", where:"neck + jaw", nowtxt:"Now: one yellow box on the neck"},
+ {id:"hadren", c:"#5fd16a", name:"Adrenaline Injector", tag:"button · health", does:"Heal 25% of max health over 3 s and run 1.4x faster while it lasts. 14 s cooldown.",
+  design:"A green stim vial in a silver holder on the side of the chest, with a plunger on top and a hose running into the neck.",
+  fx:"The plunger drives down, the vial drains and green pulses run down the hose into the neck. Green crosses and +25%, then the Herrera sprints off with 1.4x SPEED and speed lines.",
+  still:"hadren", where:"side of chest", nowtxt:"Now: glowing tube on the back"},
+ {id:"cmissile", c:"#ff7a1a", name:"Cruise Missile", tag:"button · attack", does:"Launch a missile and fly it yourself while the Herrera stands still. 40 damage to every enemy in a 45-stud blast. 25 s cooldown.",
+  design:"A slate cradle on the back that swings up to launch, holding a silver missile with a red nose, fins, a red nav light and an orange thruster.",
+  fx:"The cradle tilts up and the missile launches with an orange flame. A chase camera follows it down onto the target ring, then a fireball blast and a 40.",
+  still:"cmissile", where:"back", nowtxt:"Now: navy box with an upright missile"}
+];
+document.getElementById("map").innerHTML = P.slice(1).map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.where}</a></li>`).join("");
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="Herrera_${p.id}_v1.0.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="pair">
+    <figure><img src="now/${p.still}.jpg" alt="${p.name} as it looks now" loading="lazy"><figcaption>${p.nowtxt || "Now"}</figcaption></figure>
+    <figure><img src="new/${p.still}.jpg" alt="${p.name} new design" loading="lazy"><figcaption>New</figcaption></figure>
+   </div>
+  </div>
+ </article>`).join("");
+}
+</script>
