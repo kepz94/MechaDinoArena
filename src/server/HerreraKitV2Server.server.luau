@@ -1,4 +1,10 @@
--- HerreraKitV2Server v1.0 (Mecha Dino Arena) — Herrera Kit v1.0 pass 1: the new part looks on the Herrera. Kepu 2026-12-07
+-- HerreraKitV2Server v1.1 (Mecha Dino Arena) — v1.1: hip mount (Kepu 2026-12-07 18:51 "Hip mount", mockup
+-- docs/mockups/herrera_kit_v1.1_picks option B, artifact SF7CCoAfBS95MGtdasaffa): while a Herrera has both the smoke and
+-- the plating kits, the two smoke canisters (every SP_ piece left / right of the centre line, the louvre hinges, and the
+-- moved "nozzle") sit 0.6 out to their side and 0.35 lower, on the hips, clear of plates 4 and 5; the saddle and gauge stay.
+-- Back to the 1.0 spot when the plating model goes. Switch HerreraKitV2HipMountEnabled (default true; read at each check);
+-- diagnostics: script HerreraKitV2HipMounts (shifts), character + box KitV2HipMount.
+-- v1.0 — Herrera Kit v1.0 pass 1: the new part looks on the Herrera. Kepu 2026-12-07
 -- 15:44 "Okay next" -> mockup docs/mockups/herrera_kit_v1.0 (artifact CmWNKJ7LaFdBcjtC2bcGWM) -> 18:07 "Publish then build
 -- Herrera kit". Additive: no part script changed; HerreraPartsServer still builds every "HPart_<id>" model and every move
 -- script runs as before. Same approach as PachyKitV2Server 1.1 / RaptorKitV2Server 1.0.
@@ -35,7 +41,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 script:SetAttribute("HerreraKitV2ServerVersion", VERSION)
 if script:GetAttribute("HerreraKitV2Enabled") == nil then script:SetAttribute("HerreraKitV2Enabled", true) end
 
@@ -49,6 +55,7 @@ local KEYS = {
 for _, f in ipairs({"Quills", "Glider", "Smoke", "Strobe", "Plating", "Breaker", "Caltrops", "Goo", "Hadren", "Cmissile", "Lab", "Move"}) do
 	if script:GetAttribute("HerreraKitV2" .. f .. "Enabled") == nil then script:SetAttribute("HerreraKitV2" .. f .. "Enabled", true) end
 end
+if script:GetAttribute("HerreraKitV2HipMountEnabled") == nil then script:SetAttribute("HerreraKitV2HipMountEnabled", true) end -- 1.1
 
 local Kit
 local function kit()
@@ -146,6 +153,74 @@ AFTER.cmissile = function(model, box)
 	for _, p in ipairs(rolePieces(model, "missile")) do moveTo(p, w) end
 end
 
+-- 1.1 hip mount: shift the smoke canisters (sign 1 = onto the hips, -1 = back to the 1.0 spot). Offsets are in the kit
+-- space (the Herrera's model space, +X = the "...L" side), turned into the Torso Root's space by R0 (HerreraKitLooksV2).
+local HIP_OUT, HIP_DOWN = 0.6, 0.35
+local R0CF = CFrame.new(0, 0, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0)
+local function isGroup(p) return p and p.Name:sub(1, 9) == "KitGroup_" end
+local function hipShift(char, model, box, sign)
+	local seg = char:FindFirstChild("Torso")
+	local root = seg and seg:FindFirstChild("Root")
+	if not (root and root:IsA("BasePart")) then return false end
+	local k = box:GetAttribute("KitV2Scale") or 1
+	local function sideOf(p)
+		local x = R0CF:VectorToWorldSpace(root.CFrame:PointToObjectSpace(p.Position)).X / k
+		if x > 0.15 then return 1 elseif x < -0.15 then return -1 end
+		return 0
+	end
+	local function localDelta(side)
+		return R0CF:VectorToObjectSpace(Vector3.new(HIP_OUT * side, -HIP_DOWN, 0) * k * sign)
+	end
+	-- decide every side first (positions change as we go)
+	local plan = {}
+	for _, d in ipairs(box:GetChildren()) do
+		if d:IsA("BasePart") then
+			local side = sideOf(d)
+			if side ~= 0 then plan[#plan + 1] = {d, side} end
+		end
+	end
+	for _, d in ipairs(rolePieces(model, "nozzle")) do
+		local side = sideOf(d)
+		if side ~= 0 then plan[#plan + 1] = {d, side} end
+	end
+	for _, e in ipairs(plan) do
+		local d, side = e[1], e[2]
+		local ld = localDelta(side)
+		if isGroup(d) then
+			local w = d:FindFirstChild("KitJoint_" .. d.Name:sub(10))
+			if w and w:IsA("Weld") and not isGroup(w.Part0) then
+				local p0 = w.Part0
+				local dl = p0 == root and ld or p0.CFrame:VectorToObjectSpace(root.CFrame:VectorToWorldSpace(ld))
+				w.C0 = w.C0 + dl
+				local rest = w:GetAttribute("KitRestC0")
+				if typeof(rest) == "CFrame" then w:SetAttribute("KitRestC0", rest + dl) end
+			end
+		else
+			local wc = d:FindFirstChildOfClass("WeldConstraint")
+			if not (wc and isGroup(wc.Part0)) then -- a piece on a hinge group follows its group
+				d.Position = d.Position + root.CFrame:VectorToWorldSpace(ld)
+			end
+		end
+	end
+	return true
+end
+local function hipCheck(char)
+	local sm = char:FindFirstChild("HPart_smoke")
+	local box = sm and sm:FindFirstChild("KitV2_smoke")
+	if not box then return end
+	local pl = char:FindFirstChild("HPart_plating")
+	local want = enabled("HipMount") and pl ~= nil and pl:FindFirstChild("KitV2_plating") ~= nil
+	local cur = box:GetAttribute("KitV2HipMount") == true
+	if want == cur then return end
+	local ok, r = pcall(hipShift, char, sm, box, want and 1 or -1)
+	if not ok then warn("HerreraKitV2Server hip mount: " .. tostring(r)) return end
+	if r then
+		box:SetAttribute("KitV2HipMount", want)
+		char:SetAttribute("KitV2HipMount", want)
+		bump("HerreraKitV2HipMounts")
+	end
+end
+
 local function dressModel(char, model)
 	local spec = KEYS[model.Name]
 	if not spec then return end
@@ -163,6 +238,7 @@ local function dressModel(char, model)
 	end
 	char:SetAttribute("KitV2_" .. spec.key, "on")
 	bump("HerreraKitV2Dressed")
+	if spec.key == "smoke" or spec.key == "plating" then hipCheck(char) end -- 1.1
 end
 
 local watched = setmetatable({}, {__mode = "k"})
@@ -175,6 +251,9 @@ local function watchChar(char)
 	end
 	char.ChildAdded:Connect(function(c)
 		if c:IsA("Model") and KEYS[c.Name] then task.defer(dressModel, char, c) end
+	end)
+	char.ChildRemoved:Connect(function(c) -- 1.1: the plating went, the canisters go back
+		if c.Name == "HPart_plating" then task.defer(hipCheck, char) end
 	end)
 end
 workspace.DescendantAdded:Connect(function(d)
