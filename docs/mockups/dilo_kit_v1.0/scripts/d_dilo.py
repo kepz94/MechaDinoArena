@@ -107,10 +107,11 @@ def build_dhiss():
         for k in (1, 3, 5):
             c, R, n = plate(f"Neck_frill{side}{k}b")
             Rn = track(n, 'Z')
-            B.cyl(f"DH_Ring{side}{k}", c + n * 0.1, 0.42, 0.1, K["slate"], neck, axis='Y', rot=Rn)
-            B.torus(f"DH_Glow{side}{k}", c + n * 0.16, 0.4, 0.045, m_p, neck, axis='Y', rot=Rn)
-            cone = B.cyl(f"DH_Cone{side}{k}", c + n * 0.2, 0.34, 0.12, K["dark"], neck, axis='Y', r2=0.12, rot=Rn)
-            B.sphere(f"DH_Cap{side}{k}", c + n * 0.27, 0.11, K["silver"], neck, sub=2)
+            spk = B.empty(f"DH_Spk{side}{k}", c, neck, 0.15, rot=Rn)             # rides its hood plate in game
+            B.cyl(f"DH_Ring{side}{k}", c + n * 0.1, 0.42, 0.1, K["slate"], spk, axis='Y', rot=Rn)
+            B.torus(f"DH_Glow{side}{k}", c + n * 0.16, 0.4, 0.045, m_p, spk, axis='Y', rot=Rn)
+            cone = B.cyl(f"DH_Cone{side}{k}", c + n * 0.2, 0.34, 0.12, K["dark"], spk, axis='Y', r2=0.12, rot=Rn)
+            B.sphere(f"DH_Cap{side}{k}", c + n * 0.27, 0.11, K["silver"], spk, sub=2)
             out["cones"].append((cone, c + n * 0.3, n))
     amp = Vector((0.0, 3.55, 3.55))
     B.box("DH_Amp", amp, (1.1, 0.55, 1.25), K["slate"], neck, 0.05)
