@@ -54,8 +54,8 @@ cam_path(cam1, [(1, (34, 30, 18), (0, 6, 7)), (END - 6, (36, 22, 20), (0, 6, 7))
 cam2 = mk_cam("Cam2_Burst", 24)
 cam_path(cam2, [(END - 5, (-34, 32, 28), (0, 6, 4)), (F1, (-36, 28, 26), (0, 6, 4))], (END - 5, F1), shake_fn=lambda f: 0.2 * pulse(f, END, 1, 4))
 for i, h in enumerate(HITS):
-    text_tag(f"TA_Tag{i}", f"BLOCKED {i + 1}/4", h + 1, Vector((7, 13, 21)), cam1, "c9a6ff", 15, 1.0)
-text_tag("TA_SlowTag", "SLOWED 40%", HITS[0] + 6, Vector((0.8, RY0 + 1, 15)), cam1, "ffd23c", 70, 0.9)
+    text_tag(f"TA_Tag{i}", f"BLOCKED {i + 1}/4", h + 1, Vector((3, 12, 15.5)), cam1, "c9a6ff", 15, 1.0)
+text_tag("TA_SlowTag", "SLOWED 40%", HITS[0] + 6, Vector((-2, RY0 - 2, 13)), cam1, "ffd23c", 70, 0.9)
 text_tag("TA_BurstTag", "BURST 12 STUDS", END + 3, Vector((0, 4, 22)), cam2, "c9a6ff", 40, 1.0)
 cuts([(1, cam1), (END - 5, cam2)])
 SCENE = {"name": "tmud"}
