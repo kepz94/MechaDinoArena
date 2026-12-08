@@ -1,0 +1,111 @@
+<title>Therizino Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade (same page language as the Raptor, Pachy and Herrera Kit v1.0)
+   IDEA the game's part card, one per Therizino part, all in the Raptor kit style
+   PICTURE each part's Blender render, large; a now / new still pair at the bottom of each card
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.pair figure{margin:0}
+.pair img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.pair figure:last-child figcaption{color:var(--c)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Therizino Kit v1.0</h1>
+  <p class="lede">The same pass as the Raptor, Pachy, Herrera and Teno, done for all 7 Therizino parts. Each part keeps the idea you picked for it in November, is <b>redesigned in the kit style</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game now (Reaper Reel, Wing Volley, Reaper Vortex, Dash, Shield Wall, Steam Engine, Bola). The Therizino and Raptor are the real Studio models at their in-game size, and the numbers come from the live skill tree at full power. Under each video: the part as it looks now next to the new design, from the same camera.</p>
+  <ul class="map" id="map" aria-label="Where each part sits"></ul>
+  <div class="parts" id="parts"></div>
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK it, I'll build it in game the same way as the Teno (looks, then effects), behind switches, and send you in-game captures before anything is published. Two things to check: Blade Wings hang where the forearm fringe feathers are, so the build would hide those feathers while it's slotted; and Deflector, Harvest and Blade Wings all sit on the arms but at different joints (elbow rotors, wrist cuffs and claws, forearm rack), so any of them can ride together.</p>
+  </div>
+  <p class="meta">Therizino Kit v1.0 · Mecha Dino Arena · 7 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · "now" stills are the live part models exported from Studio</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"kit", c:"#ffc93c", name:"The whole kit", tag:"all 7 parts", does:"All seven parts worn together, so you can see how they fit around each other. In a match up to 4 ride at once.",
+  design:"The winch launcher on the chest, blade racks on the forearms, steel sleeves on the claws, the storm capacitor under the belly with coils on the shoulders, rotors on the elbows with a vane mane down the neck, pistons and gears on the legs, and the spool rig on the tail.",
+  fx:"Idle glows only, the rotors and knee gears turning. Each part's effects are in its own card below.", still:"full", where:"everything"},
+ {id:"zhook", c:"#ff3b30", name:"Reaper's Hook", tag:"button · attack", does:"Fire the chest claw at the nearest enemy ahead (up to 160 studs) and reel yourself in for a double claw slash: 10 damage, stunned 1 s, and cut 1 starts on it. 14 s cooldown.",
+  design:"Reaper Winch: a slate chest plate with red lamps, a launcher tube with a steel muzzle and a red glow ring, a three-prong grapple claw seated in the muzzle, and a silver chain drum underneath.",
+  fx:"The claw fires out on its chain with a red flash and clamps the raptor. The drum reels the Therizino in with speed lines, then two white claw slashes: 10, STUNNED 1 S, CUT 1 STARTS. The claw reels back into the muzzle.",
+  still:"zhook", where:"chest", nowtxt:"Now: gold-and-steel launcher with a bone hook"},
+ {id:"zfeather", c:"#6fe6ff", name:"Feather Barrage", tag:"button · attack", does:"Fire 12 feather blades in a 100-stud fan: 3 damage each, hit dinos slowed 25% for 2 s. 14 s cooldown.",
+  design:"Blade Wings: an armoured slate rack round each forearm with grey clamps and cyan strips, and six steel feather blades with cyan edges hanging from it where the fringe feathers are, splayed back like a wing.",
+  fx:"A cyan fan lights on the ground ahead and the blades flip up. Twelve bone darts leave the wings, arc over the head and rain down the fan with cyan trails: three find the raptor (3, 3, 3, SLOWED 25%), the rest dive into the ground.",
+  still:"zfeather", where:"forearms", nowtxt:"Now: slate box with red-edged bone blades"},
+ {id:"zharvest", c:"#ff6a2a", name:"Harvest Field", tag:"button · attack", does:"Stab the claws in: a spinning sickle ring 38 studs wide drags enemies toward you for 5 s. They bleed 4/s and are slowed 30%. 20 s cooldown.",
+  design:"Reaper Sleeves: slate and silver sheaths on the upper two joints of all six claws with orange edges, a knuckle plate with an orange light, and a slate wrist cuff with an orange sickle-emitter ring.",
+  fx:"The Therizino stabs its claws into the ground: six orange cracks race out, then an orange disc, edge ring and turning spiral spread 38 studs wide. Six bone sickles fly from the cuffs and orbit the ring while the raptor is dragged in, dripping blood: BLEED 4/S, SLOWED 30%, 5 S.",
+  still:"zharvest", where:"claws + wrists", nowtxt:"Now: grey claw sleeves with red lines"},
+ {id:"zgrapple", c:"#b48cff", name:"Dash", tag:"button · speed", does:"Jolt 50 studs the way you're moving (standing still: forward). 3 charges, each back in 3 s.",
+  design:"Storm Core: a glass capacitor with a violet core slung under the belly on grey straps, and a tesla coil on each shoulder: a steel stem with violet and silver coil rings and a silver ball on top.",
+  fx:"Violet lightning crackles between the coils and the capacitor while the Therizino crouches, then it jolts: a flash, a lightning trail along the path, three violet afterimages and a shock ring where it lands. Three dashes in a row: 50 STUDS, 3 CHARGES, BACK IN 3 S.",
+  still:"zgrapple", where:"belly + shoulders", nowtxt:"Now: gold coil on the back and a gold belly core"},
+ {id:"zdeflect", c:"#3d9bff", name:"Deflector Claws", tag:"button · defense", does:"A shield wall goes up in front for 2 s and blocks darts, boulders and cannon shots; blocked shots bounce back at the shooter. 13 s cooldown.",
+  design:"Mane Rotor: a silver rotor hub on the outside of each elbow with four grey vanes and blue tips round a blue ring, and five grey vanes with blue tips down the back of the neck (the wall's emitters).",
+  fx:"The rotors spin up and a blue wall of panels unrolls across the front from the middle out. A spit dart and then a cannon boulder hit it: a ripple and sparks (BLOCKED), and each flies straight back at the raptor with a yellow trail (BOUNCED BACK). The wall rolls up after 2 s.",
+  still:"zdeflect", where:"elbows + neck", nowtxt:"Now: spiked rotor collar round the neck"},
+ {id:"zclock", c:"#ffd34d", name:"Overclock Joints", tag:"passive · speed", does:"Always on once bought: run 40% faster, cut taps come 30% faster, one extra jump charge, and slows don't work on you.",
+  design:"Piston Legs: a dark ram with a steel rod down the outside of each thigh, a steam canister with a yellow band on each haunch, a toothed silver gear with a yellow ring on each knee, yellow spring coils round the shins and ankle guards.",
+  fx:"The Therizino runs: the knee gears spin, steam puffs from the canisters every stride and yellow sparks fly off the gears (+40% RUN). A slowing shot hits it and a yellow ring bursts off instead (SLOW IGNORED), then an extra jump with a steam ring on the ground.",
+  still:"zclock", where:"legs", nowtxt:"Now: brass pistons and a gold knee gear"},
+ {id:"zsnare", c:"#9cff3a", name:"Snare Wires", tag:"button · eng", does:"Sling a bola from the tail at the nearest enemy ahead (up to 160 studs): it wraps their legs, held 2 s and 12 damage. 3 bolas ready at once. 14 s cooldown.",
+  design:"Tail Spool Rig: a silver wire spool with a lime wire band on a saddle on the tail, guide rings and a sling arm with a lime lamp, and a cradle near the tip holding the bola: two dark weights with lime rings on a lime cord.",
+  fx:"The tail curls up and whirls the bola on its wire, then slings it in a high arc with a lime trail. It wraps the raptor's legs in four tightening loops: 12, HELD 2 S. The loops drop when it ends, and the next bola is already in the cradle.",
+  still:"zsnare", where:"tail", nowtxt:"Now: three gold spools along the tail"}
+];
+document.getElementById("map").innerHTML = P.slice(1).map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.where}</a></li>`).join("");
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="Theri_${p.id}_v1.0.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="pair">
+    <figure><img src="now/${p.still}.jpg" alt="${p.name} as it looks now" loading="lazy"><figcaption>${p.nowtxt || "Now"}</figcaption></figure>
+    <figure><img src="new/${p.still}.jpg" alt="${p.name} new design" loading="lazy"><figcaption>New</figcaption></figure>
+   </div>
+  </div>
+ </article>`).join("");
+}
+</script>
