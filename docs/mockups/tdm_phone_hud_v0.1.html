@@ -1,0 +1,91 @@
+<title>TDM Phone HUD</title>
+<meta name="claude:search" content="Mockup of the Mecha Dino Arena phone HUD in Team Deathmatch and Free for All. Three landscape phone frames: today, where the health bar and the score card sit on top of each other in the top-left corner, and two fixes. Option A moves the score card to the free top-centre gap; option B stacks it under the health bar.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;800&display=swap">
+<style>
+/* VOICE work: a layout decision on one phone screen
+   IDEA the real iPhone 17 Pro game view at 750 x 381, HUD pieces at their measured spots
+   PICTURE three phone frames: today, A, B
+   COLOUR dark ground, game sky/grass inside frames, team blue / red, health green, pick yellow
+   TYPE Silkscreen (the game's HUD font) + Inter
+   LAYOUT laptop: frames stacked full width with notes beside; phone: frame then note */
+:root{color-scheme:dark;--bg:#0f1218;--ink:#eef1f6;--mut:#9aa3b2;--line:#2a313d;--yel:#ffcc33;--blue:#4aa3ff;--red:#ff4d5e;--grn:#41c463}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0}
+.band{padding-block:28px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.lede{color:var(--mut);max-width:70ch;margin:0 0 24px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:center;padding-block:18px;border-top:1px solid var(--line)}
+.row h2{font-size:20px;margin:0 0 6px}
+.row p{margin:0 0 8px;color:var(--mut);font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:#2a313d;color:var(--ink);margin-bottom:8px}
+.tag.pick{background:var(--yel);color:#1a1400}
+.tag.bad{background:#5a1f27;color:#ffd5da}
+@media(max-width:820px){.row{grid-template-columns:1fr}}
+.phone{position:relative;width:100%;aspect-ratio:750/381;container-type:inline-size;border-radius:6cqw;overflow:hidden;border:1.2cqw solid #050608;background:linear-gradient(#8fc6ff 0 38%,#b9dcff 38% 46%,#5fae4a 46% 100%)}
+.phone::after{content:"";position:absolute;left:1.6cqw;top:38%;width:2.4cqw;height:16%;border-radius:2cqw;background:#050608}
+.el{position:absolute}
+.rbx{background:#111a;border-radius:99px;display:flex;align-items:center;justify-content:space-around;color:#fff;font:700 2.4cqw Inter}
+.card{background:#141a24e6;border:.25cqw solid #ffffff80;border-radius:1.4cqw;font-family:Silkscreen,monospace;color:#fff}
+.btn{border-radius:50%;display:grid;place-items:center;font:700 1.9cqw Silkscreen,monospace;color:#1a1400}
+.sq{border-radius:1.4cqw;background:#1f2a22;border:.3cqw solid #e8b84a;display:grid;place-items:center;font:700 1.4cqw Silkscreen,monospace;color:#fff;text-align:center}
+.bar{position:absolute;height:100%;border-radius:1cqw}
+.hl{outline:.5cqw dashed var(--yel);outline-offset:.6cqw}
+.over{outline:.5cqw solid var(--red);outline-offset:.4cqw}
+.note{font-size:13px;color:var(--mut)}
+</style>
+
+<div class="band">
+  <h1>Team Deathmatch phone HUD: health and score card</h1>
+  <p class="lede">On phones the health bar moved to the top left (Phone HUD v2), and the Team Deathmatch / Free for All score card also sits at the top left, so one covers the other. Measured in Studio on the iPhone 17 Pro view (750 × 381): health and stamina at 16, 64 to 176, 120; score card at 16, 58 to 192, 104. In TDM and FFA the top-centre gap is empty because the compass and the Hardpoint score strip are hidden.</p>
+
+  <div class="row">
+    <div class="phone" data-v="now"></div>
+    <div><span class="tag bad">Today</span><h2>Overlapping</h2><p>The two cards share one spot and the same layer, so whichever draws last hides the other. On your phone the health bar won; in Studio the score card did.</p></div>
+  </div>
+  <div class="row">
+    <div class="phone" data-v="a"></div>
+    <div><span class="tag pick">A · recommended</span><h2>Score card top centre</h2><p>The card moves into the free top-centre gap between the Roblox buttons and EMOTE, where Hardpoint shows its score strip. The mode pill sits right under it. Health and stamina stay top left, untouched.</p><p class="note">Nothing new is added near your thumbs. The FFA card (70 px tall, top 3) fits the same gap.</p></div>
+  </div>
+  <div class="row">
+    <div class="phone" data-v="b"></div>
+    <div><span class="tag">B</span><h2>Stacked under health</h2><p>Health and stamina stay at the top, with the score card and the mode pill stacked underneath them down the left edge.</p><p class="note">Keeps everything on one side, but the column grows to about half the screen height and covers more of the view on the left.</p></div>
+  </div>
+  <p class="note">Positions are the measured Studio ones. Score, kills and times are sample values. PC keeps health bottom left, so it is unchanged in every option.</p>
+</div>
+
+<script>
+{
+const P = (x, y, w, h) => `left:${x/7.5}%;top:${y/3.81}%;width:${w/7.5}%;height:${h/3.81}%`;
+const fs = px => (px*0.1333).toFixed(2)+'cqw';
+const health = (x, y, cls='') => `<div class="el card ${cls}" style="${P(x,y,160,56)};background:#0d1118d9;padding:.6cqw 1cqw">
+  <div style="display:flex;justify-content:space-between;font-size:${fs(10)}"><span>HEALTH</span><span>45 / 60</span></div>
+  <div style="position:relative;height:${fs(10)};background:#ffffff22;border-radius:1cqw;margin:.3cqw 0 .8cqw"><div class="bar" style="width:75%;background:var(--grn)"></div></div>
+  <div style="display:flex;justify-content:space-between;font-size:${fs(10)}"><span>STAMINA</span><span>100</span></div>
+  <div style="position:relative;height:${fs(7)};background:#ffffff22;border-radius:1cqw;margin-top:.3cqw"><div class="bar" style="width:100%;background:#f0b232"></div></div></div>`;
+const score = (x, y, cls='') => `<div class="el card ${cls}" style="${P(x,y,176,46)}">
+  <div style="position:absolute;left:5%;top:20%;width:18%;height:60%;border-radius:1cqw;background:linear-gradient(135deg,#6eafff,#2a5fae)"></div>
+  <div style="position:absolute;left:28%;top:24%;width:36%;height:16%;background:#ffffff22;border-radius:1cqw"><div class="bar" style="width:47%;background:var(--blue)"></div></div>
+  <div style="position:absolute;left:28%;top:60%;width:36%;height:16%;background:#ffffff22;border-radius:1cqw"><div class="bar" style="width:30%;background:var(--red)"></div></div>
+  <div style="position:absolute;left:66%;top:12%;font-size:${fs(13)};color:#8cc4ff">14</div>
+  <div style="position:absolute;left:66%;top:50%;font-size:${fs(13)};color:#ff8f9a">9</div>
+  <div style="position:absolute;left:79%;top:14%;font-size:${fs(11)}">8:42</div>
+  <div style="position:absolute;left:79%;top:52%;font-size:${fs(11)};color:var(--yel)">/ 30</div></div>`;
+const pill = (x, y, cls='') => `<div class="el card ${cls}" style="${P(x,y,188,19)};display:grid;place-items:center;font-size:${fs(10)};border-radius:.8cqw;background:#141a24bb">TEAM DEATHMATCH · +1 PER KILL</div>`;
+const base = `<div class="el rbx" style="${P(16,8,192,42)}"><span>◼</span><span>☰</span><span>💬</span><span>🎙</span></div>
+  <div class="el sq" style="${P(566,22,72,34)};background:#1b1b10;border-color:var(--yel);color:var(--yel)">EMOTE</div>
+  <div class="el sq" style="${P(646,22,38,34)};border-color:var(--yel)">☰</div>
+  <div class="el" style="${P(496,64,186,12)};font:700 ${fs(9)} Silkscreen;color:#fff;text-align:right">VOLT ⟶ FANG</div>
+  <div class="el btn" style="${P(589,162,64,64)};background:#1c2128;color:#fff;border:.3cqw solid #fff">JUMP</div>
+  <div class="el btn" style="${P(576,228,90,90)};background:var(--yel)">ATTACK</div>
+  <div class="el sq" style="${P(427,233,60,60)}">DASH</div>
+  <div class="el sq" style="${P(500,258,60,60)}">SHOCK<br>CANNON</div>
+  <div class="el" style="${P(80,265,60,60)};border-radius:50%;background:#0006;border:.3cqw solid #fff8"></div>`;
+const V = {
+  now: base + score(16,58,'over') + health(16,64,'over') + pill(16,109),
+  a: base + health(16,64) + score(287,8,'hl') + pill(281,58,'hl'),
+  b: base + health(16,64) + score(16,126,'hl') + pill(16,176,'hl')
+};
+document.querySelectorAll('.phone').forEach(p => { p.innerHTML = V[p.dataset.v]; });
+}
+</script>

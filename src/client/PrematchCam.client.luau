@@ -55,6 +55,24 @@ for k, v in pairs({PrematchCamHeroEnabled = true, HeroStart = 10, HeroLateAt = 6
 	HeroFov = 52, HeroSizeRef = 11, HeroMinDist = 6, PrematchCamHeroes = 0}) do -- v1.1
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
 end
+-- v1.2 (Kepu 2026-12-09 16:04 "on team deathmatch it was zooming in on the spawn plate not my Dino, my Dino was at a totally separate
+--   area so when it started it jumped to my Dino's cam which was somewhere else"; Studio 2026-12-09 TDM: the hero take ran at L = 10, the
+--   same frame the menu closed, with the body still where the menu left it (88, 7, 904); 0.2 s later PracticeServer placeHuman put it on
+--   its spawn spot (-450, 19, 566) and stamped the player's PrPlacedAt, but 1.1 had fixed the frame at the take, so the intro showed the
+--   old spot and the hand-back jumped 600 studs):
+--   * settle: the hero take waits until the menu has been closed HeroSettle (0.6) s AND the player's PrPlacedAt has changed since then
+--     (or HeroSettleMax (1.5) s have passed without it). Still no take later than HeroLateAt. Switch: script attribute
+--     PrematchCamSettleEnabled (default true, read per frame; false = 1.1 take at once).
+--   * follow: during push and wide, if the HumanoidRootPart is more than HeroReanchor (12) x k studs from the framed spot (any
+--     teleport), the frame moves to it (spot, facing, the saved view and look shifted by the same move, wall pull-in reset). Switch:
+--     script attribute PrematchCamFollowEnabled (default true, read per frame; false = 1.1 fixed frame). Diagnostic:
+--     PrematchCamReanchors (count).
+VERSION = "1.2" -- v1.2 hero take waits for the spawn placement; frame follows a moved body
+script:SetAttribute("PrematchCamVersion", VERSION)
+for k, v in pairs({PrematchCamSettleEnabled = true, HeroSettle = 0.6, HeroSettleMax = 1.5, PrematchCamFollowEnabled = true,
+	HeroReanchor = 12, PrematchCamReanchors = 0}) do -- v1.2
+	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
+end
 local function cfg(k) return tonumber(script:GetAttribute(k)) or 0 end
 local function setState(s) if script:GetAttribute("PrematchCamState") ~= s then script:SetAttribute("PrematchCamState", s) end end
 setState("off")
@@ -75,6 +93,16 @@ local function pointPos()
 end
 
 local pan = nil -- {saved = {cf, type, fov}, char, p1, a0, takeL, savedLook, ownsExternal}
+local menuOffAt, placedSinceMenu = os.clock(), false -- v1.2
+player:GetAttributeChangedSignal("InMenu"):Connect(function()
+	if player:GetAttribute("InMenu") ~= true then menuOffAt, placedSinceMenu = os.clock(), false end
+end)
+player:GetAttributeChangedSignal("PrPlacedAt"):Connect(function() placedSinceMenu = true end)
+local function heroSettled() -- v1.2
+	if script:GetAttribute("PrematchCamSettleEnabled") == false then return true end
+	local since = os.clock() - menuOffAt
+	return since >= cfg("HeroSettle") and (placedSinceMenu or since >= cfg("HeroSettleMax"))
+end
 local doneFor = nil -- the HpPointEndsAt a pan already ran (or was skipped) for
 
 local function release(state)
@@ -117,6 +145,7 @@ RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 8, function
 		local mode = hp:GetAttribute("HpMode") -- v1.1: hero intro in TDM / FFA
 		if (mode == "tdm" or mode == "ffa") and script:GetAttribute("PrematchCamHeroEnabled") ~= false then
 			if doneFor == ends or L > cfg("HeroStart") then return end
+			if L > cfg("HeroLateAt") and not heroSettled() then return end -- v1.2: wait for the spawn placement
 			doneFor = ends
 			if L <= cfg("HeroLateAt") or char:GetAttribute("ShoulderCamExternal") == true then setState("off") return end -- late / busy
 			local cam = workspace.CurrentCamera
@@ -143,6 +172,19 @@ RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 8, function
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+		if script:GetAttribute("PrematchCamFollowEnabled") ~= false and L > cfg("HeroBackAt") then -- v1.2: follow a moved body
+			local moved = hrp.Position - pan.o
+			if moved.Magnitude > cfg("HeroReanchor") * pan.k then
+				local lv = hrp.CFrame.LookVector
+				local fl = Vector3.new(lv.X, 0, lv.Z)
+				fl = fl.Magnitude > 0.01 and fl.Unit or pan.F
+				pan.o, pan.F, pan.R = hrp.Position, fl, fl:Cross(Vector3.yAxis)
+				pan.saved.cf = pan.saved.cf + moved
+				pan.savedLook = pan.savedLook + moved
+				pan.dist = nil
+				script:SetAttribute("PrematchCamReanchors", cfg("PrematchCamReanchors") + 1)
+			end
+		end
 		local k, o, F, R = pan.k, pan.o, pan.F, pan.R
 		local wideAt, backAt, endAt = cfg("HeroWideAt"), cfg("HeroBackAt"), cfg("HeroEndAt")
 		local function lerp(a, b, t) return a + (b - a) * t end
