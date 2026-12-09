@@ -15,6 +15,7 @@
 local R = {}
 R.VERSION = "1.0"
 R.VERSION = "1.1" -- v1.1 the other 6 dinos (47 parts)
+R.VERSION = "1.2" -- v1.2 kitAttach: where each part's Kit v1.0 look sits (the card in a clip)
 -- v1.1 (MDA-447, plan docs/plans/LAB_CLIPS_v1.0.md "Other dinos (v1.1)"; Kepu 2026-11-11 15:37 "Looks great keep going with
 --   other Dino's"): recipes for Raptor, Pachy, Herrera, Teno, Therizino and Troodon (every live mecha part), with an optional
 --   fx table per recipe (what LabClipPlayer 1.1 draws). New units for fmt: "%" (25%), "x" (1.4x), "/s" (4/s). String values
@@ -333,6 +334,35 @@ function R.chips(recipe, shown, owned)
 		table.insert(out, {label, text, up})
 	end
 	return out
+end
+
+-- v1.2 (Kit v1.0 series done, Kepu 2026-12-08 17:48 "Publish then next" -> "Lab part clips with kits"): kitAttach = the
+--   centre of the part's Kit v1.0 look in the same rest space as attach, measured 2026-12-08 in Studio Play on each dino at
+--   scale 2 wearing the part (the KitV2_<key> box's bounding-box centre in LabClipPlayer's copy of the dino, minus the
+--   HumanoidRootPart, / 2; average of 3 copies). attach was measured on the old part looks, so an unworn part's card (now the
+--   kit look) sat up to 9 studs off where the kit mounts (Teno tgrab; tstomp, tchallenge, tmortar, visor, medstation,
+--   dgatling, dmortar 2.7 to 4.3). LabClipPlayer 1.2 places the card at kitAttach; attach (and muzzle) stay as they were for
+--   the effects. Raptor traps has no attach (no card), so no kitAttach.
+do
+	local V = Vector3.new
+	local KIT = {
+		adrenaline = V(0, 1.14, -1.74), bloodrush = V(0, 2.34, -3.15), breaker = V(0, 1.27, -.14), caltrops = V(0, .65, 1.51),
+		cloak = V(0, .72, -.09), dgatling = V(0, .86, -2.56), dhiss = V(.22, 2.22, -2.47), djets = V(.01, 1.03, 1.8),
+		dmortar = V(.73, 1.79, -1.55), dover = V(0, .58, -1.36), dpump = V(0, 1.58, -.48), dspine = V(.11, 2.32, -2.71),
+		glider = V(0, .07, .89), goo = V(.19, .29, -2.78), hadren = V(.67, .57, -1.58), hookarm = V(.95, -.87, -3),
+		ink = V(-.74, 2.73, -2.43), mechalegs = V(0, -2.46, .24), medstation = V(0, 1.54, -.35), obloom = V(0, .78, 1.46),
+		oburst = V(0, -.58, -1.7), odome = V(-.36, .19, 1.38), olantern = V(.85, -.5, .36), omender = V(0, .78, -.37),
+		oportal = V(.04, .22, 2.68), osapwall = V(.75, .69, -.95), osentry = V(.02, .63, .25), oshed = V(-.02, .23, -.2),
+		osleep = V(.12, 1.94, -3.22), quills = V(0, .88, -1.01), screech = V(.9, .54, -2.07), servodash = V(0, .78, .65),
+		shield = V(0, .46, -1.45), smoke = V(0, .37, .61), strobe = V(.04, .83, -2.65), tbellow = V(0, -.22, -3.59),
+		tchallenge = V(-.39, 1.08, -4.93), tether = V(0, 1.33, 1.68), tgrab = V(-.41, .41, 16.14), thrusters = V(0, 1.06, .22),
+		tleap = V(0, -1.84, -.1), tmortar = V(0, 1.73, -.84), tmud = V(0, .31, -2.36), tstomp = V(0, -2.98, -2.47),
+		visor = V(0, 3.58, -4.14), zclock = V(0, -2.62, -.28), zdeflect = V(0, 3.01, -2.35), zfeather = V(-.22, -.42, -2.91),
+		zgrapple = V(0, .91, -1.75), zharvest = V(.04, -2.03, -4.08), zhook = V(0, 1.69, -4.51), zsnare = V(-.05, .45, 4.24)
+	}
+	for id, v in pairs(KIT) do
+		if type(R[id]) == "table" then R[id].kitAttach = v end
+	end
 end
 
 return R

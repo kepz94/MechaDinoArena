@@ -24,12 +24,24 @@
 --   so the dilo clips are unchanged. Allies are blue dummies. The dino can fade (cloak). Dummies keep their own base colour.
 -- Loop: each template has its own length (2.6–5 s); the last 0.3 s fades to dark and the clip restarts. Runs on
 --   RenderStepped only while the view is parented, has a size, its ScreenGui is enabled and opts.visible() (if given) is true.
+-- v1.2 (Kit v1.0 series done, Kepu 2026-12-08 17:48 "Publish then next" -> "Lab part clips with kits"): the part's card is
+--   added only when your dino doesn't already wear the part. 1.1 only knew "DPart_<id>" (the dilo), so a worn Raptor / Pachy /
+--   Herrera / Teno / Therizino / Troodon part showed twice in its clip (your dino's kit + the card's kit 0.2-0.8 stud off,
+--   e.g. two Mender drones stacked). Worn = "DPart_" / "OPart_" / "ZPart_" / "TPart_" / "HPart_" .. id in the copy, or a
+--   "KitV2_*" box in the copy holding at least half of the card's piece names (the kit cards are the same KitV2 boxes, so
+--   this also covers the Raptor / Pachy "Mecha_*" models whose names are not the ids). Switch: module attribute
+--   LabClipWornKitEnabled (default true, read when a clip is built; false = 1.1).
+--   An unworn part's card sits at the recipe's kitAttach (LabClipRecipes 1.2: where the kit look mounts) instead of attach
+--   (measured on the old looks). Switch: module attribute LabClipKitAttachEnabled (default true; false = attach).
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
 M.VERSION = "1.0"
 M.VERSION = "1.1" -- v1.1 templates for the other dinos
+M.VERSION = "1.2" -- v1.2 no second copy of a part your dino already wears
+if script:GetAttribute("LabClipWornKitEnabled") == nil then script:SetAttribute("LabClipWornKitEnabled", true) end
+if script:GetAttribute("LabClipKitAttachEnabled") == nil then script:SetAttribute("LabClipKitAttachEnabled", true) end
 
 local BG = Color3.fromRGB(11, 14, 20)
 local PAD = Color3.fromRGB(22, 26, 36)
@@ -96,6 +108,33 @@ local function cleanCopy(c)
 	local hum = copy:FindFirstChildOfClass("Humanoid")
 	if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 	return copy
+end
+
+-- v1.2: does the copy already wear part id? (see the header)
+local WORN_PREFIX = {"DPart_", "OPart_", "ZPart_", "TPart_", "HPart_"}
+local function wears(copy, id, card)
+	if not copy then return false end
+	if copy:FindFirstChild("DPart_" .. id, true) then return true end
+	if script:GetAttribute("LabClipWornKitEnabled") == false then return false end
+	for _, pre in ipairs(WORN_PREFIX) do
+		if copy:FindFirstChild(pre .. id, true) then return true end
+	end
+	if not card then return false end
+	local names, n = {}, 0
+	for _, d in ipairs(card:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name:sub(1, 9) ~= "KitGroup_" and not names[d.Name] then names[d.Name] = true n += 1 end
+	end
+	if n == 0 then return false end
+	for _, box in ipairs(copy:GetDescendants()) do
+		if box:IsA("Model") and box.Name:sub(1, 6) == "KitV2_" then
+			local seen, hit = {}, 0
+			for _, d in ipairs(box:GetDescendants()) do
+				if d:IsA("BasePart") and names[d.Name] and not seen[d.Name] then seen[d.Name] = true hit += 1 end
+			end
+			if hit >= math.max(1, math.ceil(n * 0.5)) then return true end
+		end
+	end
+	return false
 end
 
 local Clip = {}
@@ -173,6 +212,7 @@ function Clip:_buildRig(char)
 	if id and self.recipe and typeof(self.recipe.attach) == "Vector3" and not (copy and copy:FindFirstChild("DPart_" .. id, true)) then
 		local lp = ReplicatedStorage:FindFirstChild("LabPreviews")
 		local src = lp and lp:FindFirstChild(id)
+		if src and wears(copy, id, src) then src = nil self.wornPart = true end -- v1.2
 		if src then
 			local pv = src:Clone()
 			for _, d in ipairs(pv:GetDescendants()) do
@@ -180,7 +220,9 @@ function Clip:_buildRig(char)
 			end
 			if math.abs(scale - 1) > 1e-3 then pcall(function() pv:ScaleTo(pv:GetScale() * scale) end) end
 			local pcf = pv:GetBoundingBox()
-			local want = Vector3.new(0, hrpY, 0) + self.recipe.attach * scale
+			local at = self.recipe.attach -- v1.2: the kit look's own mount point when known
+			if script:GetAttribute("LabClipKitAttachEnabled") ~= false and typeof(self.recipe.kitAttach) == "Vector3" then at = self.recipe.kitAttach end
+			local want = Vector3.new(0, hrpY, 0) + at * scale
 			pv:PivotTo(pv:GetPivot() + (want - pcf.Position))
 			pv.Name = "Part_" .. id
 			pv.Parent = rig
