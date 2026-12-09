@@ -440,6 +440,27 @@ end
 requestRemote.OnServerEvent:Connect(function(player, ...) if __prematchLocked(player) then return end return onRequest(player, ...) end) -- v1.18
 
 
+-- v1.21 (MDA-620; Kepu 2026-12-09 15:18 "if i pounce it should pin them. Also when I pounce it doesn't pin any dino's" -> 15:27
+--   picks "Stunned dinos of any size", "Bots and players"; Studio 2026-12-09: a match bot with PinnedBy set walked 24 studs in 2 s,
+--   because PinHeld, the flag that holds a pinned dino, was only set on players (v1.8) and PracticeBrain2 never reads PinnedBy):
+--   * stunned pin: a claim on a dino whose StunnedUntil (server time) is after now is a "pin" whatever its size (the 1.1 size rule
+--     still pins the small ones and latches big, un-stunned ones). Switch: script attribute PounceStunPinEnabled (default true,
+--     read each claim; false = 1.20 size rule only). Diagnostic: script PounceStunPins (count).
+--   * bots held: a pin on a practice / filler bot (model attribute PracticeBot = true) also sets the bot's PinHeld = true (cleared
+--     on release with PinnedBy, exactly like a player's), so PracticeBrain2 2.8 skips its tick (no move, attack or part) and
+--     BotDownHold 1.0 lays it on its side; every server that refuses "pinned" requests refuses the bot's too. Switch: script
+--     attribute PounceBotPinHoldEnabled (default true, read each claim; false = 1.20: bots are not held). Diagnostic: script
+--     PounceBotPinHolds (count).
+for k, v in pairs({PounceStunPinEnabled = true, PounceBotPinHoldEnabled = true}) do
+	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
+end
+local function stunnedNow(model, now) -- v1.21
+	return script:GetAttribute("PounceStunPinEnabled") ~= false and (tonumber(model:GetAttribute("StunnedUntil")) or 0) > now
+end
+local function botPinHold(model) -- v1.21
+	return script:GetAttribute("PounceBotPinHoldEnabled") ~= false and model:GetAttribute("PracticeBot") == true
+end
+
 local function onClaim(player, stamp, part, offset) -- v1.18: named so BotUse can call it (body unchanged)
 	local char = player.Character
 	if not char then return end
@@ -498,6 +519,10 @@ local function onClaim(player, stamp, part, offset) -- v1.18: named so BotUse ca
 	pending[char] = nil
 	-- v1.1: latch onto larger dinos, pin same-size or smaller ones
 	local mode = sizeOf(model) >= sizeOf(char) * get(char, "PounceSizeRatio") and "latch" or "pin"
+	if mode == "latch" and stunnedNow(model, now) then -- v1.21: a stunned dino of any size is pinned
+		mode = "pin"
+		script:SetAttribute("PounceStunPins", (script:GetAttribute("PounceStunPins") or 0) + 1)
+	end
 	if mode == "pin" then
 		part = model:FindFirstChild("HumanoidRootPart") or part
 		model:SetAttribute("PinnedBy", char.Name)
@@ -505,7 +530,9 @@ local function onClaim(player, stamp, part, offset) -- v1.18: named so BotUse ca
 	end
 	char:SetAttribute("PounceMode", mode)
 	latches[char] = {model = model, part = part, at = now, nextTick = now + tickInterval(char), mode = mode} -- v1.6: tickInterval
-	if mode == "pin" and Players:GetPlayerFromCharacter(model) and script:GetAttribute("PouncePinHoldEnabled") ~= false then
+	local botHold = mode == "pin" and not Players:GetPlayerFromCharacter(model) and botPinHold(model) -- v1.21
+	if botHold then script:SetAttribute("PounceBotPinHolds", (script:GetAttribute("PounceBotPinHolds") or 0) + 1) end
+	if mode == "pin" and (Players:GetPlayerFromCharacter(model) or botHold) and script:GetAttribute("PouncePinHoldEnabled") ~= false then
 		latches[char].pinHold = true -- v1.8: hold a pinned player down
 		model:SetAttribute("PinHeld", true)
 		char:SetAttribute("PouncePinPlayer", true)
@@ -557,6 +584,7 @@ do
 	script:SetAttribute("PounceServerVersion", "1.18")
 	script:SetAttribute("PounceServerVersion", "1.19") -- v1.19 pre-match lock
 	script:SetAttribute("PounceServerVersion", "1.20") -- v1.20 raptor pounce damage x1.75 (see the note at hit)
+	script:SetAttribute("PounceServerVersion", "1.21") -- v1.21 stunned dinos pinned at any size; bots held by a pin (MDA-620)
 	-- v1.19 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 	--   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 	--   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

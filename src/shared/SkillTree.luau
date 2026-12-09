@@ -3738,4 +3738,32 @@ function SkillTree.fullSteps(steps)
 	return out
 end
 
+-- v2.0 (MDA-620; Kepu 2026-12-09 15:18 "shock canon and the shock mines should be dropping a Dino stunned but I've been still
+--   getting hit even after stunning a Dino" -> 15:27 picks "2 s both", "Bots and players"): with SkillTree.STUN_TWO (true) the
+--   Shock Cannon stun (screechFlinch, 1.1 s) and the Shock Mine daze after the throw (mineDaze, 1 s) become
+--   SkillTree.STUN_TWO_TIME (2 s) wherever they are on (> 0); everything else in effects() is unchanged. The step texts that
+--   name the old times say 2 s. STUN_TWO = false -> 1.99 numbers and texts. Thick Hide (stunMul) still shortens them as before.
+SkillTree.STUN_TWO = true
+SkillTree.STUN_TWO_TIME = 2
+do
+	local baseEffects = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = baseEffects(steps, dino)
+		if SkillTree.STUN_TWO and type(e) == "table" then
+			if (tonumber(e.screechFlinch) or 0) > 0 then e.screechFlinch = math.max(e.screechFlinch, SkillTree.STUN_TWO_TIME) end
+			if (tonumber(e.mineDaze) or 0) > 0 then e.mineDaze = math.max(e.mineDaze, SkillTree.STUN_TWO_TIME) end
+		end
+		return e
+	end
+	if SkillTree.STUN_TWO then
+		local P = SkillTree.PATHS
+		if P.screech and type(P.screech.steps[1]) == "string" then
+			P.screech.steps[1] = P.screech.steps[1]:gsub("stunned for 1%.1 s", "knocked down for 2 s")
+		end
+		if P.traps and type(P.traps.steps[1]) == "string" then
+			P.traps.steps[1] = P.traps.steps[1]:gsub("dazed for 1 s", "knocked down for 2 s")
+		end
+	end
+end
+
 return SkillTree

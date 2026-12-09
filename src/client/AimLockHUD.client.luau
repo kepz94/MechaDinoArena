@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 Raptor pounce counts (PounceMain glow) + AimLockTarget ObjectValue (MDA-620)
 script:SetAttribute("AimLockHUDVersion", VERSION)
 if script:GetAttribute("AimLockHUDEnabled") == nil then script:SetAttribute("AimLockHUDEnabled", true) end
 local function setState(s, n)
@@ -44,6 +45,20 @@ local RED = Color3.fromRGB(255, 77, 94)
 local SNAP = {screech = true, hookarm = true, ink = true, quills = true, goo = true, tmortar = true, zhook = true, zsnare = true,
 	dgatling = true, dmortar = true, olantern = true, osleep = true}
 local MAIN = {Dilo = "DiloMain", Troodon = "TrooMain"}
+-- v1.1 (MDA-620; Kepu 2026-12-09 15:18 "it would show the lock on thingy for my pounce attack but it doesn't actually hit" -> 15:27
+--   "Pounce steers to lock"): the Raptor's main attack (the pounce, PounceTest 1.11) now steers to this lock, so the Raptor counts as
+--   having a snapping move and its ATTACK button ("PounceMain") glows while locked. The locked model is also published in an
+--   ObjectValue "AimLockTarget" (child of this script; nil = no lock) for PounceTest to read at launch. Switch: script attribute
+--   AimLockHUDRaptorEnabled (default true, read per tick; false = 1.0: the Raptor shows the bracket only with a snapping part).
+if script:GetAttribute("AimLockHUDRaptorEnabled") == nil then script:SetAttribute("AimLockHUDRaptorEnabled", true) end
+local function mainOf(char) -- v1.1
+	local sp = char:GetAttribute("Species")
+	if sp == "Raptor" and script:GetAttribute("AimLockHUDRaptorEnabled") ~= false then return "PounceMain" end
+	return MAIN[sp]
+end
+local targetRef = script:FindFirstChild("AimLockTarget") or Instance.new("ObjectValue") -- v1.1
+targetRef.Name = "AimLockTarget"
+targetRef.Parent = script
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "AimLockHUD"
@@ -89,7 +104,7 @@ local function alive(m)
 	return m:GetAttribute("DummyState") ~= "ko" and (typeof(hp) ~= "number" or hp > 0)
 end
 local function hasSnap(char)
-	if MAIN[char:GetAttribute("Species")] then return true end
+	if mainOf(char) then return true end -- v1.1 (1.0: MAIN[species])
 	for n = 1, 4 do
 		if SNAP[player:GetAttribute("SkillSlot" .. n)] then return true end
 	end
@@ -128,7 +143,7 @@ local btnCache = {} -- [button name] = the ArenaTouch button found last
 local function glow(char, on)
 	local want = nil
 	if on and char then
-		local name = MAIN[char:GetAttribute("Species")]
+		local name = mainOf(char) -- v1.1 (1.0: MAIN[species])
 		if name and not (btnCache[name] and btnCache[name]:IsDescendantOf(player.PlayerGui)) then
 			btnCache[name] = player.PlayerGui:FindFirstChild(name, true)
 		end
@@ -171,6 +186,7 @@ RunService.RenderStepped:Connect(function(dt)
 		and hum ~= nil and hum.Health > 0 and root ~= nil and hasSnap(char)
 	if not on then
 		lockRoot = nil
+		targetRef.Value = nil -- v1.1
 		glow(char, false)
 		setState("off")
 		return
@@ -182,10 +198,12 @@ RunService.RenderStepped:Connect(function(dt)
 		local px = phone and 50 or 58
 		if mark.Size.X.Offset ~= px then mark.Size = UDim2.fromOffset(px, px) end
 		lockRoot = tr
+		targetRef.Value = target -- v1.1
 		glow(char, true)
 		setState("lock", target.Name)
 	else
 		lockRoot = nil
+		targetRef.Value = nil -- v1.1
 		glow(char, false)
 		setState("none")
 	end

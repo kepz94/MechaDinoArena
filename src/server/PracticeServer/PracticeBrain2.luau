@@ -96,6 +96,11 @@
 --   PracticeKit's PrKitLast4Enabled turns them off.
 -- v2.7 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)): both enemiesOf calls pass the bot's own model
 --   (PracticeBrain 1.2): in a Free for All match every other dino is an enemy.
+-- v2.8 (MDA-620; Kepu 2026-12-09 15:18 "The stunned Dino should be on the ground unable to do anything and if i pounce it should
+--   pin them"; Studio 2026-12-09: a bot with PinnedBy set kept walking, 24 studs in 2 s): while the bot's PinHeld is true (PounceServer
+--   1.21 now sets it on pinned practice / filler bots too) the tick is skipped after the kit's breakFree (Stun Breaker still works),
+--   exactly like a stun: no move, no attack, no part. BotDownHold 1.0 lays the body on its side. Switch: PracticeServer attribute
+--   PrPinSkipEnabled (default true, read per tick; false = 2.7: a pinned bot keeps acting).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
@@ -132,6 +137,10 @@ local Bots -- PracticeBots, given at init
 local IslandWater
 
 local function now() return workspace:GetServerTimeNow() end
+local function pinSkipOn() -- v2.8
+	local ps = game:GetService("ServerScriptService"):FindFirstChild("PracticeServer")
+	return not (ps and ps:GetAttribute("PrPinSkipEnabled") == false)
+end
 local function flat(v) return Vector3.new(v.X, 0, v.Z) end
 local function rootOf(m) return m and m:FindFirstChild("HumanoidRootPart") end
 
@@ -608,6 +617,7 @@ function M.step(b, ctx)
 		ctx.kit.breakFree(b, ctx) -- v2.6
 	end
 	if m:GetAttribute("PounceLatched") == true or (tonumber(m:GetAttribute("StunnedUntil")) or 0) > now() then return end
+	if m:GetAttribute("PinHeld") == true and pinSkipOn() then return end -- v2.8: held by a pounce pin: no move, attack or part
 	local p = b.hrp.Position
 	local job = ctx.jobs and (b.job or (R.jobOf and R.jobOf(b.species))) or nil
 	-- sense

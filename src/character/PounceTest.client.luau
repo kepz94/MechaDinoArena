@@ -207,6 +207,36 @@ local function squadmate(a, b)
 	end
 	return squadMod.sameChar(a, b)
 end
+-- v1.11 (MDA-620; Kepu 2026-12-09 15:18 "I was using the raptor and it would show the lock on thingy for my pounce attack but it
+--   doesn't actually hit so it's misleading ... if i pounce it should pin them" -> 15:27 picks "Pounce steers to lock", "Stunned dinos
+--   of any size"; Studio 2026-12-09: a real F pounce from 14 studs at a bot running ~49 studs/s -> PounceContact "miss"):
+--   * steer to the lock: at launch, when AimLockHUD 1.1 has a lock (its ObjectValue "AimLockTarget" set and AimLockHUDState
+--     "lock"; the same AimLock 1.0 rule: nearest enemy within 30 deg of the facing and 40 studs, clear line, never cloaked /
+--     hidden), the lunge points at that dino's root (flat) instead of straight ahead, the body turns to it, and the horizontal
+--     speed is raised (never lowered) so the arc reaches it: (distance + 2) / flight time. Every frame of the lunge the direction
+--     follows the dino's root again (a homing leap; the PounceHold plane velocity is updated), until contact / landing / FLIGHT_MAX.
+--     No lock = 1.10 (straight ahead). Switch: script attribute PounceAimLockEnabled (default true, read at launch and per lunge
+--     frame; false = 1.10). Diagnostic: character PounceAimLock (locked name at launch or "").
+--   * stunned pin: findTargets() marks a dino whose StunnedUntil is after now as "pin" whatever its size, like PounceServer 1.21.
+--     Switch: script attribute PounceStunPinEnabled (default true, read at launch; false = 1.10 size rule).
+if script:GetAttribute("PounceAimLockEnabled") == nil then script:SetAttribute("PounceAimLockEnabled", true) end
+if script:GetAttribute("PounceStunPinEnabled") == nil then script:SetAttribute("PounceStunPinEnabled", true) end
+local lockModel -- v1.11: the dino this lunge steers to (nil = straight)
+local function aimLockTarget() -- v1.11
+	if script:GetAttribute("PounceAimLockEnabled") == false then return nil end
+	local pl = game:GetService("Players").LocalPlayer
+	local ps = pl and pl:FindFirstChild("PlayerScripts")
+	local hud = ps and ps:FindFirstChild("AimLockHUD")
+	if not hud or hud:GetAttribute("AimLockHUDState") ~= "lock" then return nil end
+	local v = hud:FindFirstChild("AimLockTarget")
+	local m = v and v.Value
+	if m and m.Parent and m:FindFirstChild("HumanoidRootPart") then return m end
+	return nil
+end
+local function stunnedTarget(m) -- v1.11
+	return script:GetAttribute("PounceStunPinEnabled") ~= false
+		and (tonumber(m:GetAttribute("StunnedUntil")) or 0) > workspace:GetServerTimeNow()
+end
 -- hitbox parts of every latchable / pinnable dino right now (v1.1: smaller ones too, as pin targets)
 local function findTargets()
 	local list = {}
@@ -222,6 +252,7 @@ local function findTargets()
 				and m:GetAttribute("DummyState") ~= "ko" and m:GetAttribute("PinnedAt") == nil and not squadmate(char, m) then -- v1.7: squad
 				found += 1
 				kinds[m] = m:GetExtentsSize().Magnitude >= mySize * ratio and "latch" or "pin"
+				if kinds[m] == "latch" and stunnedTarget(m) then kinds[m] = "pin" end -- v1.11: stunned = pinned at any size
 				for _, p in ipairs(d:GetChildren()) do
 					if p:IsA("BasePart") then
 						table.insert(list, p)
@@ -303,6 +334,17 @@ local function launch()
 	local vy = get("PounceUpSpeed")
 	local flight = 2 * vy / math.max(1, workspace.Gravity)
 	lungeSpeed = get("PounceDistance") / flight
+	lockModel = aimLockTarget() -- v1.11: steer to the AimLock target
+	if lockModel then
+		local tr = lockModel.HumanoidRootPart
+		local d = Vector3.new(tr.Position.X - hrp.Position.X, 0, tr.Position.Z - hrp.Position.Z)
+		if d.Magnitude > 1e-3 then
+			lungeDir = d.Unit
+			hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + lungeDir)
+			lungeSpeed = math.max(lungeSpeed, (d.Magnitude + 2) / flight)
+		end
+	end
+	show("PounceAimLock", lockModel and lockModel.Name or "")
 	targets = findTargets()
 	show("PounceLaunchFrom", grounded() and "ground" or "air") -- v1.4
 	airUsed = true -- v1.4
@@ -476,6 +518,7 @@ char:SetAttribute("PounceTestVersion", "1.7")
 char:SetAttribute("PounceTestVersion", "1.8") -- v1.8 no pounces while snared
 char:SetAttribute("PounceTestVersion", "1.9") -- v1.9 pre-match lock
 char:SetAttribute("PounceTestVersion", "1.10") -- v1.10 island spawn lock
+char:SetAttribute("PounceTestVersion", "1.11") -- v1.11 lunge steers to the AimLock target; stunned dinos pinned (MDA-620)
 -- v1.10 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 2; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
 --   picks "Island PROTECTED timer", "Attacks only"): the pre-match lock check also says locked while the character
 --   attribute HubSafe is true (HubServer: on the islet or the 3 s PROTECTED guard after leaving it), so a press does
@@ -526,6 +569,19 @@ local stepConn = RunService.PreSimulation:Connect(function(dt)
 		end
 		if savedJumpPower and (hum:GetState() == Enum.HumanoidStateType.Freefall or os.clock() - launchAt > JUMP_RESTORE) then
 			restoreJumpPower()
+		end
+		if lockModel and script:GetAttribute("PounceAimLockEnabled") ~= false then -- v1.11: homing leap
+			local tr = lockModel.Parent and lockModel:FindFirstChild("HumanoidRootPart")
+			if tr then
+				local d = Vector3.new(tr.Position.X - hrp.Position.X, 0, tr.Position.Z - hrp.Position.Z)
+				if d.Magnitude > 1 then
+					lungeDir = d.Unit
+					hold(lungeDir * lungeSpeed)
+					hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + lungeDir)
+				end
+			else
+				lockModel = nil
+			end
 		end
 		local part, pos, normal = sweep(dt)
 		if part then
