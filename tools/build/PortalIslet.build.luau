@@ -21,7 +21,9 @@
 --   the plaza centre. Spawn markers on an arc 50 studs from the centre on the bridge side. IsletRadius 130.
 local ServerStorage = game:GetService("ServerStorage")
 
-local VERSION = "1.1"
+local VERSION = "1.2" -- v1.2 Arena sign line "HARDPOINT · TDM · FFA" (Kepu 2026-12-08 21:19 "A", mockup docs/mockups/arena_mode_text_v0.1;
+--   the Arena votes Hardpoint / TDM / FFA). The live place got the same text by an in-place edit of ServerStorage.PortalIslet
+--   (not a rebuild), so later hand edits there are kept.
 local C = Vector3.new(930, 0, 930)
 local R = 130 -- v1.1 (1.0: 95)
 local TOP = 1.5 -- sand top
@@ -192,7 +194,7 @@ local function portal(id, color, title, sub, tag, offset)
 end
 local view = CFrame.lookAt(Vector3.zero, -d) -- a player on the plaza looking at the portals
 local left = -view.RightVector
-portal("arena", ORANGE, "ARENA", "HARDPOINT · PLAYERS", "PVP", left * 60) -- v1.1 (1.0: 17)
+portal("arena", ORANGE, "ARENA", "HARDPOINT · TDM · FFA", "PVP", left * 60) -- v1.1 (1.0: 17); v1.2 middle line (1.1: "HARDPOINT · PLAYERS")
 portal("bots", YELLOW, "HARDPOINT VS BOTS", "5V5 · YOUR SQUAD", "BOTS", -left * 60)
 
 -- safe zones

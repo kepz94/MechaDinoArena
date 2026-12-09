@@ -126,6 +126,18 @@ VERSION = "1.6" -- v1.6 how to win only
 VERSION = "1.7" -- v1.7 the tutorial takes over from the join egg
 VERSION = "1.8" -- v1.8 the baby has one mouth
 VERSION = "1.9" -- v1.9 look A, one screen per trip, status words
+VERSION = "1.10" -- v1.10 the Arena briefing names its three modes
+-- v1.10 (Arena mode text, Kepu 2026-12-08 20:08 "Next" -> "Arena still says Hardpoint"; 21:19 "A" on mockup
+--   docs/mockups/arena_mode_text_v0.1 "A · Three modes, no points"): Arena matches vote Hardpoint / Team Deathmatch / Free for
+--   All (PracticeServer 1.17 / 1.18), so while script attribute EggLoaderArenaModesEnabled ~= false (read at start) the ARENA
+--   briefing (BRIEF.arena) reads: sub "4V4 · YOU VOTE THE MODE WHEN YOU LAND"; the rules card is headed "THE MODES" (d.rulesHead)
+--   with three rich-text lines, the mode name in its colour: HARDPOINT (yellow) · HOLD THE POINT, FIRST TO 250; TEAM DEATHMATCH
+--   (blue) · FIRST TEAM TO 30 KILLS; FREE FOR ALL (red) · FIRST TO 20 KILLS, TOP 3 WIN (fixed numbers: HardpointRules LIMIT,
+--   HardpointServer HpTdmLimit / HpFfaLimit / HpFfaTopWin defaults; this screen shows before the match server exists); the map
+--   has no numbered points (d.noPoints: island, summit + SUMMIT label, lake, the blue / red sides); tips "THE VOTE TAKES 15
+--   SECONDS · MOST VOTES WINS." / "BOTS FILL ANY EMPTY SEAT." / "YOUR SQUAD ALWAYS ENDS UP ON THE SAME TEAM.". The join tip
+--   TIPS[2] ("in the Arena there are no bots") becomes "the Arena votes its mode: Hardpoint, Team Deathmatch or Free for All".
+--   The card fit counts a rich label's ContentText (the text without tags). HARDPOINT VS BOTS (BRIEF.bots) is unchanged.
 -- v1.9 (Load Screen v1.0, plan docs/plans/LOAD_SCREEN_v1.0.md, mockup docs/mockups/load_screen_v0.1.html; Kepu 2026-11-26 03:15 "nail
 --   down the double loading screen problem that we keep having", 03:27 "make that load screen more professional", 03:37 "just do A.
 --   i dont want the hatch to be for the arena loading screen we already have that"; red-team: "Allow the word", "Yes, build it"):
@@ -332,6 +344,21 @@ if script:GetAttribute("EggLoaderWinTextEnabled") ~= false then
 			"GET TO THE NEXT POINT BEFORE IT OPENS."}
 	end
 end
+-- v1.10: the Arena names its three modes (see the header)
+if script:GetAttribute("EggLoaderArenaModesEnabled") == nil then script:SetAttribute("EggLoaderArenaModesEnabled", true) end
+if script:GetAttribute("EggLoaderArenaModesEnabled") ~= false then
+	local d = BRIEF.arena
+	d.sub = "4V4 \u{00B7} YOU VOTE THE MODE WHEN YOU LAND"
+	d.rulesHead = "THE MODES"
+	d.rich = true
+	d.noPoints = true
+	d.rules = {'<font color="#ffc832">HARDPOINT</font> \u{00B7} HOLD THE POINT, FIRST TO 250',
+		'<font color="#5aa0ff">TEAM DEATHMATCH</font> \u{00B7} FIRST TEAM TO 30 KILLS',
+		'<font color="#ff4d5e">FREE FOR ALL</font> \u{00B7} FIRST TO 20 KILLS, TOP 3 WIN'}
+	d.tips = {"THE VOTE TAKES 15 SECONDS \u{00B7} MOST VOTES WINS.", "BOTS FILL ANY EMPTY SEAT.",
+		"YOUR SQUAD ALWAYS ENDS UP ON THE SAME TEAM."}
+	TIPS[2] = 'Tip: the Arena votes its mode: <font color="#ffc832">Hardpoint</font>, <font color="#ffc832">Team Deathmatch</font> or <font color="#ffc832">Free for All</font>.'
+end
 local function silk(parent, name, color, bold)
 	local l = Instance.new("TextLabel")
 	l.Name = name
@@ -407,7 +434,7 @@ local function buildBriefing(s, key)
 	blob("Rock", sx, sz, 0.16, 0.18, Color3.fromRGB(108, 114, 128))
 	local lx, lz = mp(-8, 520)
 	blob("Lake", lx, math.min(lz, 0.93), 0.05, 0.2, Color3.fromRGB(79, 156, 204))
-	for i, pt in ipairs(POINTS) do
+	for i, pt in ipairs(d.noPoints and {} or POINTS) do -- v1.10: + no points on the Arena
 		local px, pz = mp(pt[1], pt[2])
 		local c = blob("P" .. i, px, pz, 0.055, 0.093, Color3.fromRGB(12, 34, 50), 33)
 		c.BackgroundTransparency = 0.4
@@ -427,6 +454,15 @@ local function buildBriefing(s, key)
 			lab.Text = "SUMMIT"
 			lab.ZIndex = 34
 		end
+	end
+	if d.noPoints then -- v1.10: the SUMMIT label alone
+		local lab = silk(map, "SummitLabel", Color3.new(1, 1, 1))
+		lab.AnchorPoint = Vector2.new(0.5, 1)
+		lab.Position, lab.Size = UDim2.fromScale(sx, sz - 0.1), UDim2.fromScale(0.2, 0.08)
+		lab.TextXAlignment = Enum.TextXAlignment.Center
+		lab.TextScaled = true
+		lab.Text = "SUMMIT"
+		lab.ZIndex = 34
 	end
 	if key == "island" then
 		local pc = blob("Portals", 0.93, 0.88, 0.035, 0.06, d.col, 34)
@@ -458,11 +494,13 @@ local function buildBriefing(s, key)
 		return c, h, list
 	end
 	b.rules, b.rulesHead, b.rulesList = card("Rules", "HOW TO WIN")
+	if d.rulesHead then b.rulesHead.Text = d.rulesHead end -- v1.10
 	b.team, b.teamHead, b.teamList = card("Team", d.team)
 	b.ruleLabels, b.teamLabels = {}, {}
 	for i, r in ipairs(d.rules) do
 		local l = silk(b.rulesList, "R" .. i, Color3.fromRGB(231, 237, 245))
 		l.LayoutOrder = i
+		if d.rich then l.RichText = true end -- v1.10
 		l.Text = r
 		b.ruleLabels[i] = l
 	end
@@ -536,7 +574,7 @@ local function layoutBrief(s)
 		local function total(sz)
 			local t = 0
 			for _, l in ipairs(labels) do
-				local lines = math.max(1, math.ceil(chars(l.Text) * sz * 0.62 / math.max(w, 1)))
+				local lines = math.max(1, math.ceil(chars(l.RichText and l.ContentText or l.Text) * sz * 0.62 / math.max(w, 1))) -- v1.10: ContentText
 				t += lines * sz * 1.25 + 4
 			end
 			return t
@@ -544,7 +582,7 @@ local function layoutBrief(s)
 		local sz = size
 		while sz > 7 and total(sz) > availH do sz -= 1 end
 		for _, l in ipairs(labels) do
-			local lines = math.max(1, math.ceil(chars(l.Text) * sz * 0.62 / math.max(w, 1)))
+			local lines = math.max(1, math.ceil(chars(l.RichText and l.ContentText or l.Text) * sz * 0.62 / math.max(w, 1))) -- v1.10
 			l.TextSize = sz
 			l.Size = UDim2.new(1, 0, 0, lines * sz * 1.25)
 		end

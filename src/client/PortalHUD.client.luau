@@ -44,6 +44,10 @@
 --   timer, count or button). Shown in the menu too (you stay queued there): the pill has its own ScreenGui "ArenaQueue"
 --   (DisplayOrder 46, over the menu). Switch: script attribute PortalHUDQueueEnabled
 --   (default true, read per frame; false = no pill). Diagnostic: player PortalHUDQueue ("queued" / "found" / "hidden").
+-- v1.4 (Arena mode text, Kepu 2026-12-08 21:19 "A" on mockup docs/mockups/arena_mode_text_v0.1): the ARENA panel line (shown
+--   while a found Arena match leaves, HubServer HubTripState "count") reads "4v4 · Hardpoint / TDM / FFA" (1.3: "Hardpoint ·
+--   players only"; the Arena now votes its mode and bots fill empty seats). Switch: script attribute PortalHUDArenaModesEnabled
+--   (default true, read at start; false = 1.3).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -51,6 +55,7 @@ local RunService = game:GetService("RunService")
 local VERSION = "1.1"
 VERSION = "1.2" -- v1.2 safe banner: title only, 5 s
 VERSION = "1.3" -- v1.3 Arena queue pill
+VERSION = "1.4" -- v1.4 Arena panel line names the three modes
 local player = Players.LocalPlayer
 player:SetAttribute("PortalHUDVersion", VERSION)
 if script:GetAttribute("PortalHUDEnabled") == nil then script:SetAttribute("PortalHUDEnabled", true) end
@@ -72,6 +77,8 @@ local MODES = {
 	arena = {name = "ARENA", sub = "Hardpoint · players only", color = Color3.fromRGB(255, 155, 46), egg = "Arena"},
 	bots = {name = "HARDPOINT VS BOTS", sub = "5v5 · your squad vs bots", color = Color3.fromRGB(255, 200, 50), egg = "Sandbox"},
 }
+if script:GetAttribute("PortalHUDArenaModesEnabled") == nil then script:SetAttribute("PortalHUDArenaModesEnabled", true) end -- v1.4
+if script:GetAttribute("PortalHUDArenaModesEnabled") ~= false then MODES.arena.sub = "4v4 · Hardpoint / TDM / FFA" end -- v1.4
 local TOASTS = {failed = "COULDN'T TRAVEL · TRY AGAIN", studio = "TRAVEL WORKS IN THE LIVE GAME", cancelled = "TRIP CANCELLED"}
 
 local function now() return workspace:GetServerTimeNow() end
