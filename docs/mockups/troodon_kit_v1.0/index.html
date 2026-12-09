@@ -1,0 +1,123 @@
+<title>Troodon Kit v1.0</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion, in-game arcade (same page language as the Raptor to Dilo Kit v1.0 pages)
+   IDEA the game's part card, one per Troodon part, all in the Raptor kit style
+   PICTURE each part's Blender render, large; a now / new still pair at the bottom of each card
+   COLOUR night #0b111b ground, panel #151e2c, yellow #ffc93c, each part's own glow colour as its accent
+   TYPE Lilita One + Nunito
+   LAYOUT laptop: video left two thirds, text right; phone: video, then text */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+.parts{display:grid;gap:18px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.does{margin:0;color:var(--dim);font-size:15px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:4px 0 0}
+.body p.t{margin:0;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.pair figure{margin:0}
+.pair img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.pair figure:last-child figcaption{color:var(--c)}
+.ask{margin-top:20px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Troodon Kit v1.0</h1>
+  <p class="lede">The same pass as the Raptor, Pachy, Herrera, Teno, Therizino and Dilo, done for all 10 Troodon parts that are live now. Each part stays where you picked it in November (the five button parts and the five slot parts), is <b>redesigned in the kit style</b> (slate housings, silver trim, its own glow colour) and gets <b>new effects</b> that match what it does in game now. The Troodon and Raptor are the real Studio models at their in-game size, and the numbers come from the live skill tree at full power. Under each video: the part as it looks now next to the new design, from the same camera.</p>
+  <ul class="map" id="map" aria-label="Where each part sits"></ul>
+  <div class="parts" id="parts"></div>
+  <div class="ask">
+    <strong>OK the kit?</strong>
+    <p>Reply with "all good" or name the parts to change. Once you OK it, I'll build it in game the same way as the Dilo (looks, then effects), behind switches, and send you in-game captures before anything is published. Not in this pass: Last Feather, Overheal Plume, Fortify Field and Ricochet Pod, which are still marked "soon" in the skill tree.</p>
+  </div>
+  <p class="meta">Troodon Kit v1.0 · Mecha Dino Arena · 8 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · "now" stills are the live part models exported from Studio</p>
+</div>
+
+<script>
+{
+const P = [
+ {id:"kit", c:"#ffc93c", name:"The whole kit", tag:"all 10 parts", does:"All ten parts worn together, so you can see how they fit around each other. In a match the Bloom Tank plus up to 4 button parts ride at once.",
+  design:"The drone dock between the shoulder blades, the sap pod behind the left shoulder, feather plates on both flanks, the bloom bud under the chest, the sentry folded at the back, the bloom tank and the dome puck on the tail root, the portal rings round the tail, the lantern on the left hip and the dart rifle on the head.",
+  fx:"Idle glows only, the drone rotor turning and the sentry head looking round. Each part's effects are in its own card below.", still:"full", where:"everything"},
+ {id:"omender", c:"#6dffa8", name:"Mender Drone", tag:"button · health", does:"Send the drone to the most hurt squadmate within 40 studs (you if no one is hurt): it heals 4 per second for 5.4 s, then hops to the next hurt one. 14.8 s cooldown.",
+  design:"Shoulder Dock: a slate saddle with mint lamps and a grey cradle ring, holding a round slate drone with a mint core, a steel band, a mint heal lens underneath and four rotor arms with mint guards.",
+  fx:"The drone lifts off the back in a mint ring, flies over to the squadmate and hovers, pouring a mint beam down with rings and sparks rising round it: +4, +4, +4. Then it flies home to the dock.",
+  still:"omender", where:"back", nowtxt:"Now: a gold ring dock on the back"},
+ {id:"olantern", c:"#8fd8ff", name:"Arc Lantern", tag:"button · attack", does:"Lob the lantern onto a locked enemy up to 80 studs away: it zaps it, then the arc chains to the next enemy within 32 studs, 3 in all, 12 damage each. 10.3 s cooldown.",
+  design:"Hip Lantern: a caged tesla lantern (slate caps, steel bars, glass, a volt-blue core with coil rings and a spike) hanging from a hook arm on the left haunch.",
+  fx:"The lantern comes off the hook and arcs over with a blue trail, lands in a blue flash and ring, then a lightning bolt jumps to the raptor and chains on to two more: 12, 12, 12.",
+  still:"olantern", where:"left hip", nowtxt:"Now: a white lantern on the hip"},
+ {id:"osapwall", c:"#ffb43a", name:"Sap Wall", tag:"button · defense", does:"Lob a sap pod up to 80 studs: a wall rises across the throw, 100 studs wide and 30 tall, for 8 s. Shots and lobs stop on it. 2 charges, 18 s each.",
+  design:"Shoulder Pod: a glass pod of glowing amber sap with steel bands and a slate cap, held in a grey ring cradle on a strut behind the left shoulder.",
+  fx:"The pod arcs over and splats, and five stepped amber slabs rise in turn into a 100-stud wall with a glowing rim. The raptor's spit hits it and splats: BLOCKED.",
+  still:"osapwall", where:"left shoulder", nowtxt:"Now: an amber ball on the shoulder"},
+ {id:"oshed", c:"#ffd25a", name:"Feather Shed", tag:"button · defense", does:"Break out of a stun, pin, snare or daze, even while stunned, and be immune to them for 1.4 s. Enemies within 20 studs are pushed 20 studs away and slowed 25% for 2 s. 17.7 s cooldown.",
+  design:"Flank Plates: a stack of three feather plates on a rail on each flank (slate and silver, steel quills, gold edges).",
+  fx:"Stunned and held, the troodon blasts both plate stacks off in a gold burst: a 20-stud shock ring throws the raptor back, a gold shell holds for 1.4 s, and the plates grow back. STUN BROKEN, IMMUNE 1.4 S, PUSHED 20.",
+  still:"oshed", where:"flanks", nowtxt:"Now: plates with gold rods on the flanks"},
+ {id:"oportal", c:"#40f0d8", name:"Portal Feathers", tag:"button · speed", does:"At full power it opens a rift: press to drop ring A and run (up to 250 studs, faster the further you go), press again to drop ring B. It stays open 30 s and anyone can use it. 45 s recharge.",
+  design:"Tail Rings: two slate rings round the tail with teal inner rings, steel and grey vanes and dark clamps.",
+  fx:"Ring A drops to the ground and opens into a teal portal, the troodon sprints with speed lines, ring B drops behind it and a dotted rift line joins them. A squadmate steps into A and comes out of B.",
+  still:"oportal", where:"tail", nowtxt:"Now: two glowing rings on the tail"},
+ {id:"obloom", c:"#a8ff3c", name:"Bloom Tank", tag:"passive · health", does:"Always on. Your glow zones bloom 27 studs wide and last 4 s. When one ends, squadmates and you inside heal 5 and enemies inside stay slowed 1.5 s more.",
+  design:"Tail-Base Cell: a glass tank of glowing green bloom on two slate bridges over the tail root, with steel hoops, slate end caps, a valve wheel, a nozzle and rising bubbles.",
+  fx:"The troodon spits a glow pod at the raptor and the zone it splats blooms 27 studs wide with drifting spores, the tank bubbling as it feeds it. When it ends it pulses inward: +5 for the troodon, SLOWED 1.5 S MORE.",
+  still:"obloom", where:"tail root", nowtxt:"Now: a teal tank on the tail root"},
+ {id:"oburst", c:"#ff6fae", name:"Bloom Burst", tag:"button · health", does:"Throw a bud up to 40 studs: you and squadmates within 27 studs heal 20 and every heal you get is 50% stronger for 5.4 s; enemies inside get 50% less. 13.3 s cooldown.",
+  design:"Chest Bud: a closed bud (rose core, four silver petals with rose veins) held in a claw cradle under the chest.",
+  fx:"The bud arcs over and opens into a rose flower with a 27-stud ring and a shower of petals: +20 on the troodon, a rose aura climbing it while the boost lasts, and a dark ring at the raptor's feet. HEALS +50%, HEAL CUT 50%.",
+  still:"oburst", where:"under the chest", nowtxt:"Now: a green pod under the chest"},
+ {id:"odome", c:"#5aa8ff", name:"Shield Dome", tag:"button · defense", does:"Throw a puck up to 30 studs: a dome of radius 60 rises there for 6.75 s. Shots and lobs from outside stop on it; your side walks in and out. 18.5 s cooldown.",
+  design:"Dome Puck: a slate puck with a blue lens, steel rim and three grey prongs, clipped on the right side of the tail root.",
+  fx:"The puck flips over, lands and a blue dome swells over the arena. A raptor outside spits and it stops on the dome in a blue splash: BLOCKED.",
+  still:"odome", where:"tail root, right", nowtxt:"Now: a blue puck on the tail root"},
+ {id:"osleep", c:"#b88cff", name:"Sleep Dart", tag:"button · attack", does:"Fire a straight dart up to 120 studs (it snaps to an enemy within 45 degrees): the target sleeps 3.4 s and the first hit wakes it. The nearest other enemy within 15 studs sleeps too. 8.9 s cooldown.",
+  design:"Head Dart: a slate dart rifle on a riser on the left of the crest, with a steel muzzle, a violet band and sight, and the dart loaded in the breech.",
+  fx:"A violet flash at the muzzle and the dart streaks into the raptor, which droops asleep with Z's rising, then a violet arc jumps to the raptor beside it. ASLEEP 3.4 S, SPLITS TO ONE MORE, A HIT WAKES IT.",
+  still:"osleep", where:"head", nowtxt:"Now: a dart tube on the head"},
+ {id:"osentry", c:"#ff8a2a", name:"Sentry Pod", tag:"button · attack", does:"Throw a turret up to 30 studs: for up to 10.8 s it turns to the nearest enemy within 60 studs and fires 2 pods every 0.5 s, 1.25 each, 20 damage in all. 16.3 s cooldown.",
+  design:"Back Turret: a folded turret on the rear of the back: a grey base with an orange ring, three folding legs, and a slate head with an orange visor, twin steel barrels and an ammo drum.",
+  fx:"The turret tumbles over, lands, grows and plants its legs, turns to the raptor and fires orange pods in pairs, then folds away when it has dealt its 20.",
+  still:"osentry", where:"back, rear", nowtxt:"Now: a small turret on the back"}
+];
+document.getElementById("map").innerHTML = P.slice(1).map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.where}</a></li>`).join("");
+document.getElementById("parts").innerHTML = P.map(p => `
+ <article class="card" style="--c:${p.c}" id="${p.id}">
+  <div class="vid"><video src="Troo_${p.id}_v1.0.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${p.name} in action"></video></div>
+  <div class="body">
+   <div class="head"><h2>${p.name}</h2><span class="tag">${p.tag}</span></div>
+   <p class="does">${p.does}</p>
+   <p class="k">DESIGN</p><p class="t">${p.design}</p>
+   <p class="k">EFFECTS</p><p class="t">${p.fx}</p>
+   <div class="pair">
+    <figure><img src="now/${p.still}.jpg" alt="${p.name} as it looks now" loading="lazy"><figcaption>${p.nowtxt || "Now"}</figcaption></figure>
+    <figure><img src="new/${p.still}.jpg" alt="${p.name} new design" loading="lazy"><figcaption>New</figcaption></figure>
+   </div>
+  </div>
+ </article>`).join("");
+}
+</script>
