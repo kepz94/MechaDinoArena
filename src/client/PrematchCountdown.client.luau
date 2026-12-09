@@ -26,6 +26,7 @@ local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 chip follows the camera fly-over
 VERSION = "1.2" -- v1.2 Team Deathmatch texts
 VERSION = "1.3" -- v1.3 Free for All texts
+VERSION = "1.4" -- v1.4 TDM / FFA banner, team lists, big 3-2-1, name plate
 -- v1.3 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)): while HpMode == "ffa" and script attribute PrematchFfaEnabled ~= false (per frame):
 --   FREE FOR ALL / EVERY DINO FOR ITSELF / FIRST TO <HpFfaLimit> KILLS · <HpClock / 60> MIN; no FIRST POINT pill.
 -- v1.2 (Team Deathmatch, Kepu 2026-11-26 "How about other game modes like team death match for arena like how apex does it or free for all" -> "Let's do 1. 2 3 like you suggested"; 17:00 "Vote mode should be a quick screen before we even go into the Dino lineups like this. Like 15 seconds max to vote"; 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html; numbers: the recommended ones): while ReplicatedStorage.Hardpoint HpMode == "tdm" and script attribute
@@ -35,6 +36,25 @@ VERSION = "1.3" -- v1.3 Free for All texts
 --   Kepu 2026-11-13 18:23 "the camera should pan to the point then pan back to the dinos", pick "A · Fly over"): while the
 --   character attribute PrematchPanning is true (PrematchCam 1.0 has the camera) the bottom chip reads "HELD UNTIL GO";
 --   otherwise "HELD UNTIL GO · LOOK AROUND" as 1.0. Switch: script attribute PrematchChipPanEnabled (default true, read per frame).
+-- v1.4 (TDM / FFA match start, Kepu 2026-12-08 19:23 "the countdown part ... Think of ways to make it better. Look at what
+--   call of duty does"; 19:38 "Let's go with A" on mockup docs/mockups/prematch_tdm_ffa_v0.1 "A · Hero intro"): while
+--   HpMode is "tdm" or "ffa" and script attribute PrematchBannerEnabled ~= false (read per frame) the count screen is:
+--   * no dim (Dim fully clear); the 1.3 centre texts, number and FIRST POINT pill hidden.
+--   * top centre (canvas y 14): a banner 490 wide (dark, yellow edge): the mode (TEAM DEATHMATCH / FREE FOR ALL, yellow 13),
+--     the goal (TAKE DOWN THE OTHER TEAM / EVERY DINO FOR ITSELF, white 24), the rules (FIRST TEAM TO <HpTdmLimit> KILLS ·
+--     <HpClock / 60> MIN / FIRST TO <HpFfaLimit> KILLS · TOP <PrematchFfaTopWin (3)> COUNT AS A WIN, light 10) and MATCH
+--     BEGINS IN <n> (muted 10, number white 24) while more than 3 s are left.
+--   * under it while more than 3 s are left: TDM = YOUR SQUAD (blue edge, your side PrSide of Practice PrRoster, you first in
+--     yellow) VS ENEMY (red edge, the other side); FFA = every dino in a 2-wide grid as wide as the banner (clear of the HUD card),
+--     YOU first in yellow, the rest light red.
+--     Names upper case, at most 6 per side / 8 in the grid.
+--   * the last 3 s: the number big in the middle (yellow, TextSize 100 with a UIScale of 1.6, x 1.3 on a phone, since text
+--     stops at 100); then GO big (white) for GO_TIME; everything else hidden at GO.
+--   * your name plate (bottom left): DisplayName (white 18) and <DINO> · <SKIN> SKIN (muted 10; character Species, skin =
+--     character SkinApplied in ReplicatedStorage.SkinShared UniversalSkins / SkinCatalog, else CLASSIC) while the character
+--     attribute PrematchHero is true (PrematchCam 1.1 hero push / wide).
+--   The bottom chip is 1.1's. Hardpoint (or the switch off) = exactly 1.3. All new text is Silkscreen with FontSwap "keep".
+--   Diagnostic: PrematchBannerState ("off" / "tdm" / "ffa").
 local CANVAS_W, CANVAS_H = 1000, 562
 local GO_TIME = 1
 local PHONE_ASPECT, PHONE_TF = 1.9, 1.3
@@ -177,6 +197,322 @@ hpad.PaddingLeft, hpad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 hpad.Parent = held
 table.insert(labels, {l = held, size = 10})
 
+-- ---------- v1.4: TDM / FFA banner ----------
+local B14 = {}
+do
+	if script:GetAttribute("PrematchBannerEnabled") == nil then script:SetAttribute("PrematchBannerEnabled", true) end
+	if script:GetAttribute("PrematchFfaTopWin") == nil then script:SetAttribute("PrematchFfaTopWin", 3) end
+	local BLUE = Color3.fromRGB(90, 160, 255)
+	local RED = Color3.fromRGB(255, 77, 94)
+	local PINK = Color3.fromRGB(255, 179, 186)
+	local function corner(p, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = p end
+	local function pad(p, t, b, l, r)
+		local u = Instance.new("UIPadding")
+		u.PaddingTop, u.PaddingBottom, u.PaddingLeft, u.PaddingRight = UDim.new(0, t), UDim.new(0, b), UDim.new(0, l), UDim.new(0, r)
+		u.Parent = p
+	end
+	local function list(p, dir, gap, align)
+		local l = Instance.new("UIListLayout")
+		l.FillDirection = dir
+		l.Padding = UDim.new(0, gap)
+		l.SortOrder = Enum.SortOrder.LayoutOrder
+		l.HorizontalAlignment = align or Enum.HorizontalAlignment.Center
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+		l.Parent = p
+		return l
+	end
+	local function box(name, parent, order)
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.LayoutOrder = order or 0
+		f.BackgroundColor3 = DARK
+		f.BorderSizePixel = 0
+		f.Parent = parent
+		return f
+	end
+	local function text(name, parent, size, color, order, xAlign)
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l:SetAttribute("FontSwap", "keep")
+		l.LayoutOrder = order or 0
+		l.BackgroundTransparency = 1
+		l.FontFace = SILK
+		l.TextColor3 = color
+		l.TextSize = size
+		l.TextStrokeTransparency = 0.7
+		l.TextXAlignment = xAlign or Enum.TextXAlignment.Center
+		l.AutomaticSize = Enum.AutomaticSize.XY
+		l.Size = UDim2.fromOffset(0, 0)
+		l.Parent = parent
+		table.insert(labels, {l = l, size = size})
+		return l
+	end
+	-- top stack
+	local top = Instance.new("Frame")
+	top.Name = "Top14"
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.Position = UDim2.fromOffset(CANVAS_W / 2, 14)
+	top.AutomaticSize = Enum.AutomaticSize.XY
+	top.Size = UDim2.fromOffset(0, 0)
+	top.BackgroundTransparency = 1
+	top.Visible = false
+	top.Parent = canvas
+	list(top, Enum.FillDirection.Vertical, 7)
+	B14.top = top
+	local banner = box("Banner", top, 1)
+	banner.BackgroundTransparency = 0.16
+	banner.Size = UDim2.fromOffset(490, 0)
+	banner.AutomaticSize = Enum.AutomaticSize.Y
+	corner(banner, 12)
+	local st = Instance.new("UIStroke")
+	st.Color = YELLOW
+	st.Transparency = 0.45
+	st.Thickness = 1.5
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = banner
+	pad(banner, 9, 10, 14, 14)
+	list(banner, Enum.FillDirection.Vertical, 3)
+	B14.mode = text("Mode", banner, 13, YELLOW, 1)
+	B14.goal = text("Goal", banner, 24, Color3.new(1, 1, 1), 2)
+	B14.rules = text("Rules", banner, 10, LIGHT, 3)
+	local row = Instance.new("Frame")
+	row.Name = "Count"
+	row.LayoutOrder = 4
+	row.BackgroundTransparency = 1
+	row.AutomaticSize = Enum.AutomaticSize.XY
+	row.Size = UDim2.fromOffset(0, 0)
+	row.Parent = banner
+	list(row, Enum.FillDirection.Horizontal, 10)
+	B14.count = row
+	local cl = text("Label", row, 10, MUTED, 1)
+	cl.Text = "MATCH BEGINS IN"
+	B14.n = text("N", row, 24, Color3.new(1, 1, 1), 2)
+	-- TDM sides
+	local vs = Instance.new("Frame")
+	vs.Name = "Teams"
+	vs.LayoutOrder = 2
+	vs.BackgroundTransparency = 1
+	vs.AutomaticSize = Enum.AutomaticSize.XY
+	vs.Size = UDim2.fromOffset(0, 0)
+	vs.Parent = top
+	list(vs, Enum.FillDirection.Horizontal, 12)
+	B14.vs = vs
+	B14.sides = {}
+	for i, def in ipairs({{"Squad", "YOUR SQUAD", BLUE, Enum.TextXAlignment.Left}, {"Enemy", "ENEMY", RED, Enum.TextXAlignment.Right}}) do
+		local p = box(def[1], vs, i == 1 and 1 or 3)
+		p.BackgroundTransparency = 0.22
+		p.Size = UDim2.fromOffset(190, 0)
+		p.AutomaticSize = Enum.AutomaticSize.Y
+		corner(p, 9)
+		local bar = Instance.new("Frame")
+		bar.Name = "Edge"
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = def[3]
+		bar.Size = UDim2.new(0, 4, 1, 0)
+		bar.Position = i == 1 and UDim2.fromScale(0, 0) or UDim2.new(1, -4, 0, 0)
+		bar.Parent = p
+		local inner = Instance.new("Frame")
+		inner.Name = "List"
+		inner.BackgroundTransparency = 1
+		inner.Size = UDim2.new(1, 0, 0, 0)
+		inner.AutomaticSize = Enum.AutomaticSize.Y
+		inner.Parent = p
+		pad(inner, 6, 7, 13, 13)
+		list(inner, Enum.FillDirection.Vertical, 2, i == 1 and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Right)
+		local h = text("Head", inner, 9, def[3], 0, def[4])
+		h.Text = def[2]
+		local names = {}
+		for n = 1, 6 do names[n] = text("Name" .. n, inner, 9, LIGHT, n, def[4]) names[n].Visible = false end
+		B14.sides[i] = names
+	end
+	local vsx = text("VS", vs, 16, Color3.new(1, 1, 1), 2)
+	vsx.Text = "VS"
+	-- FFA grid
+	local grid = box("Field", top, 3)
+	grid.BackgroundTransparency = 0.22
+	grid.Size = UDim2.fromOffset(2 * 225 + 12 + 28, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	corner(grid, 9)
+	pad(grid, 7, 7, 14, 14)
+	local gl = Instance.new("UIGridLayout")
+	gl.CellSize = UDim2.fromOffset(225, 16)
+	gl.CellPadding = UDim2.fromOffset(12, 3)
+	gl.FillDirectionMaxCells = 2
+	gl.SortOrder = Enum.SortOrder.LayoutOrder
+	gl.Parent = grid
+	B14.grid = grid
+	B14.cells = {}
+	for n = 1, 8 do
+		local c = text("Dino" .. n, grid, 9, PINK, n, Enum.TextXAlignment.Left)
+		c.AutomaticSize = Enum.AutomaticSize.None
+		c.TextTruncate = Enum.TextTruncate.AtEnd
+		B14.cells[n] = c
+	end
+	-- big number / GO
+	local big = text("Big", canvas, 110, YELLOW, 0)
+	big.AutomaticSize = Enum.AutomaticSize.None
+	table.remove(labels, #labels) -- sized by its own UIScale (text stops at 100)
+	big.TextSize = 100
+	big.AnchorPoint = Vector2.new(0.5, 0.5)
+	big.Position = UDim2.fromOffset(CANVAS_W / 2, CANVAS_H / 2)
+	big.Size = UDim2.fromOffset(400, 120)
+	B14.bigScale = Instance.new("UIScale")
+	B14.bigScale.Parent = big
+	big.TextStrokeTransparency = 0.45
+	big.Visible = false
+	B14.big = big
+	-- name plate
+	local plate = box("Plate", canvas, 0)
+	plate.AnchorPoint = Vector2.new(0, 1)
+	plate.Position = UDim2.new(0, 48, 1, -150)
+	plate.BackgroundTransparency = 0.18
+	plate.AutomaticSize = Enum.AutomaticSize.XY
+	plate.Size = UDim2.fromOffset(0, 0)
+	plate.Visible = false
+	corner(plate, 7)
+	pad(plate, 7, 8, 16, 14)
+	local pbar = Instance.new("Frame")
+	pbar.Name = "Edge"
+	pbar.BorderSizePixel = 0
+	pbar.BackgroundColor3 = YELLOW
+	pbar.Size = UDim2.new(0, 4, 1, 0)
+	pbar.Parent = plate
+	local pin = Instance.new("Frame")
+	pin.Name = "Text"
+	pin.BackgroundTransparency = 1
+	pin.AutomaticSize = Enum.AutomaticSize.XY
+	pin.Size = UDim2.fromOffset(0, 0)
+	pin.Parent = plate
+	list(pin, Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Left)
+	B14.pname = text("Name", pin, 18, Color3.new(1, 1, 1), 1, Enum.TextXAlignment.Left)
+	B14.psub = text("Sub", pin, 10, MUTED, 2, Enum.TextXAlignment.Left)
+	B14.plate = plate
+end
+
+local rosterRaw, roster = nil, nil
+local function rosterNow()
+	local pr = ReplicatedStorage:FindFirstChild("Practice")
+	local raw = pr and pr:GetAttribute("PrRoster")
+	if raw ~= rosterRaw then
+		rosterRaw = raw
+		local ok, r = pcall(function() return HttpService:JSONDecode(raw or "") end)
+		roster = (ok and type(r) == "table") and r or nil
+	end
+	return roster
+end
+local function isMe(e) return type(e) == "table" and e.kind == "human" and tonumber(e.userId) == player.UserId end
+local function upName(e) return string.upper(tostring(type(e) == "table" and e.name or "")) end
+
+local skinMods = nil
+local function skinLine(char)
+	local sp = char and char:GetAttribute("Species") or player:GetAttribute("DinoSpecies")
+	local id = char and char:GetAttribute("SkinApplied")
+	if not skinMods then
+		skinMods = {}
+		local f = ReplicatedStorage:FindFirstChild("SkinShared")
+		for _, n in ipairs({"UniversalSkins", "SkinCatalog"}) do
+			local m = f and f:FindFirstChild(n)
+			if m then
+				local ok, r = pcall(require, m)
+				if ok and type(r) == "table" then skinMods[n] = r end
+			end
+		end
+	end
+	local US, SC = skinMods.UniversalSkins, skinMods.SkinCatalog
+	local dino = (US and US.DINO_NAMES and US.DINO_NAMES[sp]) or string.upper(tostring(sp or "DINO"))
+	local sk = nil
+	if type(id) == "string" then
+		local ok, s = pcall(function() return (US and US.get and US.get(id)) or (SC and SC.get and SC.get(sp, id)) end)
+		sk = ok and s or nil
+	end
+	local skin = (type(sk) == "table" and sk.name) and string.upper(sk.name) or "CLASSIC"
+	return dino .. " · " .. skin .. " SKIN"
+end
+
+local function banner14(showCount, showGo, left) -- v1.4, called at the end of every shown frame
+	local m = hp:GetAttribute("HpMode")
+	local on = (m == "tdm" or m == "ffa") and script:GetAttribute("PrematchBannerEnabled") ~= false
+	B14.top.Visible = on and not showGo
+	B14.big.Visible = on and (showGo or (showCount and left <= 3))
+	if not on then
+		B14.plate.Visible = false
+		num.Visible = true
+		if script:GetAttribute("PrematchBannerState") ~= "off" then script:SetAttribute("PrematchBannerState", "off") end
+		return
+	end
+	if script:GetAttribute("PrematchBannerState") ~= m then script:SetAttribute("PrematchBannerState", m) end
+	dim.BackgroundTransparency = 1
+	for _, l in ipairs({mode, obj, how, begins, num, pill}) do l.Visible = false end
+	local tdm = m == "tdm"
+	local clockMin = math.floor((tonumber(hp:GetAttribute("HpClock")) or 600) / 60 + 0.5)
+	local mt = tdm and "TEAM DEATHMATCH" or "FREE FOR ALL"
+	if B14.mode.Text ~= mt then
+		B14.mode.Text = mt
+		B14.goal.Text = tdm and "TAKE DOWN THE OTHER TEAM" or "EVERY DINO FOR ITSELF"
+	end
+	local rules = tdm and ("FIRST TEAM TO %d KILLS · %d MIN"):format(tonumber(hp:GetAttribute("HpTdmLimit")) or 30, clockMin)
+		or ("FIRST TO %d KILLS · TOP %d COUNT AS A WIN"):format(tonumber(hp:GetAttribute("HpFfaLimit")) or 20,
+			tonumber(script:GetAttribute("PrematchFfaTopWin")) or 3)
+	if B14.rules.Text ~= rules then B14.rules.Text = rules end
+	local early = showCount and left > 3
+	B14.count.Visible = early
+	local ns = tostring(math.max(left, 1))
+	if B14.n.Text ~= ns then B14.n.Text = ns end
+	local bt = showGo and "GO" or ns
+	if B14.big.Text ~= bt then B14.big.Text = bt end
+	B14.big.TextColor3 = showGo and Color3.new(1, 1, 1) or YELLOW
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(CANVAS_W, CANVAS_H)
+	B14.bigScale.Scale = 1.6 * ((vp.X / math.max(vp.Y, 1) >= PHONE_ASPECT) and PHONE_TF or 1)
+	-- lists
+	B14.vs.Visible = early and tdm
+	B14.grid.Visible = early and not tdm
+	if early then
+		local r = rosterNow() or {}
+		local A, Bs = type(r.A) == "table" and r.A or {}, type(r.B) == "table" and r.B or {}
+		if tdm then
+			local mine, theirs = A, Bs
+			if player:GetAttribute("PrSide") == "B" then mine, theirs = Bs, A end
+			for si, src in ipairs({mine, theirs}) do
+				local order = {}
+				for _, e in ipairs(src) do if isMe(e) then table.insert(order, 1, e) else table.insert(order, e) end end
+				for n, lab in ipairs(B14.sides[si]) do
+					local e = order[n]
+					lab.Visible = e ~= nil
+					if e then
+						local t = upName(e)
+						if lab.Text ~= t then lab.Text = t end
+						lab.TextColor3 = isMe(e) and YELLOW or LIGHT
+					end
+				end
+			end
+		else
+			local order = {}
+			for _, src in ipairs({A, Bs}) do
+				for _, e in ipairs(src) do if isMe(e) then table.insert(order, 1, e) else table.insert(order, e) end end
+			end
+			for n, lab in ipairs(B14.cells) do
+				local e = order[n]
+				lab.Visible = e ~= nil
+				if e then
+					local t = isMe(e) and "YOU" or upName(e)
+					if lab.Text ~= t then lab.Text = t end
+					lab.TextColor3 = isMe(e) and YELLOW or Color3.fromRGB(255, 179, 186)
+				end
+			end
+		end
+	end
+	-- name plate
+	local char = player.Character
+	local hero = not showGo and char ~= nil and char:GetAttribute("PrematchHero") == true
+	B14.plate.Visible = hero
+	if hero then
+		local nm = string.upper(player.DisplayName)
+		if B14.pname.Text ~= nm then B14.pname.Text = nm end
+		local sub = skinLine(char)
+		if B14.psub.Text ~= sub then B14.psub.Text = sub end
+	end
+end
+
 local function firstPointName()
 	local ok, list = pcall(function() return HttpService:JSONDecode(hp:GetAttribute("HpPoints") or "[]") end)
 	local p = ok and type(list) == "table" and list[1]
@@ -235,6 +571,7 @@ RunService.RenderStepped:Connect(function()
 	dim.BackgroundTransparency = showGo and 0.85 or 0.62
 	local pt = "FIRST POINT · P1 " .. firstPointName()
 	if pillText.Text ~= pt then pillText.Text = pt end
+	banner14(showCount, showGo, left) -- v1.4
 	setState(showGo and "go" or ("count " .. text))
 end)
 RunService.RenderStepped:Connect(function() -- v1.1: the chip while the camera flies

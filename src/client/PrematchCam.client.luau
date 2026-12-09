@@ -19,6 +19,25 @@
 -- Switch: script attribute PrematchCamEnabled (default true, read per frame; false = no pan, and a running pan hands back).
 -- Every number above is a script attribute of the same name. Diagnostics: PrematchCamVersion, PrematchCamState ("off" / "out" /
 --   "orbit" / "back" / "done"), PrematchCamPans (pans started).
+-- v1.1 (hero intro for Team Deathmatch / Free for All; Kepu 2026-12-08 19:23 "For team deathmatch and free for all, the
+--   countdown part when you load in still functions like Hardpoint where the camera pans to the first point before starting";
+--   19:38 "Let's go with A" on mockup docs/mockups/prematch_tdm_ffa_v0.1 "A · Hero intro"). Root cause: 1.0 never read
+--   ReplicatedStorage.Hardpoint HpMode, and HardpointServer 1.12 / 1.13 keep publishing the hidden points (they drive spawns).
+--   While HpMode is "tdm" or "ffa" and script attribute PrematchCamHeroEnabled ~= false (read per take), the warm-up camera is
+--   the hero intro instead of the point fly-over (every other rule of 1.0 holds: same on-conditions, ShoulderCamExternal /
+--   PrematchPanning, once per warm-up, hand-back on leaving the warm-up / menu / death / character change):
+--   * take: HeroLateAt (6) < L <= HeroStart (10). Later = no intro this warm-up. Frame = your HumanoidRootPart at the take
+--     (F = its flat look, R = right, U = up). Size k = clamp(character height (extents Y) / HeroSizeRef (11), 0.7, 2.5).
+--     Spot at angle a, distance d, height h: root + (F cos a + R sin a) d k + U h k.
+--   * push (take -> HeroWideAt (7)): a 28 -> 22 deg, d 21 -> 15, h 3.5 -> 3, looking at root + U 2.5k, FOV -> HeroFov (52).
+--   * wide (HeroWideAt -> HeroBackAt (4)): a 22 -> -24 deg, d 15 -> 22, h 3 -> 5, looking at root + U 3k.
+--   * back (HeroBackAt -> HeroEndAt (3)): glides over a lifted midpoint (U 4k) to the saved view, look and FOV back to the saved ones.
+--   * L <= HeroEndAt: handed back as 1.0 (the last 3 s are free to look around).
+--   * walls: a ray from the look point to the spot (characters and DinoIsland.Bots left out, CanCollide ignored) pulls the
+--     camera in to 1 stud before a hit, never nearer than HeroMinDist (6) x k; the pulled distance eases (in fast, out slow).
+--   * character attribute PrematchHero = true during push and wide (PrematchCountdown 1.4 shows your name plate then), false
+--     otherwise. States "hero push" / "hero wide" / "hero back". Hardpoint (HpMode "hardpoint" / missing) = exactly 1.0.
+--   Diagnostics: PrematchCamHeroes (hero intros started), PrematchCamLast ("hero" / "point").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -28,6 +47,12 @@ local VERSION = "1.0"
 script:SetAttribute("PrematchCamVersion", VERSION)
 for k, v in pairs({PrematchCamEnabled = true, PanStart = 9, PanOrbitAt = 7, PanBackAt = 5, PanEndAt = 3, PanOrbitRadius = 60,
 	PanOrbitHeight = 70, PanOrbitSpeed = 0.35, PanHighUp = 80, PanFov = 60, PrematchCamPans = 0}) do
+	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
+end
+VERSION = "1.1" -- v1.1 hero intro in TDM / FFA
+script:SetAttribute("PrematchCamVersion", VERSION)
+for k, v in pairs({PrematchCamHeroEnabled = true, HeroStart = 10, HeroLateAt = 6, HeroWideAt = 7, HeroBackAt = 4, HeroEndAt = 3,
+	HeroFov = 52, HeroSizeRef = 11, HeroMinDist = 6, PrematchCamHeroes = 0}) do -- v1.1
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
 end
 local function cfg(k) return tonumber(script:GetAttribute(k)) or 0 end
@@ -63,6 +88,7 @@ local function release(state)
 	if pan.char and pan.char.Parent then
 		if pan.ownsExternal then pan.char:SetAttribute("ShoulderCamExternal", false) end
 		pan.char:SetAttribute("PrematchPanning", false)
+		if pan.hero then pan.char:SetAttribute("PrematchHero", false) end -- v1.1
 	end
 	pan = nil
 	setState(state or "done")
@@ -85,9 +111,96 @@ RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 8, function
 		and hp:GetAttribute("HpPhase") == "warmup" and player:GetAttribute("InMenu") ~= true
 		and hum ~= nil and hum.Health > 0 and hrp ~= nil
 	if pan then
-		if not on or char ~= pan.char or L <= cfg("PanEndAt") then release() return end
+		if not on or char ~= pan.char or L <= cfg(pan.hero and "HeroEndAt" or "PanEndAt") then release() return end -- v1.1: hero end
 	else
 		if not on then setState("off") return end
+		local mode = hp:GetAttribute("HpMode") -- v1.1: hero intro in TDM / FFA
+		if (mode == "tdm" or mode == "ffa") and script:GetAttribute("PrematchCamHeroEnabled") ~= false then
+			if doneFor == ends or L > cfg("HeroStart") then return end
+			doneFor = ends
+			if L <= cfg("HeroLateAt") or char:GetAttribute("ShoulderCamExternal") == true then setState("off") return end -- late / busy
+			local cam = workspace.CurrentCamera
+			if not cam then return end
+			local look = hrp.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z)
+			flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1)
+			local okE, ext = pcall(function() return char:GetExtentsSize() end)
+			local size = okE and ext.Y or cfg("HeroSizeRef")
+			pan = {saved = {cf = cam.CFrame, type = cam.CameraType, fov = cam.FieldOfView}, char = char, hero = true,
+				o = hrp.Position, F = flat, R = flat:Cross(Vector3.yAxis), takeL = L, ownsExternal = true,
+				k = math.clamp(size / math.max(cfg("HeroSizeRef"), 0.1), 0.7, 2.5), dist = nil}
+			pan.savedLook = cam.CFrame.Position + cam.CFrame.LookVector * 20
+			char:SetAttribute("ShoulderCamExternal", true)
+			char:SetAttribute("PrematchPanning", true)
+			char:SetAttribute("PrematchHero", true)
+			cam.CameraType = Enum.CameraType.Scriptable
+			script:SetAttribute("PrematchCamPans", cfg("PrematchCamPans") + 1)
+			script:SetAttribute("PrematchCamHeroes", cfg("PrematchCamHeroes") + 1)
+			script:SetAttribute("PrematchCamLast", "hero")
+		end
+	end
+	if pan and pan.hero then -- v1.1: the hero path
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+		local k, o, F, R = pan.k, pan.o, pan.F, pan.R
+		local wideAt, backAt, endAt = cfg("HeroWideAt"), cfg("HeroBackAt"), cfg("HeroEndAt")
+		local function lerp(a, b, t) return a + (b - a) * t end
+		local function spot(aDeg, d, h)
+			local a = math.rad(aDeg)
+			return o + (F * math.cos(a) + R * math.sin(a)) * (d * k) + Vector3.yAxis * (h * k)
+		end
+		local function clear(target, want) -- pull in before walls, eased
+			local dir = want - target
+			local full = dir.Magnitude
+			if full < 0.01 then return want end
+			local allow = full
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local skip = {}
+			for _, p in ipairs(Players:GetPlayers()) do if p.Character then table.insert(skip, p.Character) end end
+			local isl = workspace:FindFirstChild("DinoIsland")
+			local bots = isl and isl:FindFirstChild("Bots")
+			if bots then table.insert(skip, bots) end
+			params.FilterDescendantsInstances = skip
+			params.RespectCanCollide = false
+			local hit = workspace:Raycast(target, dir, params)
+			if hit then allow = math.max((hit.Position - target).Magnitude - 1, cfg("HeroMinDist") * k) end
+			allow = math.min(allow, full)
+			pan.dist = pan.dist or allow
+			pan.dist = pan.dist + (allow - pan.dist) * ((allow < pan.dist) and 0.5 or 0.08)
+			return target + dir.Unit * math.min(pan.dist, full)
+		end
+		local pos, look, fov
+		if L > wideAt then -- push
+			local t = smooth((pan.takeL - L) / math.max(0.05, pan.takeL - wideAt))
+			look = o + Vector3.yAxis * (2.5 * k)
+			pos = clear(look, spot(lerp(28, 22, t), lerp(21, 15, t), lerp(3.5, 3, t)))
+			fov = lerp(pan.saved.fov, cfg("HeroFov"), smooth((pan.takeL - L) / 0.6))
+			setState("hero push")
+		elseif L > backAt then -- wide
+			local t = smooth((wideAt - L) / math.max(0.05, wideAt - backAt))
+			look = o + Vector3.yAxis * (lerp(2.5, 3, t) * k)
+			pos = clear(look, spot(lerp(22, -24, t), lerp(15, 22, t), lerp(3, 5, t)))
+			fov = cfg("HeroFov")
+			setState("hero wide")
+		else -- back
+			if pan.char:GetAttribute("PrematchHero") == true then pan.char:SetAttribute("PrematchHero", false) end
+			local t = smooth((backAt - L) / math.max(0.05, backAt - endAt))
+			pan.backFrom = pan.backFrom or cam.CFrame.Position
+			local from = pan.backFrom
+			local savedPos = pan.saved.cf.Position
+			local high = (from + savedPos) / 2 + Vector3.yAxis * (4 * k)
+			pos = bezier(from, high, savedPos, t)
+			look = (o + Vector3.yAxis * (3 * k)):Lerp(pan.savedLook, t)
+			fov = cfg("HeroFov") + (pan.saved.fov - cfg("HeroFov")) * t
+			setState("hero back")
+		end
+		if (look - pos).Magnitude > 0.1 then cam.CFrame = CFrame.lookAt(pos, look) end
+		cam.FieldOfView = fov
+		return
+	end
+	if not pan then
 		if doneFor == ends or L > cfg("PanStart") then return end
 		doneFor = ends
 		if L <= cfg("PanOrbitAt") or char:GetAttribute("ShoulderCamExternal") == true then setState("off") return end -- late / busy
@@ -102,6 +215,7 @@ RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 8, function
 		char:SetAttribute("PrematchPanning", true)
 		cam.CameraType = Enum.CameraType.Scriptable
 		script:SetAttribute("PrematchCamPans", cfg("PrematchCamPans") + 1)
+		script:SetAttribute("PrematchCamLast", "point") -- v1.1
 	end
 	local cam = workspace.CurrentCamera
 	if not cam then return end
