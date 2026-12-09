@@ -1,0 +1,276 @@
+<title>TDM / FFA Match Start</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Mecha Dino Arena: the 10 s pre-match countdown for Team Deathmatch and Free for All (Kepu 2026-12-08 19:23).
+   Single dark game look on purpose (same as the in-game screens). */
+:root { --ink:#0b1016; --panel:#141c26; --line:#263243; --text:#e7edf5; --muted:#93a2b6; --yellow:#ffc832; --blue:#5aa0ff; --red:#ff4d5e; --green:#46e08a;
+  --f-d:"Silkscreen","Courier New",monospace; --f-b:"Inter",system-ui,sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { background:var(--ink); color:var(--text); }
+body { font-family:var(--f-b); font-size:15px; line-height:1.5; }
+.wrap { max-width:1180px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:grid; gap:20px; }
+.eyebrow { font-family:var(--f-d); font-size:12px; letter-spacing:.12em; color:var(--muted); }
+h1 { font-family:var(--f-d); font-size:clamp(22px,4vw,34px); margin:4px 0 6px; text-wrap:balance; }
+h2 { font-family:var(--f-d); font-size:16px; margin:0; letter-spacing:.04em; }
+.lead { color:#c9d4e2; max-width:70ch; margin:0; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.btn { font-family:var(--f-d); font-size:12px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px 13px; cursor:pointer; }
+.btn[aria-pressed="true"] { border-color:var(--yellow); box-shadow:inset 0 -3px 0 var(--yellow); }
+.btn.rec::after { content:" ★"; color:var(--yellow); }
+.lbl { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; margin-right:4px; }
+.stage { display:grid; gap:10px; }
+.screen { position:relative; width:100%; aspect-ratio:627/288; border:1px solid var(--line); border-radius:14px; overflow:hidden; container-type:inline-size; background:#000; }
+.screen * { font-family:var(--f-d); }
+.bg { position:absolute; inset:0; background-size:cover; background-position:center; opacity:0; transition:opacity .45s ease; transform-origin:50% 55%; }
+.bg.on { opacity:1; }
+/* locked phone buttons, as in game during the countdown */
+.lock { position:absolute; border-radius:50%; border:.25cqw solid rgba(255,255,255,.55); background:rgba(20,24,30,.45); display:grid; place-items:center; color:rgba(255,255,255,.75); font-size:1.4cqw; }
+.lock.atk { right:2.5cqw; bottom:3.5cqw; width:12cqw; height:12cqw; border-color:#d7a52a; background:rgba(120,90,20,.45); }
+.lock.jmp { right:10.5cqw; bottom:19cqw; width:8cqw; height:8cqw; }
+.stick { position:absolute; left:10.5cqw; bottom:3.5cqw; width:8cqw; height:8cqw; border-radius:50%; background:rgba(20,24,30,.35); border:.2cqw solid rgba(255,255,255,.35); }
+/* NOW: full dim + centre text */
+.dim { position:absolute; inset:0; background:rgba(0,0,0,.45); }
+/* NEW overlay */
+.topstack { position:absolute; left:50%; top:3.2cqw; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.7cqw; }
+.banner { width:40cqw; text-align:center; background:linear-gradient(rgba(8,12,18,.86),rgba(8,12,18,.7)); border:.15cqw solid rgba(255,200,50,.55); border-radius:1.2cqw; padding:1cqw 1.6cqw 1.1cqw; }
+.banner .m { font-size:1.35cqw; color:var(--yellow); letter-spacing:.22em; }
+.banner .o { font-size:2.5cqw; color:#fff; line-height:1.1; margin-top:.3cqw; }
+.banner .r { font-size:1.1cqw; color:#d5dde8; margin-top:.4cqw; letter-spacing:.06em; }
+.banner .c { display:flex; justify-content:center; align-items:baseline; gap:.8cqw; margin-top:.6cqw; font-size:1.1cqw; color:var(--muted); letter-spacing:.12em; }
+.banner .c b { font-size:2.6cqw; color:#fff; font-weight:700; letter-spacing:0; min-width:3.4cqw; }
+.vs { display:flex; gap:1cqw; align-items:stretch; }
+.side { background:rgba(8,12,18,.78); border-radius:.9cqw; padding:.6cqw 1cqw; min-width:15cqw; }
+.side h4 { margin:0 0 .3cqw; font-size:.95cqw; letter-spacing:.16em; }
+.side.a { border-left:.35cqw solid var(--blue); } .side.a h4 { color:var(--blue); }
+.side.b { border-right:.35cqw solid var(--red); text-align:right; } .side.b h4 { color:var(--red); }
+.side div { font-size:.95cqw; color:#e7edf5; line-height:1.55; white-space:nowrap; }
+.side div.me { color:var(--yellow); }
+.vsx { align-self:center; font-size:1.6cqw; color:#fff; text-shadow:0 .2cqw .4cqw #000; }
+.ffa8 { background:rgba(8,12,18,.78); border-radius:.9cqw; padding:.6cqw 1.2cqw; display:grid; grid-template-columns:repeat(4,auto); gap:.2cqw 1.6cqw; }
+.ffa8 div { font-size:.95cqw; color:#ffb3ba; white-space:nowrap; }
+.ffa8 div.me { color:var(--yellow); }
+.big { position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); text-align:center; font-size:12cqw; line-height:1; color:var(--yellow); text-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.8); pointer-events:none; }
+.big.go { color:#fff; }
+.chip { position:absolute; left:50%; bottom:2.2cqw; transform:translateX(-50%); font-size:1cqw; color:var(--muted); background:rgba(13,18,24,.78); padding:.45cqw 1.1cqw; border-radius:.5cqw; white-space:nowrap; }
+.plate { position:absolute; left:4cqw; bottom:13cqw; background:rgba(8,12,18,.82); border-left:.4cqw solid var(--yellow); border-radius:.6cqw; padding:.7cqw 1.2cqw; }
+.plate .n { font-size:1.9cqw; color:#fff; } .plate .s { font-size:1cqw; color:var(--muted); letter-spacing:.14em; margin-top:.2cqw; }
+.tag { position:absolute; transform:translate(-50%,-100%); font-size:.95cqw; padding:.15cqw .6cqw; border-radius:.4cqw; background:rgba(8,12,18,.7); white-space:nowrap; }
+.tag.mate { color:var(--blue); }
+.arrow { position:absolute; transform:translate(-50%,-100%); text-align:center; }
+.arrow .t { font-size:1.15cqw; padding:.35cqw .8cqw; border-radius:.5cqw; background:rgba(8,12,18,.8); white-space:nowrap; }
+.arrow .v { width:0; height:0; margin:.4cqw auto 0; border-left:1.1cqw solid transparent; border-right:1.1cqw solid transparent; border-top:1.6cqw solid currentColor; animation:bob 1s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(.8cqw); } }
+.hide { display:none !important; }
+/* controls */
+.ctrl { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+.ctrl input[type=range] { flex:1 1 240px; min-width:0; accent-color:var(--yellow); }
+.tl { font-family:var(--f-d); font-size:12px; color:var(--yellow); min-width:120px; }
+.phase { font-family:var(--f-b); font-size:13px; color:#c9d4e2; flex-basis:100%; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+.card h3 { font-family:var(--f-d); font-size:13px; margin:0 0 6px; color:var(--yellow); }
+.card p, .card li { color:#c9d4e2; margin:0 0 6px; font-size:14px; }
+.card ul { margin:0; padding-left:18px; }
+.card .k { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; }
+.nowgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:12px; }
+.nowgrid figure { margin:0; } .nowgrid img { width:100%; border-radius:10px; border:1px solid var(--line); display:block; }
+.nowgrid figcaption { font-size:13px; color:var(--muted); margin-top:6px; }
+code { font-size:13px; color:#ffe08a; }
+.pick { border-color:rgba(255,200,50,.6); }
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">MECHA DINO ARENA · MOCKUP v0.1 · 2026-12-08</div>
+    <h1>Match start for Team Deathmatch and Free for All</h1>
+    <p class="lead">Kepu 19:23: in TDM and FFA the countdown still flies the camera to the first Hardpoint point. Those modes have no point, so the camera circles empty ground. The backgrounds below are real Studio frames from a TDM test. Hardpoint keeps its fly-over exactly as it is.</p>
+  </div>
+
+  <div class="row" role="group" aria-label="Variant">
+    <span class="lbl">VARIANT</span>
+    <button class="btn" data-v="now">Now (bug)</button>
+    <button class="btn rec" data-v="a" aria-pressed="true">A · Hero intro</button>
+    <button class="btn" data-v="b">B · Enemy direction</button>
+    <button class="btn" data-v="c">C · Classic, no fly</button>
+  </div>
+  <div class="row" role="group" aria-label="Mode">
+    <span class="lbl">MODE</span>
+    <button class="btn" data-m="tdm" aria-pressed="true">Team Deathmatch</button>
+    <button class="btn" data-m="ffa">Free for All</button>
+  </div>
+
+  <section id="nowView" class="hide stage">
+    <div class="nowgrid">
+      <figure><img src="now/tdm_pan_out.jpg" alt="TDM countdown, camera flying high over the trees"><figcaption>TDM, 7 s left: the camera flies off toward the hidden point.</figcaption></figure>
+      <figure><img src="now/tdm_pan_orbit.jpg" alt="TDM countdown, camera circling palm trees"><figcaption>TDM, 6 s left: circling palm trees where Point 1 would be.</figcaption></figure>
+      <figure><img src="now/ffa_pan_orbit.jpg" alt="FFA countdown, camera in a dark spot"><figcaption>FFA, 6 s left: the same pan, here staring into a dark spot.</figcaption></figure>
+      <figure><img src="now/tdm_shoulder_ui.jpg" alt="TDM countdown text over the shoulder view"><figcaption>Text today: the whole screen dims and the text sits in the middle of the view.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="newView" class="stage">
+    <div class="screen" id="scr">
+      <div class="bg" data-bg="hero" style="background-image:url(bg/hero.jpg)"></div>
+      <div class="bg" data-bg="hero_wide" style="background-image:url(bg/hero_wide.jpg)"></div>
+      <div class="bg" data-bg="overview" style="background-image:url(bg/overview.jpg)"></div>
+      <div class="bg" data-bg="shoulder" style="background-image:url(bg/shoulder.jpg)"></div>
+      <div class="stick"></div>
+      <div class="lock jmp">🔒</div>
+      <div class="lock atk">🔒</div>
+
+      <div class="tag mate hide" id="mateTag" style="left:72%;top:40%">CHUNKYVOLT</div>
+      <div class="plate hide" id="plate"><div class="n">BLOXSOLIDYT</div><div class="s">RAPTOR · NEON SKIN</div></div>
+      <div class="arrow hide" id="arrow" style="left:70%;top:46%"><div class="t" id="arrowT">ENEMY SIDE</div><div class="v"></div></div>
+
+      <div class="topstack">
+      <div class="banner" id="banner">
+        <div class="m" id="bm">TEAM DEATHMATCH</div>
+        <div class="o" id="bo">TAKE DOWN THE OTHER TEAM</div>
+        <div class="r" id="br">FIRST TEAM TO 30 KILLS · 10 MIN</div>
+        <div class="c" id="bc">MATCH BEGINS IN <b id="bn">10</b></div>
+      </div>
+      <div class="vs" id="vs">
+        <div class="side a"><h4>YOUR SQUAD</h4><div class="me">BLOXSOLIDYT</div><div>CHUNKYVOLT</div><div>XFERALCLAWX</div><div>VOLTTIME2008</div></div>
+        <div class="vsx">VS</div>
+        <div class="side b"><h4>ENEMY</h4><div>TURBOROAR585</div><div>FANG_SQUAD</div><div>HORNRUNNER2013</div><div>SCALEKING2012</div></div>
+      </div>
+      <div class="ffa8 hide" id="ffa8">
+        <div class="me">YOU</div><div>CHUNKYVOLT</div><div>XFERALCLAWX</div><div>VOLTTIME2008</div>
+        <div>TURBOROAR585</div><div>FANG_SQUAD</div><div>HORNRUNNER2013</div><div>SCALEKING2012</div>
+      </div>
+      </div>
+      <div class="big hide" id="big">3</div>
+      <div class="chip" id="chip">HELD UNTIL GO</div>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="play">▶ Play 10 s</button>
+      <input type="range" id="t" min="0" max="110" value="0" aria-label="Seconds into the countdown">
+      <span class="tl" id="tl">10 s LEFT</span>
+      <div class="phase" id="phase"></div>
+    </div>
+  </section>
+
+  <div class="cards">
+    <div class="card pick">
+      <h3>A · Hero intro (recommended)</h3>
+      <p class="k">LIKE: COD MW INFIL · SPLATOON "READY? GO!"</p>
+      <ul>
+        <li>10 to 7: a slow push-in on the front of your own dino, with your name and skin on a plate.</li>
+        <li>7 to 4: the camera swings out wide; in TDM your teammates get blue name tags.</li>
+        <li>4 to 3: it glides back behind you into your normal view. 3, 2, 1 big, then GO.</li>
+        <li>Same in FFA (it's all about you there anyway).</li>
+      </ul>
+      <p>Why: it shows off the dino and skin you picked, and it never looks at an empty spot. Every shot is around your own dino, so it works on any spawn.</p>
+    </div>
+    <div class="card">
+      <h3>B · Enemy direction</h3>
+      <p class="k">LIKE: SPLATOON MAP SWEEP · VALORANT SETUP</p>
+      <ul>
+        <li>10 to 8: your normal view.</li>
+        <li>8 to 5: the camera rises above your spawn and looks toward the middle of the island. A marker says ENEMY SIDE (TDM) or ARENA CENTRE (FFA).</li>
+        <li>5 to 3: back behind you, then 3, 2, 1, GO.</li>
+      </ul>
+      <p>Why: you learn which way the fight is. Risk: spawns rotate, so "enemy side" is only a rough direction, and in FFA enemies are all around.</p>
+    </div>
+    <div class="card">
+      <h3>C · Classic, no fly</h3>
+      <p class="k">LIKE: CLASSIC COD (COD4 TO BO3) · HALO TEAM LINEUP</p>
+      <ul>
+        <li>No camera move at all in TDM and FFA. You can look around for the whole 10 s.</li>
+        <li>Only the text changes (the new banner and the team list), then 3, 2, 1, GO.</li>
+      </ul>
+      <p>Why: the simplest and safest fix. Less show than A.</p>
+    </div>
+    <div class="card">
+      <h3>Same in A, B and C: new text layout</h3>
+      <ul>
+        <li>No full-screen dim. The mode, goal and rules go in one banner at the top, so the middle of the screen stays clear to look around.</li>
+        <li>TDM: YOUR SQUAD vs ENEMY lists (Halo / CoD style). FFA: all 8 dinos, you in yellow.</li>
+        <li>The small count sits in the banner; the last 3, 2, 1 go big in the middle, then GO.</li>
+        <li>Hardpoint stays exactly as it is today (fly to the point, current text).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--muted)">Why it happens (code)</h3>
+    <p>PrematchCam 1.0 (2026-11-13) flies to <code>HpPoints[1]</code> in every warm-up and never checks <code>HpMode</code>. TDM and FFA (HardpointServer 1.12 / 1.13, 2026-11-26) still publish the hidden points, because the points drive the spawns. The TDM / FFA update changed the countdown text (PrematchCountdown 1.2 / 1.3), the HUD and the point FX, but not the camera.</p>
+    <p>Fix: PrematchCam 1.1 and PrematchCountdown 1.4, both behind new switches. Hardpoint (<code>HpMode</code> "hardpoint" or missing) runs exactly as 1.0 / 1.3.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var V = "a", M = "tdm", T = 0, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var bgs = document.querySelectorAll(".bg");
+  function showBg(name, scale) {
+    bgs.forEach(function (b) {
+      var on = b.getAttribute("data-bg") === name;
+      b.classList.toggle("on", on);
+      if (on) b.style.transform = "scale(" + (scale || 1).toFixed(3) + ")";
+    });
+  }
+  function hide(id, h) { $(id).classList.toggle("hide", !!h); }
+  function render() {
+    hide("nowView", V !== "now"); hide("newView", V === "now");
+    if (V === "now") return;
+    var left = 10 - T / 10; // seconds left (10 -> -1)
+    var secs = Math.max(0, Math.ceil(left));
+    var tdm = M === "tdm";
+    $("bm").textContent = tdm ? "TEAM DEATHMATCH" : "FREE FOR ALL";
+    $("bo").textContent = tdm ? "TAKE DOWN THE OTHER TEAM" : "EVERY DINO FOR ITSELF";
+    $("br").textContent = tdm ? "FIRST TEAM TO 30 KILLS · 10 MIN" : "FIRST TO 20 KILLS · TOP 3 COUNT AS A WIN";
+    $("bn").textContent = secs;
+    hide("vs", !tdm); hide("ffa8", tdm);
+    var live = left <= 0, last3 = left > 0 && left <= 3;
+    hide("banner", live); hide("vs", live || last3 || !tdm); hide("ffa8", live || last3 || tdm); hide("bc", last3);
+    hide("big", !(last3 || (live && left > -1)));
+    $("big").textContent = live ? "GO" : String(secs);
+    $("big").classList.toggle("go", live);
+    hide("chip", live);
+    var phase = "", plate = false, mate = false, arrow = false, chip = "HELD UNTIL GO · LOOK AROUND";
+    if (V === "a") {
+      if (left > 7) { showBg("hero", 1 + (10 - left) * 0.03); plate = true; chip = "HELD UNTIL GO"; phase = "10 to 7: push-in on the front of your dino, name + skin plate."; }
+      else if (left > 4) { showBg("hero_wide", 1 + (7 - left) * 0.015); mate = tdm; plate = true; chip = "HELD UNTIL GO"; phase = "7 to 4: wider shot" + (tdm ? ", teammates get blue tags." : "."); }
+      else { showBg("shoulder", 1); phase = left > 3 ? "4 to 3: glides back behind you." : (live ? "GO: you can move." : "Last 3 s: your normal view, free to look around. 3, 2, 1 big."); }
+    } else if (V === "b") {
+      if (left > 8 || left <= 4) { showBg("shoulder", 1); phase = left > 8 ? "10 to 8: your normal view." : (left > 3 ? "5 to 3: back behind you." : (live ? "GO: you can move." : "Last 3 s: free to look around. 3, 2, 1 big.")); }
+      else { showBg("overview", 1 + (8 - left) * 0.02); arrow = true; chip = "HELD UNTIL GO"; phase = "8 to 4: high view from your spawn toward the middle, with a direction marker."; }
+    } else {
+      showBg("shoulder", 1); phase = live ? "GO: you can move." : "No camera move. Free to look around the whole time; only the text is new.";
+    }
+    hide("plate", !plate || live); if (arrow) { hide("vs", true); hide("ffa8", true); } hide("mateTag", !mate || live); hide("arrow", !arrow || live);
+    $("arrowT").textContent = tdm ? "ENEMY SIDE" : "ARENA CENTRE";
+    $("arrow").style.color = tdm ? "var(--red)" : "var(--yellow)";
+    $("arrowT").style.color = tdm ? "var(--red)" : "var(--yellow)";
+    $("chip").textContent = chip;
+    $("tl").textContent = live ? "GO" : secs + " s LEFT";
+    $("phase").textContent = phase;
+  }
+  document.querySelectorAll("[data-v]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      V = b.getAttribute("data-v");
+      document.querySelectorAll("[data-v]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      render();
+    });
+  });
+  document.querySelectorAll("[data-m]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      M = b.getAttribute("data-m");
+      document.querySelectorAll("[data-m]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      render();
+    });
+  });
+  $("t").addEventListener("input", function () { T = +this.value; stop(); render(); });
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Play 10 s"; } }
+  $("play").addEventListener("click", function () {
+    if (timer) { stop(); return; }
+    if (T >= 110) T = 0;
+    $("play").textContent = "❚❚ Pause";
+    timer = setInterval(function () { T += 1; $("t").value = T; render(); if (T >= 110) stop(); }, 100);
+  });
+  render();
+})();
+</script>
