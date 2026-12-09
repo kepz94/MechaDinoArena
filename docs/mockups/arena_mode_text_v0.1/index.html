@@ -1,0 +1,188 @@
+<title>Arena Mode Text</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Mecha Dino Arena: the Arena still describes itself as Hardpoint only (Kepu 2026-12-08 20:08 "Next" -> "Arena still says Hardpoint").
+   Single dark game look on purpose, like the in-game screens. */
+:root { --ink:#0b1016; --panel:#141c26; --line:#263243; --text:#e7edf5; --muted:#93a2b6; --yellow:#ffc832; --orange:#ff9b2e;
+  --blue:#5aa0ff; --red:#ff4d5e; --green:#46e08a; --f-d:"Silkscreen","Courier New",monospace; --f-b:"Inter",system-ui,sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { background:var(--ink); color:var(--text); }
+body { font-family:var(--f-b); font-size:15px; line-height:1.5; }
+.wrap { max-width:1180px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:grid; gap:22px; }
+.eyebrow { font-family:var(--f-d); font-size:12px; letter-spacing:.12em; color:var(--muted); }
+h1 { font-family:var(--f-d); font-size:clamp(22px,4vw,34px); margin:4px 0 6px; text-wrap:balance; }
+h2 { font-family:var(--f-d); font-size:16px; margin:0 0 8px; letter-spacing:.04em; }
+.lead { color:#c9d4e2; max-width:72ch; margin:0; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.btn { font-family:var(--f-d); font-size:12px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px 13px; cursor:pointer; }
+.btn[aria-pressed="true"] { border-color:var(--yellow); box-shadow:inset 0 -3px 0 var(--yellow); }
+.btn.rec::after { content:" ★"; color:var(--yellow); }
+.lbl { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; margin-right:4px; }
+.pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr)); gap:14px; }
+.pair figure { margin:0; min-width:0; }
+.cap { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; margin-bottom:6px; }
+.shot { width:100%; display:block; border-radius:12px; border:1px solid var(--line); }
+.hide { display:none !important; }
+section.block { display:grid; gap:10px; }
+.note { color:#c9d4e2; font-size:14px; margin:0; max-width:80ch; }
+/* recreated loading briefing, same frame as the capture (627 x 288) */
+.scr { position:relative; width:100%; aspect-ratio:627/288; background:#000; border-radius:12px; border:1px solid var(--line); overflow:hidden; container-type:inline-size; }
+.scr * { font-family:var(--f-d); }
+.ab { position:absolute; }
+.t-title { left:21.2%; top:27.5%; font-size:3.6cqw; color:var(--orange); font-weight:700; letter-spacing:.12em; }
+.t-sub { left:21.2%; top:35.6%; font-size:1.05cqw; color:#e7edf5; letter-spacing:.06em; }
+.map { left:20.9%; top:41.3%; width:29%; height:43.8%; background:#152536; border:.2cqw solid #263243; border-radius:1.4cqw; overflow:hidden; }
+.isl { position:absolute; left:4%; right:4%; top:8%; bottom:8%; background:#2f6a3a; border-radius:46% / 50%; }
+.isl i { position:absolute; inset:14% 12%; background:#3c7b45; border-radius:46% / 50%; }
+.sum { position:absolute; left:66%; top:12%; width:15%; height:22%; background:#7d8590; border-radius:50%; }
+.suml { position:absolute; left:59%; top:9%; font-size:1.05cqw; color:#fff; letter-spacing:.08em; }
+.side-b { position:absolute; left:3%; top:40%; width:1.8%; height:20%; background:var(--blue); }
+.side-r { position:absolute; right:3%; top:40%; width:1.8%; height:20%; background:var(--red); }
+.inlet { position:absolute; left:47%; bottom:0; width:5%; height:16%; background:#5aa0ff; opacity:.6; }
+.pt { position:absolute; width:6.5%; aspect-ratio:1; border:.25cqw solid var(--orange); border-radius:50%; display:grid; place-items:center; font-size:1.2cqw; color:var(--orange); transform:translate(-50%,-50%); }
+.card { left:51.8%; width:27%; background:rgba(255,255,255,.03); border:.25cqw solid #263243; border-radius:1.6cqw; padding:1.3cqw 1.4cqw; }
+.card .h { font-size:.85cqw; color:var(--muted); letter-spacing:.1em; margin-bottom:.9cqw; }
+.card .r { font-size:.9cqw; color:#e7edf5; line-height:1.8; letter-spacing:.04em; }
+.card .r b { font-weight:700; }
+.card .m { display:grid; grid-template-columns:auto 1fr; gap:.15cqw .9cqw; font-size:.85cqw; line-height:1.55; }
+.card .m .n { white-space:nowrap; }
+.card .me { font-size:.9cqw; color:var(--orange); }
+.tipline { left:21%; top:89.6%; font-size:.85cqw; color:#a9b6c8; letter-spacing:.05em; white-space:nowrap; }
+.pct { left:75.5%; top:88%; font-size:1.05cqw; color:var(--orange); }
+.track { left:20.9%; top:94.5%; width:57.9%; height:1.2%; background:rgba(255,255,255,.08); border-radius:1cqw; overflow:hidden; }
+.track i { display:block; width:44%; height:100%; background:var(--orange); }
+.egg { left:66.5%; top:89.3%; width:1.6%; height:4.6%; background:#efe4c8; border-radius:50%; }
+/* sign overlay */
+.signwrap { position:relative; container-type:inline-size; }
+.signfix { position:absolute; left:28%; top:48.6%; width:44%; height:6.4%; background:#262b33; display:grid; place-items:center; font-family:var(--f-d); font-size:1.75cqw; font-weight:700; white-space:nowrap; color:#f2f4f7; letter-spacing:.12em; border-radius:2px; }
+.copy { width:100%; border-collapse:collapse; font-size:14px; }
+.copy th, .copy td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+.copy th { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; font-weight:400; }
+.copy td.now { color:#ffb3ba; } .copy td.new { color:#b8f5cf; }
+.tablewrap { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; }
+.cardn { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+.cardn h3 { font-family:var(--f-d); font-size:13px; margin:0 0 6px; color:var(--yellow); }
+.cardn p, .cardn li { color:#c9d4e2; margin:0 0 6px; font-size:14px; }
+.cardn ul { margin:0; padding-left:18px; }
+code { font-size:13px; color:#ffe08a; }
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">MECHA DINO ARENA · MOCKUP v0.1 · 2026-12-08</div>
+    <h1>The Arena still says Hardpoint</h1>
+    <p class="lead">Arena matches now start with a vote: Hardpoint, Team Deathmatch or Free for All, 4v4, with bots filling empty seats. Four things a player sees before that vote still describe the Arena as Hardpoint only, and one of them says the Arena has no bots. The "now" images are Studio captures from today. HARDPOINT VS BOTS is always Hardpoint, so it keeps its text.</p>
+  </div>
+
+  <div class="row" role="group" aria-label="Variant">
+    <span class="lbl">VARIANT</span>
+    <button class="btn rec" data-v="a" aria-pressed="true">A · Three modes, no points</button>
+    <button class="btn" data-v="b">B · Three modes, map as today</button>
+  </div>
+
+  <section class="block">
+    <h2>1 · Arena loading screen (after walking into the ARENA portal)</h2>
+    <div class="pair">
+      <figure><div class="cap">NOW</div><img class="shot" src="now/arena_briefing.jpg" alt="Arena loading screen today: capture and hold the hardpoint, five numbered points"></figure>
+      <figure><div class="cap" id="newCap">NEW · A</div>
+        <div class="scr">
+          <div class="ab t-title">ARENA</div>
+          <div class="ab t-sub">4V4 · YOU VOTE THE MODE WHEN YOU LAND</div>
+          <div class="ab map">
+            <div class="isl"><i></i></div>
+            <div class="sum"></div>
+            <div class="suml">SUMMIT</div>
+            <div class="side-b"></div><div class="side-r"></div><div class="inlet"></div>
+            <div id="pts" class="hide">
+              <div class="pt" style="left:44%;top:46%">1</div>
+              <div class="pt" style="left:78%;top:66%">2</div>
+              <div class="pt" style="left:68%;top:25%">3</div>
+              <div class="pt" style="left:33%;top:22%">4</div>
+              <div class="pt" style="left:23%;top:78%">5</div>
+            </div>
+          </div>
+          <div class="ab card" style="top:41.3%;height:24%">
+            <div class="h">THE MODES</div>
+            <div class="m">
+              <span class="n" style="color:var(--yellow)">HARDPOINT</span><span>HOLD THE POINT · FIRST TO 250</span>
+              <span class="n" style="color:var(--blue)">TEAM DEATHMATCH</span><span>FIRST TEAM TO 30 KILLS</span>
+              <span class="n" style="color:var(--red)">FREE FOR ALL</span><span>FIRST TO 20 KILLS · TOP 3 WIN</span>
+            </div>
+          </div>
+          <div class="ab card" style="top:66.3%;height:18.8%">
+            <div class="h">YOUR SQUAD</div>
+            <div class="me">★ KEPZ · RAPTOR</div>
+          </div>
+          <div class="ab tipline" id="tip">TRAVELING · TIP: THE VOTE TAKES 15 SECONDS · MOST VOTES WINS.</div>
+          <div class="ab egg"></div>
+          <div class="ab pct">44%</div>
+          <div class="ab track"><i></i></div>
+        </div>
+      </figure>
+    </div>
+    <p class="note" id="mapNote">A: the map shows the island and the two team sides only. The 5 numbered points belong to Hardpoint, and in TDM / FFA they aren't there, so they come off. The three modes replace HOW TO WIN.</p>
+  </section>
+
+  <section class="block">
+    <h2>2 · The sign over the ARENA portal</h2>
+    <div class="pair">
+      <figure><div class="cap">NOW</div><img class="shot" src="now/arena_sign.jpg" alt="Arena portal sign today: ARENA, HARDPOINT · PLAYERS, PVP"></figure>
+      <figure><div class="cap">NEW</div><div class="signwrap"><img class="shot" src="now/arena_sign.jpg" alt="Arena portal sign with the new middle line"><div class="signfix">HARDPOINT · TDM · FFA</div></div></figure>
+    </div>
+    <p class="note">Same sign and same look; only the middle line changes. It matches the ▶ PLAY line in First Steps ("ARENA · 4V4 · HARDPOINT / TDM / FFA").</p>
+  </section>
+
+  <section class="block">
+    <h2>3 · Other lines</h2>
+    <div class="tablewrap">
+      <table class="copy">
+        <thead><tr><th>WHERE</th><th>NOW</th><th>NEW</th></tr></thead>
+        <tbody>
+          <tr><td>Arena loading screen, rotating tips</td><td class="now">EVERY TEAMMATE ON THE POINT ADDS A POINT A SECOND. / AN ENEMY ON THE POINT STOPS ALL SCORING. / GET TO THE NEXT POINT BEFORE IT OPENS.</td><td class="new">THE VOTE TAKES 15 SECONDS · MOST VOTES WINS. / BOTS FILL ANY EMPTY SEAT. / YOUR SQUAD ALWAYS ENDS UP ON THE SAME TEAM.</td></tr>
+          <tr><td>Join / PLAY loading tip (egg screen)</td><td class="now">Tip: in the Arena there are no bots. Watch for other dinos.</td><td class="new">Tip: the Arena votes its mode: Hardpoint, Team Deathmatch or Free for All.</td></tr>
+          <tr><td>Portal panel line (flashes as a found Arena match leaves)</td><td class="now">Hardpoint · players only</td><td class="new">4v4 · Hardpoint / TDM / FFA</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="cards">
+    <div class="cardn">
+      <h3>What doesn't change</h3>
+      <ul>
+        <li>HARDPOINT VS BOTS: always Hardpoint, so its sign, loading screen and tips stay.</li>
+        <li>The FINDING MATCH pill, the vote screen, the lineup and everything in the match.</li>
+        <li>The main menu: PLAY goes to the island, so its old mode list isn't shown anywhere and stays untouched.</li>
+      </ul>
+    </div>
+    <div class="cardn">
+      <h3>How it's built</h3>
+      <ul>
+        <li>EggLoader 1.10: Arena briefing text + map without points, behind its own switch.</li>
+        <li>PortalHUD 1.5: the Arena panel line, behind a switch.</li>
+        <li>The portal sign is part of the place (ServerStorage.PortalIslet): one text change, also written into the island build script.</li>
+        <li>The limits (250 / 30 / 20 / top 3) are fixed text, because this screen shows before the match server exists.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function set(v) {
+    document.querySelectorAll("[data-v]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === v)); });
+    $("pts").classList.toggle("hide", v === "a");
+    $("newCap").textContent = "NEW · " + v.toUpperCase();
+    $("mapNote").textContent = v === "a"
+      ? "A: the map shows the island and the two team sides only. The 5 numbered points belong to Hardpoint, and in TDM / FFA they aren't there, so they come off. The three modes replace HOW TO WIN."
+      : "B: the map stays as today with the 5 numbered points (they only matter if Hardpoint wins the vote). The three modes replace HOW TO WIN.";
+  }
+  document.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { set(b.getAttribute("data-v")); }); });
+  var tips = ["THE VOTE TAKES 15 SECONDS · MOST VOTES WINS.", "BOTS FILL ANY EMPTY SEAT.", "YOUR SQUAD ALWAYS ENDS UP ON THE SAME TEAM."], k = 0;
+  setInterval(function () { k = (k + 1) % tips.length; $("tip").textContent = "TRAVELING · TIP: " + tips[k]; }, 3000);
+  set("a");
+})();
+</script>
