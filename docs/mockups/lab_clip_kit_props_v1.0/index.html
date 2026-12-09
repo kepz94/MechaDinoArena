@@ -1,0 +1,88 @@
+<title>Lab Clip Kit Props</title>
+<meta name="claude:search" content="Before and after stills of Mecha Dino Arena Lab part clips: the plain balls, blocks and discs that stand in for thrown parts are replaced by the parts' Kit v1.0 looks. Pairs of screenshots side by side for each part, with the dino and what changes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review sheet for one change
+   IDEA a contact sheet: NOW and NEW frames from the same clip moment, side by side
+   PICTURE the frame pairs themselves, large
+   COLOUR white ground, black ink, signal red for NEW, one grey
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT title + ask across the top; one row per part (label column, two frames); phone stacks frames */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5b5b5b,#a9a9a9);--rule:light-dark(#111111,#e6e6e6);--hair:light-dark(#dcdcdc,#2c2c2c);--red:light-dark(#d4002a,#ff4d63);--chip:light-dark(#f1f1f1,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:8px solid var(--rule)}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{max-width:70ch;margin:0;font-size:17px}
+.ask{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px 28px;border-top:1px solid var(--hair);padding-top:14px}
+.ask div{font-size:15px;color:var(--mute)}
+.ask b{display:block;color:var(--ink);font-size:16px}
+.rows{display:grid;gap:0}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:18px;padding-block:22px;border-top:1px solid var(--hair);align-items:start}
+.row:first-child{border-top:3px solid var(--rule)}
+.lab h2{font-stretch:108%;font-weight:800;font-size:22px;line-height:1.1;margin:0 0 4px;letter-spacing:-.01em}
+.lab .dino{color:var(--mute);font-size:14px}
+.lab p{margin:10px 0 0;font-size:15px}
+figure{margin:0}
+figure img{display:block;width:100%;aspect-ratio:627/288;object-fit:cover;border:1px solid var(--hair);background:#1b2029}
+figcaption{display:flex;gap:8px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mute)}
+figcaption b{font-weight:800;font-size:13px;color:var(--ink)}
+figure.new figcaption b{color:var(--red)}
+.heads{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:18px;padding-bottom:8px;font-weight:800;font-size:14px}
+.heads span:last-child{color:var(--red)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:18px 32px}
+.notes h3{margin:0 0 6px;font-size:18px;font-stretch:108%}
+.notes p,.notes li{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:1.1em}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--hair)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab{grid-column:1/-1}.heads{display:none}}
+@media(max-width:460px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Lab clips: thrown parts in their kit look</h1>
+<p class="lede">In game, these parts now leave the dino as their Kit v1.0 look. In the Lab's part clips they still fly as a plain ball, block or disc. This change draws the kit look in their place. It touches only the 9 clips below. Every other clip, the numbers, the dummies and the effects stay the same.</p>
+<div class="ask">
+<div><b>Your call</b>OK the NEW look, or say which ones to change or leave as they are.</div>
+<div><b>Status</b>Built in Studio behind a switch (LabClipPlayer 1.3). Not published.</div>
+<div><b>How the frames were taken</b>The same clip moment, before and after, with the camera moved close to the part.</div>
+</div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="heads"><span>Part</span><span>Now</span><span>New</span></div>
+<div class="rows" id="rows"></div>
+</div></main>
+
+<section class="band"><div class="wrap notes">
+<div><h3>Size</h3><p>Each kit copy is at least 1.2 times the size of the shape it replaces, so it reads as clearly as before in the small clip. The drone is twice its dock size, as it is in game.</p></div>
+<div><h3>Motion</h3><ul><li>The drone's rotor spins.</li><li>The sap pod tumbles as it flies.</li><li>The turret rolls once in the air.</li><li>The dart and the claw point along their flight.</li><li>Landed parts stand on the ground.</li></ul></div>
+<div><h3>Not in this change</h3><ul><li>Portal rings, the Feather Shed plates and the Bloom Burst petals opening.</li><li>Other dinos' clip effects, such as the Teno boulder and the Herrera goo. None of these fly as a kit look in game.</li></ul></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Mecha Dino Arena · Lab clips · LabClipPlayer 1.3 mockup · stills captured in Studio Play, 2026-12-08.</div></footer>
+
+<script>
+{
+const R=[
+["omender","Mender Drone","Troodon","The heal drone hovering over a squadmate: a white ball becomes the kit drone with its spinning rotor.",["omender"]],
+["olantern","Arc Lantern","Troodon","The lobbed lantern, then the landed lantern: a yellow ball and block become the kit lantern.",["olantern_fly","olantern_land"]],
+["osapwall","Sap Wall","Troodon","The thrown sap pod: a yellow ball becomes the caged pod.",["osapwall"]],
+["oburst","Bloom Burst","Troodon","The thrown bud: a yellow ball becomes the chest bud.",["oburst"]],
+["odome","Shield Dome","Troodon","The thrown puck: a pale ball becomes the dome puck.",["odome"]],
+["osentry","Sentry Pod","Troodon","The thrown turrets, then the landed ones: small balls and green cubes become the back turret.",["osentry_fly","osentry_land"]],
+["osleep","Sleep Dart","Troodon","The dart in flight: a white ball becomes the dart, pointing along its flight.",["osleep"]],
+["zhook","Reaper Winch","Therizino","The claw on its chain: a white ball becomes the kit claw.",["zhook"]],
+["traps","Shock Mine","Raptor","The thrown mines, then the armed ones: yellow balls and discs become the kit mines.",["traps_fly","traps_land"]]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fig=(dir,f,cls,label,alt)=>`<figure class="${cls}"><img src="${dir}/${f}.jpg" alt="${esc(alt)}" loading="lazy"><figcaption><b>${label}</b>${f.endsWith("_fly")?"in flight":f.endsWith("_land")?"landed":""}</figcaption></figure>`;
+document.getElementById("rows").innerHTML=R.map(([id,name,dino,what,shots])=>shots.map((f,i)=>`<div class="row">${i===0?`<div class="lab"><h2>${esc(name)}</h2><div class="dino">${esc(dino)} · ${esc(id)}</div><p>${esc(what)}</p></div>`:`<div class="lab"></div>`}${fig("now",f,"now","Now",name+" now")}${fig("new",f,"new","New",name+" new")}</div>`).join("")).join("");
+}
+</script>

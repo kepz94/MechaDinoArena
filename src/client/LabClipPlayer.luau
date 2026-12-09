@@ -33,6 +33,15 @@
 --   LabClipWornKitEnabled (default true, read when a clip is built; false = 1.1).
 --   An unworn part's card sits at the recipe's kitAttach (LabClipRecipes 1.2: where the kit look mounts) instead of attach
 --   (measured on the old looks). Switch: module attribute LabClipKitAttachEnabled (default true; false = attach).
+-- v1.3 (Kepu 2026-12-08 18:38 "Next" after the clip fixes; mockup docs/mockups/lab_clip_kit_props_v1.0): the parts that leave
+--   the dino in game as their Kit v1.0 look (TrooKitV2FX / TheriKitV2FX / RaptorKitV2FX) leave it as that look in their clip
+--   too: the template's plain stand-in (a ball, block or disc) is hidden each frame and a copy of the kit pieces (PROPS, taken
+--   from the part's ReplicatedStorage.LabPreviews card, x the dino's scale x F) is drawn where it is. Roles: "fly" (the
+--   lobbed projectile of throw), "land" (the landed lantern / turret / mine, bottom on the ground), "shot" (the shot of
+--   shot, pointing along its flight), "drone" (the heal drone of buff "drone", rotor spinning). Parts: omender (drone),
+--   olantern (fly + land), osapwall (fly, tumbling), oburst (fly), odome (fly), osentry (fly, one roll + land), osleep
+--   (shot), zhook (shot: the claw), traps (fly + land: one mine). Every other clip is unchanged. Switch: module attribute
+--   LabClipKitPropsEnabled (default true, read when a step is built; false = 1.2).
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,6 +51,8 @@ M.VERSION = "1.1" -- v1.1 templates for the other dinos
 M.VERSION = "1.2" -- v1.2 no second copy of a part your dino already wears
 if script:GetAttribute("LabClipWornKitEnabled") == nil then script:SetAttribute("LabClipWornKitEnabled", true) end
 if script:GetAttribute("LabClipKitAttachEnabled") == nil then script:SetAttribute("LabClipKitAttachEnabled", true) end
+M.VERSION = "1.3" -- v1.3 kit looks for the parts that fly in their clips
+if script:GetAttribute("LabClipKitPropsEnabled") == nil then script:SetAttribute("LabClipKitPropsEnabled", true) end
 
 local BG = Color3.fromRGB(11, 14, 20)
 local PAD = Color3.fromRGB(22, 26, 36)
@@ -135,6 +146,30 @@ local function wears(copy, id, card)
 		end
 	end
 	return false
+end
+
+-- v1.3: kit props (see the header). pre = piece-name prefixes taken from the card; spin = prefixes that turn (rotor);
+--   F = size x the dino's scale; tumble = deg/s while lobbed; orient "velocity" = along the flight
+local PROPS = {
+	omender = {roles = {drone = true}, pre = {"OM_Shell", "OM_Band", "OM_Core", "OM_Lens", "OM_Arm", "OM_Guard", "OM_Prop"},
+		spin = {"OM_Arm", "OM_Guard", "OM_Prop"}, F = 2},
+	olantern = {roles = {fly = true, land = true}, pre = {"OL_Bail", "OL_Bar", "OL_Bottom", "OL_Coil", "OL_Core", "OL_Glass",
+		"OL_Spike", "OL_Top"}, F = 1.15},
+	osapwall = {roles = {fly = true}, pre = {"OS_Band", "OS_Cap", "OS_Glass", "OS_Sap"}, F = 1, tumble = 540},
+	oburst = {roles = {fly = true}, pre = {"OU_Core", "OU_Leaf", "OU_Stem", "OU_Vein"}, F = 1.4},
+	odome = {roles = {fly = true}, pre = {"OD_Body", "OD_Hub", "OD_Lens", "OD_Prong", "OD_Rim"}, F = 1.4},
+	osentry = {roles = {fly = true, land = true}, pre = {"OT_"}, skip = {"OT_Saddle"}, F = 1.4, tumble = 360},
+	osleep = {roles = {shot = true}, pre = {"OZ_DartBody", "OZ_DartTip"}, F = 2.5, orient = "velocity"},
+	zhook = {roles = {shot = true}, pre = {"ZH_Hub", "ZH_Neck", "ZH_Prong", "ZH_Tip"}, F = 1, orient = "velocity"},
+	traps = {roles = {fly = true, land = true}, pre = {"SM_Mine0_"}, F = 1},
+}
+local function hasPrefix(name, list)
+	for _, p in ipairs(list or {}) do if name:sub(1, #p) == p then return true end end
+	return false
+end
+local function halfY(p) -- the part's vertical half extent
+	local c, s = p.CFrame, p.Size
+	return (math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z) / 2
 end
 
 local Clip = {}
@@ -715,6 +750,7 @@ function T.shot(self, n)
 	local tg2 = (fx.second and on(n[fx.second])) and self:_dummy(F(9, d + 4)) or nil
 	local col = fx.color or VOLT
 	local b1, b2 = self:_bolt(col), self:_bolt(col)
+	self:_skin(b1, "shot") -- v1.3
 	local rope = part(self.fx, Vector3.new(0.3, 0.3, 1), CFrame.new(), Color3.fromRGB(200, 200, 210), 1)
 	local hitAt = 0.75
 	local hitT = (fx.mode == "pull" or fx.mode == "reel") and hitAt + 0.35 or hitAt
@@ -767,11 +803,11 @@ function T.throw(self, n)
 	local spots = {}
 	for i = 1, count do spots[i] = land + Vector3.new((i - (count + 1) / 2) * math.max(size * 0.45, 7), 0, 0) end
 	local cans = {}
-	for i = 1, count do cans[i] = self:_bolt(fx.color or VENOM_L, 1.4) end
+	for i = 1, count do cans[i] = self:_bolt(fx.color or VENOM_L, 1.4) self:_skin(cans[i], "fly") end -- v1.3: _skin
 	local K -- the landed part: function(c, t)
 	if kind == "mine" then
 		local mines = {}
-		for i, sp in ipairs(spots) do mines[i] = disc(self.fx, 3, sp, ORANGE, 1) end
+		for i, sp in ipairs(spots) do mines[i] = disc(self.fx, 3, sp, ORANGE, 1) self:_skin(mines[i], "land") end -- v1.3: _skin
 		local d = self:_dummy(spots[1] + F(0, 16))
 		local flash = ball(self.fx, 1, spots[1], ORANGE, 1)
 		K = function(c)
@@ -874,6 +910,7 @@ function T.throw(self, n)
 	elseif kind == "turret" then
 		local guns = {}
 		for i, sp in ipairs(spots) do guns[i] = part(self.fx, Vector3.new(2, 2, 2), CFrame.new(sp + Vector3.new(0, 1, 0)), Color3.fromRGB(120, 200, 160), 1, nil, Enum.Material.Metal) end
+		for _, g in ipairs(guns) do self:_skin(g, "land") end -- v1.3
 		local foes = {self:_dummy(land + F(-6, 14)), self:_dummy(land + F(8, 20))}
 		local shots = {}
 		for i = 1, 4 do shots[i] = self:_bolt(VENOM_L, 0.6) end
@@ -894,6 +931,7 @@ function T.throw(self, n)
 		self.loop = 4
 	elseif kind == "lantern" then
 		local lamp = part(self.fx, Vector3.new(1.4, 2, 1.4), CFrame.new(land + Vector3.new(0, 1, 0)), YELLOW, 1)
+		self:_skin(lamp, "land") -- v1.3
 		local reach = n.chainReach or 24
 		local foes = {self:_dummy(land + Vector3.new(5, 0, -3))}
 		for i = 2, 5 do foes[i] = self:_dummy(foes[i - 1].home + Vector3.new(reach * 0.7, 0, -4 * (i % 2 == 0 and 1 or -1))) end
@@ -1228,6 +1266,7 @@ function T.buff(self, n)
 		local ally = self:_ally(F(10, Lh + 8))
 		ally.part.Color = Color3.fromRGB(70, 110, 170)
 		local drone = ball(self.fx, 1.6, Vector3.zero, Color3.fromRGB(150, 255, 200), 1)
+		self:_skin(drone, "drone") -- v1.3
 		local beam = part(self.fx, Vector3.new(0.3, 0.3, 1), CFrame.new(), VENOM_L, 1)
 		local hold = math.min(n.lasts or 4, 2.6)
 		self.loop = 1.2 + hold + 0.8
@@ -1525,6 +1564,78 @@ function Clip:_pips()
 end
 
 -- ---------- step / loop ----------
+-- v1.3: a copy of the part's kit pieces (or nil), parked out of sight; at least 1.2 x the stand-in's size (fit) so it reads
+--   as well as the stand-in did in the small clip
+function Clip:_prop(spec, fit)
+	local lp = ReplicatedStorage:FindFirstChild("LabPreviews")
+	local card = lp and self.id and lp:FindFirstChild(self.id)
+	if not card then return nil end
+	local list = {}
+	for _, d in ipairs(card:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name:sub(1, 9) ~= "KitGroup_" and hasPrefix(d.Name, spec.pre) and not hasPrefix(d.Name, spec.skip) then
+			list[#list + 1] = d
+		end
+	end
+	if #list == 0 then return nil end
+	local lo, hi, bottom = Vector3.one * 1e9, -Vector3.one * 1e9, 1e9
+	local elo, ehi = Vector3.one * 1e9, -Vector3.one * 1e9
+	for _, p in ipairs(list) do
+		lo, hi = lo:Min(p.Position), hi:Max(p.Position)
+		elo, ehi = elo:Min(p.Position - p.Size / 2), ehi:Max(p.Position + p.Size / 2)
+		bottom = math.min(bottom, p.Position.Y - halfY(p))
+	end
+	local centre = (lo + hi) / 2
+	local ext = ehi - elo
+	local k = math.max(self.scale or 1, 0.1) * (spec.F or 1)
+	local big = math.max(ext.X, ext.Y, ext.Z)
+	if fit and big > 1e-3 then k = math.max(k, fit * 1.2 / big) end
+	local prop = {parts = {}, halfH = (centre.Y - bottom) * k}
+	for _, p in ipairs(list) do
+		local c = p:Clone()
+		for _, d in ipairs(c:GetChildren()) do d:Destroy() end
+		c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
+		c.Size = p.Size * k
+		c.CFrame = CFrame.new(0, -1000, 0)
+		c.Parent = self.fx
+		prop.parts[#prop.parts + 1] = {p = c, rel = CFrame.new((p.Position - centre) * k) * p.CFrame.Rotation, spin = hasPrefix(p.Name, spec.spin)}
+	end
+	return prop
+end
+function Clip:_skin(target, role)
+	if script:GetAttribute("LabClipKitPropsEnabled") == false then return end
+	local spec = self.id and PROPS[self.id]
+	if not (spec and spec.roles[role] and target) then return end
+	local prop = self:_prop(spec, math.max(target.Size.X, target.Size.Y, target.Size.Z))
+	if prop then table.insert(self.skins, {t = target, role = role, spec = spec, prop = prop, u = 0}) end
+end
+function Clip:_skinStep(dt)
+	for _, s in ipairs(self.skins) do
+		local tg, prop = s.t, s.prop
+		if tg.Parent and tg.Transparency < 1 then
+			tg.Transparency = 1 -- the template sets it again every frame
+			local pos = tg.Position
+			local rot = CFrame.identity
+			if s.role == "land" then
+				pos += Vector3.new(0, prop.halfH - halfY(tg), 0)
+			elseif s.spec.orient == "velocity" then
+				if s.last and (pos - s.last).Magnitude > 1e-3 then s.rot = CFrame.lookAt(Vector3.zero, (pos - s.last).Unit).Rotation end
+				rot = s.rot or rot
+			end
+			s.u += dt
+			if s.spec.tumble and s.role == "fly" then rot *= CFrame.Angles(math.rad(s.u * s.spec.tumble), 0, 0) end
+			local cf = CFrame.new(pos) * rot
+			local spinA = CFrame.Angles(0, math.rad(self.t * 1440 % 360), 0)
+			for _, e in ipairs(prop.parts) do
+				e.p.CFrame = cf * (e.spin and spinA * e.rel or e.rel)
+			end
+			s.last, s.shown = pos, true
+		elseif s.shown then
+			for _, e in ipairs(prop.parts) do e.p.CFrame = CFrame.new(0, -1000, 0) end
+			s.shown, s.last, s.rot, s.u = false, nil, nil, 0
+		end
+	end
+end
+
 function Clip:setStep(step)
 	local r = self.recipe
 	step = math.clamp(math.floor(tonumber(step) or 1), 1, (r and r.steps and #r.steps) or 1)
@@ -1534,6 +1645,7 @@ function Clip:setStep(step)
 	for _, p in ipairs(self.pops) do p.l:Destroy() end
 	self.pops = {}
 	self.dummies = {}
+	self.skins = {} -- v1.3
 	local fx = Instance.new("Folder")
 	fx.Name = "Fx"
 	fx.Parent = self.world
@@ -1570,6 +1682,7 @@ function Clip:_tick(dt)
 		self.t, self.lastT = 0, -1
 	end
 	self.frame(self.t)
+	if self.skins and #self.skins > 0 then self:_skinStep(math.min(dt, 0.1)) end -- v1.3
 	-- pops: rise 22 px and fade over their life
 	for i = #self.pops, 1, -1 do
 		local p = self.pops[i]
