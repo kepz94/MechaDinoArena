@@ -1,0 +1,162 @@
+<title>Aim Rules</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Mecha Dino Arena: aim feels random (Kepu 2026-12-08 21:47 "I can't tell the difference when playing. Some just shoot from Hella far
+   and some feel aimless"). Single dark game look on purpose. */
+:root { --ink:#0b1016; --panel:#141c26; --line:#263243; --text:#e7edf5; --muted:#93a2b6; --yellow:#ffc832; --blue:#5aa0ff; --red:#ff4d5e;
+  --green:#46e08a; --f-d:"Silkscreen","Courier New",monospace; --f-b:"Inter",system-ui,sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { background:var(--ink); color:var(--text); }
+body { font-family:var(--f-b); font-size:15px; line-height:1.5; }
+.wrap > * { min-width:0; }
+.wrap { max-width:1180px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:grid; gap:20px; }
+.eyebrow { font-family:var(--f-d); font-size:12px; letter-spacing:.12em; color:var(--muted); }
+h1 { font-family:var(--f-d); font-size:clamp(22px,4vw,34px); margin:4px 0 6px; text-wrap:balance; }
+h2 { font-family:var(--f-d); font-size:16px; margin:0 0 8px; }
+.lead { color:#c9d4e2; max-width:74ch; margin:0; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.btn { font-family:var(--f-d); font-size:12px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px 13px; cursor:pointer; }
+.btn[aria-pressed="true"] { border-color:var(--yellow); box-shadow:inset 0 -3px 0 var(--yellow); }
+.btn.rec::after { content:" ★"; color:var(--yellow); }
+.lbl { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; margin-right:4px; }
+.screen { position:relative; width:100%; aspect-ratio:627/288; border-radius:14px; border:1px solid var(--line); overflow:hidden; container-type:inline-size;
+  background:#000 url(bg/match.jpg) center / cover no-repeat; }
+.screen * { font-family:var(--f-d); }
+.hide { display:none !important; }
+/* overlays */
+.tag { position:absolute; transform:translate(-50%,-100%); font-size:1cqw; padding:.2cqw .6cqw; border-radius:.4cqw; background:rgba(8,12,18,.78); white-space:nowrap; color:#e7edf5; }
+.lock { position:absolute; width:7cqw; aspect-ratio:1; transform:translate(-50%,-50%); }
+.lock i { position:absolute; width:32%; height:32%; border:.35cqw solid var(--red); }
+.lock i:nth-child(1) { left:0; top:0; border-right:0; border-bottom:0; }
+.lock i:nth-child(2) { right:0; top:0; border-left:0; border-bottom:0; }
+.lock i:nth-child(3) { left:0; bottom:0; border-right:0; border-top:0; }
+.lock i:nth-child(4) { right:0; bottom:0; border-left:0; border-top:0; }
+.lock.pulse { animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform:translate(-50%,-50%) scale(1.12); } }
+.lock.grey i { border-color:rgba(200,210,225,.45); }
+.reach { position:absolute; left:48%; top:86%; width:46cqw; height:13cqw; transform:translate(-50%,-50%); border:.25cqw dashed rgba(255,77,94,.55); border-radius:50%; }
+.line { position:absolute; height:.45cqw; transform-origin:0 50%; background:linear-gradient(90deg, rgba(255,77,94,.0), rgba(255,77,94,.9)); border-radius:1cqw; }
+.dot { position:absolute; width:1cqw; height:1cqw; border-radius:50%; background:var(--red); transform:translate(-50%,-50%); box-shadow:0 0 1cqw var(--red); }
+.shot { position:absolute; width:1.4cqw; height:1.4cqw; border-radius:50%; background:#c9ff5a; box-shadow:0 0 1.4cqw #c9ff5a; transform:translate(-50%,-50%); }
+.path { position:absolute; height:0; border-top:.3cqw dashed rgba(201,255,90,.9); transform-origin:0 50%; }
+.btnchip { position:absolute; right:2.5cqw; bottom:3cqw; width:12cqw; height:12cqw; border-radius:50%; background:rgba(255,200,50,.85); display:grid; place-items:center; font-size:1.5cqw; color:#1b1405; font-weight:700; }
+.btnchip.lit { box-shadow:0 0 0 .5cqw var(--red), 0 0 2.4cqw var(--red); }
+.note { position:absolute; left:2cqw; bottom:2.2cqw; font-size:1.05cqw; color:#fff; background:rgba(8,12,18,.82); padding:.6cqw 1cqw; border-radius:.6cqw; max-width:48cqw; line-height:1.5; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+.card h3 { font-family:var(--f-d); font-size:13px; margin:0 0 6px; color:var(--yellow); }
+.card p, .card li { color:#c9d4e2; margin:0 0 6px; font-size:14px; }
+.card ul { margin:0; padding-left:18px; }
+.card .k { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.1em; }
+.pick { border-color:rgba(255,200,50,.6); }
+.tablewrap { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap; }
+th { font-family:var(--f-d); font-size:11px; color:var(--muted); letter-spacing:.08em; font-weight:400; }
+td.bad { color:#ffb3ba; } td.ok { color:#b8f5cf; }
+code { font-size:13px; color:#ffe08a; }
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="eyebrow">MECHA DINO ARENA · MOCKUP v0.1 · 2026-12-08</div>
+    <h1>Aim you can read</h1>
+    <p class="lead">Kepu 21:47: "I can't tell the difference when playing. Some just shoot from hella far and some feel aimless." Today 15 shots snap to a target within 45° of where your dino faces, but each one reaches a different distance (Glow Pod 80, Dilo dart 60, Hook and Ink their own ranges, up to 108 maxed), and nothing on screen says which dino it will go to. The frame is a real Studio TDM match: an enemy Dilo 36 studs ahead, an enemy Teno 148 studs away on the right. Shots keep going where the dino faces (your Nov 9 call); only the lock and what you see change.</p>
+  </div>
+
+  <div class="row" role="group" aria-label="Variant">
+    <span class="lbl">VARIANT</span>
+    <button class="btn" data-v="now">Now</button>
+    <button class="btn rec" data-v="a" aria-pressed="true">A · Lock marker</button>
+    <button class="btn" data-v="b">B · Aim line</button>
+    <button class="btn" data-v="c">C · Always nearest</button>
+  </div>
+
+  <div class="screen" id="scr">
+    <div class="tag" style="left:66%;top:44%">DILO · 36</div>
+    <div class="tag" id="tenoTag" style="left:81%;top:38%">TENO · 148</div>
+    <div id="vNow">
+      <div class="shot" style="left:72%;top:47%"></div>
+      <div class="path" style="left:45%;top:66%;width:28cqw;transform:rotate(-24deg)"></div>
+      <div class="btnchip">ATTACK</div>
+      <div class="note">NOW · no marker. The shot leaves along your dino's facing and bends onto whoever the server picks inside 45°, out to that shot's own range. You find out who it was when it lands.</div>
+    </div>
+    <div id="vA" class="hide">
+      <div class="lock pulse" style="left:66.5%;top:56%"><i></i><i></i><i></i><i></i></div>
+      <div class="btnchip lit">ATTACK</div>
+      <div class="note">A · one red lock bracket on the dino your next shot goes to (the same pick the server makes), inside 30° of your facing and LOCK REACH 40 studs for every shot. Nobody in reach: no bracket, the shot flies straight. The ATTACK button glows red while something is locked.</div>
+    </div>
+    <div id="vB" class="hide">
+      <div class="line" style="left:45%;top:66%;width:24cqw;transform:rotate(-27deg)"></div>
+      <div class="dot" style="left:66.5%;top:55%"></div>
+      <div class="btnchip lit">ATTACK</div>
+      <div class="note">B · a thin red line from your dino along its facing, out to your main attack's real range. When something is in the 30° / 40-stud lock it bends onto it and ends in a dot. Shows range too, but it's another line on a busy screen.</div>
+    </div>
+    <div id="vC" class="hide">
+      <div class="lock pulse" style="left:66.5%;top:56%"><i></i><i></i><i></i><i></i></div>
+      <div class="lock grey" style="left:81%;top:44%"><i></i><i></i><i></i><i></i></div>
+      <div class="btnchip lit">ATTACK</div>
+      <div class="note">C · Brawl Stars style: every shot goes to the nearest enemy in range, any direction, bracket on it; you don't aim at all. Easiest on a phone, but turns every fight into "who taps first", and takes the Nov 9 facing rule away.</div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card pick">
+      <h3>A · Lock marker (recommended)</h3>
+      <p class="k">LIKE: COD MOBILE / APEX TARGET BRACKETS</p>
+      <ul>
+        <li>One rule for all 15 snapping shots: lock inside 30° of your facing (was 45°) and within 40 studs (was 60-108 depending on the shot).</li>
+        <li>A red bracket shows the locked dino whenever the main attack or an aimed part is ready. No bracket = straight shot.</li>
+        <li>The client and the server use the same pick, so the bracket never lies.</li>
+      </ul>
+      <p>Fixes both feelings: no surprise hits from far off, and you can see what you're about to hit.</p>
+    </div>
+    <div class="card">
+      <h3>B · Aim line</h3>
+      <p class="k">LIKE: BRAWL STARS HOLD-TO-AIM</p>
+      <ul>
+        <li>Same 30° / 40-stud lock as A.</li>
+        <li>A line out to the real range, bending to the lock.</li>
+      </ul>
+      <p>Shows range as well, but adds a line to every fight; the Shock Cannon already has one.</p>
+    </div>
+    <div class="card">
+      <h3>C · Always nearest</h3>
+      <p class="k">LIKE: BRAWL STARS AUTO-FIRE</p>
+      <ul>
+        <li>Nearest enemy in range, any direction, gets every shot.</li>
+      </ul>
+      <p>Least skill; undoes the "shoot where the dino faces" rule.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>What A changes, shot by shot</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Shot</th><th>Lock today</th><th>Lock with A</th><th>Marker today</th><th>With A</th></tr></thead>
+        <tbody>
+          <tr><td>Dilo Spit Dart</td><td class="bad">45° · 60 (x scale)</td><td class="ok">30° · 40</td><td>lock ring</td><td class="ok">bracket</td></tr>
+          <tr><td>Troodon Glow Pod</td><td class="bad">45° · 80 (108 maxed)</td><td class="ok">30° · 40</td><td>lock ring</td><td class="ok">bracket</td></tr>
+          <tr><td>Raptor Bite</td><td>45° turn · bite reach</td><td>unchanged (melee)</td><td class="bad">none</td><td class="ok">bracket</td></tr>
+          <tr><td>Shock Cannon · Hook · Ink · Quills · Goo · Reaper's Hook · Snare · Gatling · Sleep Dart</td><td class="bad">45° · each shot's range</td><td class="ok">30° · 40</td><td class="bad">none (Shock Cannon: line)</td><td class="ok">bracket</td></tr>
+          <tr><td>Boulder Mortar · Toxin Mortar · Arc Lantern</td><td class="bad">45° · lob range</td><td class="ok">30° · 40</td><td class="bad">none before firing</td><td class="ok">bracket before</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead" style="margin-top:10px">Not touched: the 4 fully automatic moves (Micro Missiles, Tail Grab, Mender Drone, Sentry Pod), the manual ones (Tether Spike, Sniper Scope, Cruise Missile, placements), and the melee cones. Bots use the same server pick, so they get the same reach. The 30° and 40 numbers are one setting each, easy to tune after a playtest.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var map = {now: "vNow", a: "vA", b: "vB", c: "vC"};
+  function set(v) {
+    document.querySelectorAll("[data-v]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === v)); });
+    Object.keys(map).forEach(function (k) { document.getElementById(map[k]).classList.toggle("hide", k !== v); });
+  }
+  document.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { set(b.getAttribute("data-v")); }); });
+  set("a");
+})();
+</script>
