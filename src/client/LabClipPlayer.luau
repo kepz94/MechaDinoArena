@@ -42,6 +42,17 @@
 --   olantern (fly + land), osapwall (fly, tumbling), oburst (fly), odome (fly), osentry (fly, one roll + land), osleep
 --   (shot), zhook (shot: the claw), traps (fly + land: one mine). Every other clip is unchanged. Switch: module attribute
 --   LabClipKitPropsEnabled (default true, read when a step is built; false = 1.2).
+-- v1.4 (Kepu 2026-12-08 18:54 "Okay next" -> "Finish the clip leftovers"; mockup docs/mockups/lab_clip_kit_props_v1.1): the last
+--   three Troodon clips get their kit look too, and every kit part that leaves the dino is hidden on the dino while it is away
+--   (as TrooKitV2FX / RaptorKitV2FX / TheriKitV2FX do in game):
+--   * oportal: each portal end (the place template's purple disc) stands the matching tail ring (A at the first end, B at the
+--     second), facing along the path; the disc stays as the floor glow.
+--   * oshed: the 10 flung bits of buff "free" are flank plates (plate + edge + quill), facing out and fading as the bits do.
+--   * oburst: where the bud lands (a new hidden marker in throw "heal") the bud sits and its 4 petals open 100 deg over 0.3 s,
+--     then it fades with the burst.
+--   * Away on the body: while a part's copy is out, its own pieces on your dino's copy (or the card) are hidden, back when
+--     the clip loops. Props pass the stand-in's transparency (fades follow it).
+--   Same switch (LabClipKitPropsEnabled).
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -52,6 +63,7 @@ M.VERSION = "1.2" -- v1.2 no second copy of a part your dino already wears
 if script:GetAttribute("LabClipWornKitEnabled") == nil then script:SetAttribute("LabClipWornKitEnabled", true) end
 if script:GetAttribute("LabClipKitAttachEnabled") == nil then script:SetAttribute("LabClipKitAttachEnabled", true) end
 M.VERSION = "1.3" -- v1.3 kit looks for the parts that fly in their clips
+M.VERSION = "1.4" -- v1.4 portal rings, shed plates, bud petals; away pieces hidden on the dino
 if script:GetAttribute("LabClipKitPropsEnabled") == nil then script:SetAttribute("LabClipKitPropsEnabled", true) end
 
 local BG = Color3.fromRGB(11, 14, 20)
@@ -156,12 +168,16 @@ local PROPS = {
 	olantern = {roles = {fly = true, land = true}, pre = {"OL_Bail", "OL_Bar", "OL_Bottom", "OL_Coil", "OL_Core", "OL_Glass",
 		"OL_Spike", "OL_Top"}, F = 1.15},
 	osapwall = {roles = {fly = true}, pre = {"OS_Band", "OS_Cap", "OS_Glass", "OS_Sap"}, F = 1, tumble = 540},
-	oburst = {roles = {fly = true}, pre = {"OU_Core", "OU_Leaf", "OU_Stem", "OU_Vein"}, F = 1.4},
+	oburst = {roles = {fly = true, bud = true}, pre = {"OU_Core", "OU_Leaf", "OU_Stem", "OU_Vein"}, F = 1.4, petals = true},
 	odome = {roles = {fly = true}, pre = {"OD_Body", "OD_Hub", "OD_Lens", "OD_Prong", "OD_Rim"}, F = 1.4},
 	osentry = {roles = {fly = true, land = true}, pre = {"OT_"}, skip = {"OT_Saddle"}, F = 1.4, tumble = 360},
+	oportal = {roles = {land = true}, pre = {"OP_ClampA", "OP_GlowA", "OP_HoopA", "OP_VaneA"},
+		alt = {"OP_ClampB", "OP_GlowB", "OP_HoopB", "OP_VaneB"}, F = 1, fitMul = 1, keep = true}, -- v1.4
+	oshed = {roles = {bit = true}, pre = {"OF_PlateL0", "OF_EdgeL0", "OF_QuillL0"}, body = {"OF_Plate", "OF_Edge", "OF_Quill"},
+		F = 1, orient = "target"}, -- v1.4
 	osleep = {roles = {shot = true}, pre = {"OZ_DartBody", "OZ_DartTip"}, F = 2.5, orient = "velocity"},
 	zhook = {roles = {shot = true}, pre = {"ZH_Hub", "ZH_Neck", "ZH_Prong", "ZH_Tip"}, F = 1, orient = "velocity"},
-	traps = {roles = {fly = true, land = true}, pre = {"SM_Mine0_"}, F = 1},
+	traps = {roles = {fly = true, land = true}, pre = {"SM_Mine0_"}, body = {"SM_Mine"}, F = 1},
 }
 local function hasPrefix(name, list)
 	for _, p in ipairs(list or {}) do if name:sub(1, #p) == p then return true end end
@@ -960,9 +976,14 @@ function T.throw(self, n)
 	else -- heal: a bud bursts; squadmates inside heal, enemies inside heal less
 		local W = n.burst or 40
 		local burst = disc(self.fx, 1, land, VENOM_L, 1)
+		local budD = 1.4 * math.max(1, self.scale)
+		local budAt = part(self.fx, Vector3.new(budD, budD, budD), CFrame.new(land + Vector3.new(0, budD / 2, 0)), VENOM_L, 1) -- v1.4
+		self:_skin(budAt, "bud") -- v1.4: the bud where it lands (hidden marker)
+		if not (self.skins[#self.skins] and self.skins[#self.skins].t == budAt) then budAt:Destroy() budAt = nil end -- no kit look: no marker
 		local allies = {self:_ally(land + Vector3.new(-W * 0.25, 0, 0)), self:_ally(land + Vector3.new(W * 0.15, 0, -W * 0.2))}
 		local foe = self:_dummy(land + Vector3.new(W * 0.3, 0, W * 0.15))
 		K = function(c)
+			if budAt then budAt.Transparency = (c > 0 and c < 0.7) and math.clamp((c - 0.4) / 0.3, 0, 0.99) or 1 end -- v1.4
 			if c > 0 and c < 1.0 then
 				local g = ease(c / 0.4)
 				burst.Size = Vector3.new(0.3, math.max(W * g, 0.1), math.max(W * g, 0.1))
@@ -1226,7 +1247,7 @@ function T.buff(self, n)
 		local cage = {}
 		for i = 1, 8 do cage[i] = part(self.fx, Vector3.new(0.4, H * 0.9, 0.4), CFrame.new(), YELLOW, 1) end
 		local bits = {}
-		for i = 1, 10 do bits[i] = part(self.fx, Vector3.new(0.6, 0.15, 1.6), CFrame.new(), fx.color or YELLOW, 1) end
+		for i = 1, 10 do bits[i] = part(self.fx, Vector3.new(0.6, 0.15, 1.6), CFrame.new(), fx.color or YELLOW, 1) self:_skin(bits[i], "bit") end -- v1.4: _skin
 		local push = n.push or 0
 		local near = {self:_dummy(F(-Lh * 0.6 - 4, 3)), self:_dummy(F(Lh * 0.6 + 4, -2))}
 		self.loop = 3.2
@@ -1511,6 +1532,7 @@ function T.place(self, n)
 	self:_stage(D + 20, F(0, D * 0.5))
 	local a, b = F(0, 0, 0.2), F(0, D, 0.2)
 	local ends = {disc(self.fx, 8, a, PURPLE, 1), disc(self.fx, 8, b, PURPLE, 1)}
+	self:_skin(ends[1], "land") self:_skin(ends[2], "land", "alt") -- v1.4: the tail rings stand on the ends
 	local path = part(self.fx, Vector3.new(0.6, 0.1, 1), CFrame.new(), PURPLE, 1)
 	local ally = self:_ally(F(-6, -6))
 	self.loop = 4
@@ -1566,13 +1588,14 @@ end
 -- ---------- step / loop ----------
 -- v1.3: a copy of the part's kit pieces (or nil), parked out of sight; at least 1.2 x the stand-in's size (fit) so it reads
 --   as well as the stand-in did in the small clip
-function Clip:_prop(spec, fit)
+function Clip:_prop(spec, fit, pre)
 	local lp = ReplicatedStorage:FindFirstChild("LabPreviews")
 	local card = lp and self.id and lp:FindFirstChild(self.id)
 	if not card then return nil end
+	pre = pre or spec.pre
 	local list = {}
 	for _, d in ipairs(card:GetDescendants()) do
-		if d:IsA("BasePart") and d.Name:sub(1, 9) ~= "KitGroup_" and hasPrefix(d.Name, spec.pre) and not hasPrefix(d.Name, spec.skip) then
+		if d:IsA("BasePart") and d.Name:sub(1, 9) ~= "KitGroup_" and hasPrefix(d.Name, pre) and not hasPrefix(d.Name, spec.skip) then
 			list[#list + 1] = d
 		end
 	end
@@ -1588,8 +1611,15 @@ function Clip:_prop(spec, fit)
 	local ext = ehi - elo
 	local k = math.max(self.scale or 1, 0.1) * (spec.F or 1)
 	local big = math.max(ext.X, ext.Y, ext.Z)
-	if fit and big > 1e-3 then k = math.max(k, fit * 1.2 / big) end
+	if fit and big > 1e-3 then k = math.max(k, fit * (spec.fitMul or 1.2) / big) end
 	local prop = {parts = {}, halfH = (centre.Y - bottom) * k}
+	local pivots = {} -- v1.4: petal pivots (KitGroup_OU_Petal<n> in the card), relative to the centre
+	if spec.petals then
+		for _, d in ipairs(card:GetDescendants()) do
+			local n = d:IsA("BasePart") and d.Name:match("^KitGroup_OU_Petal(%d)$")
+			if n then pivots[n] = CFrame.new((d.Position - centre) * k) * d.CFrame.Rotation end
+		end
+	end
 	for _, p in ipairs(list) do
 		local c = p:Clone()
 		for _, d in ipairs(c:GetChildren()) do d:Destroy() end
@@ -1597,26 +1627,51 @@ function Clip:_prop(spec, fit)
 		c.Size = p.Size * k
 		c.CFrame = CFrame.new(0, -1000, 0)
 		c.Parent = self.fx
-		prop.parts[#prop.parts + 1] = {p = c, rel = CFrame.new((p.Position - centre) * k) * p.CFrame.Rotation, spin = hasPrefix(p.Name, spec.spin)}
+		prop.parts[#prop.parts + 1] = {p = c, rel = CFrame.new((p.Position - centre) * k) * p.CFrame.Rotation, spin = hasPrefix(p.Name, spec.spin),
+			base = p.Transparency, pivot = spec.petals and pivots[p.Name:match("^OU_%a+(%d)") or ""] or nil}
 	end
 	return prop
 end
-function Clip:_skin(target, role)
+function Clip:_skin(target, role, alt)
 	if script:GetAttribute("LabClipKitPropsEnabled") == false then return end
 	local spec = self.id and PROPS[self.id]
 	if not (spec and spec.roles[role] and target) then return end
-	local prop = self:_prop(spec, math.max(target.Size.X, target.Size.Y, target.Size.Z))
+	local prop = self:_prop(spec, math.max(target.Size.X, target.Size.Y, target.Size.Z), alt and spec[alt] or nil)
 	if prop then table.insert(self.skins, {t = target, role = role, spec = spec, prop = prop, u = 0}) end
+end
+-- v1.4: the part's own pieces on the dino copy (or its card in the rig), hidden while a copy is out
+function Clip:_bodyHide(yes)
+	if yes == (self.bodyHidden ~= nil) then return end
+	if yes then
+		local spec = self.id and PROPS[self.id]
+		if not (spec and self.rig) then return end
+		local pre = spec.body or spec.pre
+		local list = {}
+		for _, d in ipairs(self.rig:GetDescendants()) do
+			if d:IsA("BasePart") and d.Transparency < 1 and d.Name:sub(1, 9) ~= "KitGroup_"
+				and (hasPrefix(d.Name, pre) or (spec.alt and hasPrefix(d.Name, spec.alt))) and not hasPrefix(d.Name, spec.skip) then
+				list[#list + 1] = {p = d, t = d.Transparency}
+				d.Transparency = 1
+			end
+		end
+		self.bodyHidden = list
+	else
+		for _, e in ipairs(self.bodyHidden) do if e.p.Parent then e.p.Transparency = e.t end end
+		self.bodyHidden = nil
+	end
 end
 function Clip:_skinStep(dt)
 	for _, s in ipairs(self.skins) do
 		local tg, prop = s.t, s.prop
 		if tg.Parent and tg.Transparency < 1 then
-			tg.Transparency = 1 -- the template sets it again every frame
+			local tgT = tg.Transparency
+			if not s.spec.keep then tg.Transparency = 1 end -- the template sets it again every frame
 			local pos = tg.Position
 			local rot = CFrame.identity
-			if s.role == "land" then
+			if s.role == "land" or s.role == "bud" then
 				pos += Vector3.new(0, prop.halfH - halfY(tg), 0)
+			elseif s.spec.orient == "target" then
+				rot = tg.CFrame.Rotation
 			elseif s.spec.orient == "velocity" then
 				if s.last and (pos - s.last).Magnitude > 1e-3 then s.rot = CFrame.lookAt(Vector3.zero, (pos - s.last).Unit).Rotation end
 				rot = s.rot or rot
@@ -1625,10 +1680,17 @@ function Clip:_skinStep(dt)
 			if s.spec.tumble and s.role == "fly" then rot *= CFrame.Angles(math.rad(s.u * s.spec.tumble), 0, 0) end
 			local cf = CFrame.new(pos) * rot
 			local spinA = CFrame.Angles(0, math.rad(self.t * 1440 % 360), 0)
+			local open = s.role == "bud" and CFrame.Angles(0, 0, math.rad(-100 * ease(math.min(s.u / 0.3, 1)))) or nil
+			local fade = s.spec.keep and 0 or tgT
 			for _, e in ipairs(prop.parts) do
-				e.p.CFrame = cf * (e.spin and spinA * e.rel or e.rel)
+				local rel = e.spin and spinA * e.rel or e.rel
+				if open and e.pivot then rel = e.pivot * open * e.pivot:Inverse() * rel end
+				e.p.CFrame = cf * rel
+				local tt = math.max(e.base or 0, fade)
+				if e.p.Transparency ~= tt then e.p.Transparency = tt end
 			end
 			s.last, s.shown = pos, true
+			if s.role ~= "land" or s.spec.keep then self:_bodyHide(true) end -- v1.4: away from the dino
 		elseif s.shown then
 			for _, e in ipairs(prop.parts) do e.p.CFrame = CFrame.new(0, -1000, 0) end
 			s.shown, s.last, s.rot, s.u = false, nil, nil, 0
@@ -1645,6 +1707,7 @@ function Clip:setStep(step)
 	for _, p in ipairs(self.pops) do p.l:Destroy() end
 	self.pops = {}
 	self.dummies = {}
+	if self.bodyHidden then self:_bodyHide(false) end -- v1.4
 	self.skins = {} -- v1.3
 	local fx = Instance.new("Folder")
 	fx.Name = "Fx"
@@ -1657,6 +1720,7 @@ function Clip:setStep(step)
 	self.t, self.lastT = 0, -1
 end
 function Clip:_reset()
+	if self.bodyHidden then self:_bodyHide(false) end -- v1.4
 	for _, d in ipairs(self.dummies) do
 		d.part.CFrame = CFrame.new(d.home + Vector3.new(0, 3, 0))
 		d.part.Color = d.base or DUMMY

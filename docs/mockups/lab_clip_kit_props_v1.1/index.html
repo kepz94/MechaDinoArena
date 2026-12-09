@@ -1,0 +1,83 @@
+<title>Lab Clip Leftovers</title>
+<meta name="claude:search" content="Before and after stills of the last Mecha Dino Arena Lab part clips: Troodon portal rings, Feather Shed plates and Bloom Burst petals in their Kit v1.0 looks, and kit parts hidden on the dino while they are away. Pairs of screenshots side by side for each change.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review sheet for one change
+   IDEA a contact sheet: NOW and NEW frames from the same clip moment, side by side
+   PICTURE the frame pairs themselves, large
+   COLOUR white ground, black ink, signal red for NEW, one grey
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT title + ask across the top; one row per part (label column, two frames); phone stacks frames */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5b5b5b,#a9a9a9);--rule:light-dark(#111111,#e6e6e6);--hair:light-dark(#dcdcdc,#2c2c2c);--red:light-dark(#d4002a,#ff4d63);--chip:light-dark(#f1f1f1,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:8px solid var(--rule)}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{max-width:70ch;margin:0;font-size:17px}
+.ask{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px 28px;border-top:1px solid var(--hair);padding-top:14px}
+.ask div{font-size:15px;color:var(--mute)}
+.ask b{display:block;color:var(--ink);font-size:16px}
+.rows{display:grid;gap:0}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:18px;padding-block:22px;border-top:1px solid var(--hair);align-items:start}
+.row:first-child{border-top:3px solid var(--rule)}
+.lab h2{font-stretch:108%;font-weight:800;font-size:22px;line-height:1.1;margin:0 0 4px;letter-spacing:-.01em}
+.lab .dino{color:var(--mute);font-size:14px}
+.lab p{margin:10px 0 0;font-size:15px}
+figure{margin:0}
+figure img{display:block;width:100%;aspect-ratio:627/288;object-fit:cover;border:1px solid var(--hair);background:#1b2029}
+figcaption{display:flex;gap:8px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mute)}
+figcaption b{font-weight:800;font-size:13px;color:var(--ink)}
+figure.new figcaption b{color:var(--red)}
+.heads{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:18px;padding-bottom:8px;font-weight:800;font-size:14px}
+.heads span:last-child{color:var(--red)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:18px 32px}
+.notes h3{margin:0 0 6px;font-size:18px;font-stretch:108%}
+.notes p,.notes li{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:1.1em}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--hair)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab{grid-column:1/-1}.heads{display:none}}
+@media(max-width:460px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Lab clips: the last three kit looks</h1>
+<p class="lede">The leftovers from the last change: the Feather Portal rings, the Feather Shed plates and the Bloom Burst petals now show their kit looks in their clips. One fix applies to all 11 kit clips: a part that leaves the dino is hidden on the dino while it is away, as it is in game. Before, the turret stayed on the Troodon's back while a copy flew.</p>
+<div class="ask">
+<div><b>Your call</b>OK the NEW look, or say which ones to change or leave as they are.</div>
+<div><b>Status</b>Built in Studio behind the same switch (LabClipPlayer 1.4). Not published.</div>
+<div><b>How the frames were taken</b>The same clip moment, before and after, with the camera moved close to the part.</div>
+</div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="heads"><span>Part</span><span>Now</span><span>New</span></div>
+<div class="rows" id="rows"></div>
+</div></main>
+
+<section class="band"><div class="wrap notes">
+<div><h3>Size</h3><p>The portal rings are about as tall as the portal's floor glow is wide. The plates and the bud keep the size rule from last time: at least 1.2 times the shape they replace.</p></div>
+<div><h3>Motion</h3><ul><li>The petals open in 0.3 s.</li><li>The plates fade with the old bits.</li><li>The rings stand still, as the portals do in game.</li></ul></div>
+<div><h3>Also fixed</h3><ul><li>With the switch off, the new landing marker for the bud is not created, so the clip is exactly as it was.</li></ul></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Mecha Dino Arena · Lab clips · LabClipPlayer 1.4 mockup · stills captured in Studio Play, 2026-12-08.</div></footer>
+
+<script>
+{
+const R=[
+["oportal","Feather Portal","Troodon","Each portal end gets its tail ring standing on it, facing along the path. The floor glow stays.",["oportal","oportal_wide"]],
+["oshed","Feather Shed","Troodon","The 10 flung bits become flank plates with their gold edges. They fade as before, and the plates leave the dino's flanks.",["oshed"]],
+["oburst","Bloom Burst","Troodon","Where the bud lands, it sits and opens its 4 petals over 0.3 s, then fades with the heal burst.",["oburst_land"]],
+["osentry","Away from the dino","All 11 kit clips","While a copy of a part is out, that part is hidden on the dino, then comes back when the clip loops. Shown here: the Sentry Pod turrets in flight.",["osentry_away"]]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fig=(dir,f,cls,label,alt)=>`<figure class="${cls}"><img src="${dir}/${f}.jpg" alt="${esc(alt)}" loading="lazy"><figcaption><b>${label}</b>${f.endsWith("_wide")?"whole clip":f.endsWith("_land")?"landed":f.endsWith("_away")?"in flight":""}</figcaption></figure>`;
+document.getElementById("rows").innerHTML=R.map(([id,name,dino,what,shots])=>shots.map((f,i)=>`<div class="row">${i===0?`<div class="lab"><h2>${esc(name)}</h2><div class="dino">${esc(dino)} · ${esc(id)}</div><p>${esc(what)}</p></div>`:`<div class="lab"></div>`}${fig("now",f,"now","Now",name+" now")}${fig("new",f,"new","New",name+" new")}</div>`).join("")).join("");
+}
+</script>
