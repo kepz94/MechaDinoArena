@@ -180,6 +180,17 @@ VERSION = "1.14" -- v1.14 victory titles beat
 VERSION = "1.15" -- v1.15 filler bot personas drawn as players
 VERSION = "1.16" -- v1.16 Team Deathmatch HUD
 VERSION = "1.17" -- v1.17 Free for All HUD
+VERSION = "1.18" -- v1.18 phone TDM / FFA score card in the top-centre gap
+-- v1.18 (Kepu 2026-12-09 16:04 "We need to fix this blocking off my health bar" (phone screenshot: TDM score card and health card in one
+--   spot) -> 16:14 "A" on mockup docs/mockups/tdm_phone_hud_v0.1.html "A · Score card top centre"; Studio iPhone 17 Pro 750 x 381:
+--   ArenaStatus 1.9 BarsBL (health + stamina) at 16, 6 .. 176, 62 and ScoreCard at 16, 0 .. 192, 46 in the same corner, both
+--   DisplayOrder 6, while the compass and the phone v2 strip are hidden in TDM / FFA): while the phone v2 HUD is on (phoneV2()) and the
+--   mode is Team Deathmatch (TD.on()) or Free for All (TD.ffa()), every frame the score card is centred in the top gap (topGap: between
+--   the Roblox buttons and the ☰ drawer; AnchorPoint (0.5, 0) at ((L + R) / 2, T)) and the status pill is centred right under it
+--   (4 px gap). While the TDM / FFA warm-up banner is up (HpPhase "warmup" and PrematchCountdown PrematchBannerState ~= "off") the card and the pill are
+--   hidden there instead, since the banner fills that gap and already shows the goal and the start count. Any other case (PC, Hardpoint,
+--   switch off) = 1.17: AnchorPoint (0, 0) at (16, 58), the pill back at the left. Switch: script attribute HardpointHUDPhoneTopCardEnabled
+--   (default true, read per frame). Diagnostic: HardpointHUDCardSpot ("left" / "top" / "banner").
 -- v1.17 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)): while ReplicatedStorage.Hardpoint HpMode == "ffa" (HardpointServer 1.13) and script
 --   attribute HardpointHUDFfaEnabled ~= false (read per frame). Order = HpFfaPlaces (ids), anyone not in it after them by kills,
 --   then deaths, then name.
@@ -1401,6 +1412,45 @@ do
 	end)
 end
 
+-- v1.18: phone TDM / FFA score card in the top-centre gap (see the header)
+if script:GetAttribute("HardpointHUDPhoneTopCardEnabled") == nil then script:SetAttribute("HardpointHUDPhoneTopCardEnabled", true) end
+local cardSpot = "left"
+local function bannerUp()
+	local ps = player:FindFirstChild("PlayerScripts")
+	local pc = ps and ps:FindFirstChild("PrematchCountdown")
+	local b = pc and pc:GetAttribute("PrematchBannerState")
+	return b ~= nil and b ~= "off" and state:GetAttribute("HpPhase") == "warmup" -- the banner shows only in the warm-up
+end
+local function phoneTopCard(vp)
+	local want = "left"
+	if script:GetAttribute("HardpointHUDPhoneTopCardEnabled") ~= false and phoneV2() and (TD.on() or (TD.ffa and TD.ffa())) then
+		want = bannerUp() and "banner" or "top"
+	end
+	if want == "top" then
+		local L, R, T = topGap(vp)
+		card.AnchorPoint = Vector2.new(0.5, 0)
+		card.Position = UDim2.fromOffset(math.floor((L + R) / 2), T)
+		status.AnchorPoint = Vector2.new(0.5, 0)
+		status.Position = UDim2.fromOffset(math.floor((L + R) / 2), T + math.floor(card.Size.Y.Offset * slimS) + 4)
+		card.Visible = true
+	elseif cardSpot ~= "left" or want ~= "left" then
+		card.AnchorPoint = Vector2.new(0, 0)
+		card.Position = UDim2.new(0, 16, 0, 58)
+		status.AnchorPoint = Vector2.new(0, 0)
+		if want == "banner" then card.Visible, status.Visible = false, false
+		elseif cardSpot == "banner" then card.Visible = true end
+	end
+	if cardSpot ~= want then
+		cardSpot = want
+		script:SetAttribute("HardpointHUDCardSpot", want)
+	end
+end
+for _, o in ipairs({card, status}) do -- v1.18: stay hidden behind the warm-up banner even if a later step shows them
+	o:GetPropertyChangedSignal("Visible"):Connect(function()
+		if cardSpot == "banner" and o.Visible then o.Visible = false end
+	end)
+end
+
 local tags = {} -- [player] = BillboardGui
 local function tagFor(pl)
 	local g = tags[pl]
@@ -1704,6 +1754,7 @@ RunService.RenderStepped:Connect(function()
 	TD.box.Visible = TD.ffa() -- v1.17
 	if TD.box.Visible then card.Size = UDim2.fromOffset(card.Size.X.Offset, 70) end
 	if TD.box.Visible and phase == "results" then TD.card(false, 0) end -- the final standings
+	phoneTopCard(vp) -- v1.18
 
 	local mine = player:GetAttribute("HardpointTeam")
 	local sa, sb = state:GetAttribute("HpScoreA") or 0, state:GetAttribute("HpScoreB") or 0
