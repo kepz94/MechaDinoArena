@@ -166,6 +166,24 @@ VERSION = "1.15" -- v1.15 armor on every hit (MDA-366)
 --   damage x BoneCrest.armor(victim) (ServerStorage.DinoArcade.BoneCrest 1.7, one shared call). Switch: script attribute
 --   ScreechServerArmorAllEnabled (default true, read at each hit; false = 1.14). Diagnostic: script ScreechServerArmorCuts (count of hits cut).
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.14
+-- v1.18 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute ScreechAimLockEnabled
+--   ~= false (default true, read per shot), the Shock Cannon (the aim is the facing or the thumb aim) uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("ScreechAimLockEnabled") == nil then script:SetAttribute("ScreechAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("ScreechAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.14
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.14
 local sapBlocked do
@@ -827,6 +845,7 @@ botHook(remote):Connect(function(player, stamp, held, aimDir) -- v1.7: + aimDir
 		pitch = math.clamp(math.asin(math.clamp(u.Y, -1, 1)), -PITCH_MAX, PITCH_MAX)
 		dir = (dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)).Unit
 	end
+	local aimDir0 = dir -- v1.18
 	if shotPass() then -- v1.14: strong aim assist
 		local cosA, snapDir, snapAng = math.cos(math.rad(SHOT_ASSIST_DEG)), nil, nil
 		local ex = {char}
@@ -847,6 +866,18 @@ botHook(remote):Connect(function(player, stamp, held, aimDir) -- v1.7: + aimDir
 		end
 		if snapDir then dir = snapDir end
 		char:SetAttribute("ScreechAssistDeg", snapAng and math.floor(math.deg(math.acos(snapAng)) + 0.5) or -1)
+	end
+	do -- v1.18: AimLock
+		local al = aimLock()
+		if al then
+			local snap = al.pick(targets(char), root.Position, aimDir0, function(m) return alive(m) and mayAffect(char, m) end, range)
+			dir = aimDir0
+			if snap then
+				local v = al.rootOf(snap).Position - root.Position
+				if v.Magnitude > 1e-3 then dir = v.Unit end
+			end
+			char:SetAttribute("ScreechAimLock", snap and snap.Name or "")
+		end
 	end
 	char:SetAttribute("ScreechAimPitch", math.floor(math.deg(pitch) + 0.5))
 	char:SetAttribute("ScreechAimUsed", aimed)
@@ -959,6 +990,7 @@ do
 end
 script:SetAttribute("ScreechServerVersion", "1.16") -- v1.16 bot entrance
 script:SetAttribute("ScreechServerVersion", "1.17") -- v1.17 pre-match lock
+script:SetAttribute("ScreechServerVersion", "1.18") -- v1.18 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.17 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

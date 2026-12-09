@@ -285,6 +285,24 @@ for _, k in ipairs({"TrooMovesLastFeatherEnabled", "TrooMovesRefundEnabled", "Tr
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, true) end -- v1.6
 end
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.4
+-- v1.15 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute TrooMovesAimLockEnabled
+--   ~= false (default true, read per shot), the Arc Lantern (landing + first zap target) uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("TrooMovesAimLockEnabled") == nil then script:SetAttribute("TrooMovesAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("TrooMovesAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.4
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.4
 if script:GetAttribute("TrooMovesSapLookEnabled") == nil then script:SetAttribute("TrooMovesSapLookEnabled", true) end
@@ -671,6 +689,7 @@ botHook(remote("DinoTrooLanternRequest")):Connect(function(player, stamp, aimDir
 	local lRange = math.max(1, num(char, "TrooPartLanternRange", 40))
 	local to = landing(char, aimDir, aimPoint, lRange)
 	local lFly = shotPass() and cfg("lanternFly") / SHOT_SPEED_MUL or cfg("lanternFly") -- v1.4
+	local aimTo0 = to -- v1.15
 	if shotPass() then -- v1.4: strong aim assist
 		local root, near, snap = rootOf(char), false, nil
 		for _, m in ipairs(enemies(char)) do
@@ -712,6 +731,20 @@ botHook(remote("DinoTrooLanternRequest")):Connect(function(player, stamp, aimDir
 		lock = lock or nearM
 		if shotPass() and char:GetAttribute("TrooLanternAssist") ~= "" then -- the assist snap wins
 			for _, m in ipairs(enemies(char)) do if m.Name == char:GetAttribute("TrooLanternAssist") then lock = m break end end
+		end
+	end
+	do -- v1.15: AimLock
+		local al = aimLock()
+		local root = rootOf(char)
+		if al and root then
+			local snap = al.pick(enemies(char), root.Position, heading(char, aimDir), nil, lRange)
+			to = aimTo0
+			if snap then
+				local sp = rootOf(snap).Position
+				to = Vector3.new(sp.X, groundY(sp, sp.Y - 3 * char:GetScale()), sp.Z)
+			end
+			lock = snap
+			char:SetAttribute("TrooLanternAssist", snap and snap.Name or "")
 		end
 	end
 	char:SetAttribute("TrooLanternTrack", lock and lock.Name or "")
@@ -1582,6 +1615,7 @@ end
 script:SetAttribute("TrooMovesServerVersion", "1.12") -- v1.12 bot entrance
 script:SetAttribute("TrooMovesServerVersion", "1.13") -- v1.13 pre-match lock
 script:SetAttribute("TrooMovesServerVersion", "1.14") -- v1.14 heal report
+script:SetAttribute("TrooMovesServerVersion", "1.15") -- v1.15 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.14 (victory titles, MDA-555, plan docs/plans/VICTORY_TITLES_v1.0.md Task 4): every Mender Drone heal that adds HP to a
 --   dino other than the healer fires ServerStorage BindableEvent VictoryHealReport (VictoryTitlesServer 1.0) with (healer
 --   model, HP added), for the MEDIC title. Nothing else changes. Switch: script attribute TrooMovesHealReportEnabled (default

@@ -564,11 +564,31 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 -- the throw ---------------------------------------------------------------------------------------------------------------------
+-- v1.13 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute TrooAttackAimLockEnabled
+--   ~= false (default true, read per shot), the Glow Pod throw uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("TrooAttackAimLockEnabled") == nil then script:SetAttribute("TrooAttackAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("TrooAttackAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function pickTarget(char, root, fwd)
 	local s = scaleOf(char)
 	local half = math.rad(math.clamp(get(char, "TrooAssistAngle"), 0, 180))
 	local hi = math.max(0, get(char, "TrooAssistMax")) * s
 	local z = {owner = char, player = Players:GetPlayerFromCharacter(char)}
+	local al = aimLock() -- v1.13
+	if al then return (al.pick(everyone(char), root.Position, fwd, function(m) return mayHarm(z, m) end)) end
 	local best, bestD = nil, math.huge
 	for _, m in ipairs(everyone(char)) do
 		if mayHarm(z, m) then
@@ -1139,6 +1159,7 @@ script:SetAttribute("TrooAttackServerVersion", "1.10") -- v1.10 pre-match lock
 script:SetAttribute("TrooAttackServerVersion", "1.11") -- v1.11 troodon pod / zone damage x5 (see the note at takeHealth)
 script:SetAttribute("TrooAttackServerVersion", "1.12") -- v1.12 balance: pod / zone x3 (see the note at takeHealth)
 script:SetAttribute("TrooAttackServerVersion", "1.12.1") -- v1.12.1 balance: pod / zone x2.5 (Kepu 2026-11-27 15:51)
+script:SetAttribute("TrooAttackServerVersion", "1.13") -- v1.13 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.10 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

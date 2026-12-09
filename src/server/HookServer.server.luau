@@ -135,6 +135,24 @@ VERSION = "1.12" -- v1.12 armor on every hit (MDA-366)
 --   damage x BoneCrest.armor(victim) (ServerStorage.DinoArcade.BoneCrest 1.7, one shared call). Switch: script attribute
 --   HookServerArmorAllEnabled (default true, read at each hit; false = 1.11). Diagnostic: script HookServerArmorCuts (count of hits cut).
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.11
+-- v1.15 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute HookAimLockEnabled
+--   ~= false (default true, read per shot), the Grappling Hook uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("HookAimLockEnabled") == nil then script:SetAttribute("HookAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("HookAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.11
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.11
 local sapBlocked do
@@ -591,6 +609,7 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 	local origin = armOrigin(char) or char:GetPivot().Position
 	local range = tonumber(char:GetAttribute("HookRange")) or 60
 	local params = worldExclude()
+	local aimDir0 = dir -- v1.15
 	if shotPass() then -- v1.11: strong aim assist
 		local maxAng, snapDir, snapAng = math.rad(SHOT_ASSIST_DEG), nil, nil
 		for _, c in ipairs(candidates(char)) do
@@ -609,6 +628,21 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 		end
 		if snapDir then dir = snapDir end
 		char:SetAttribute("HookAssistDeg", snapAng and math.floor(math.deg(snapAng) + 0.5) or -1)
+	end
+	do -- v1.15: AimLock
+		local al = aimLock()
+		local hr = char:FindFirstChild("HumanoidRootPart")
+		if al and hr then
+			local list = {}
+			for _, c in ipairs(candidates(char)) do table.insert(list, c.m) end
+			local snap = al.pick(list, hr.Position, aimDir0, nil, range)
+			dir = aimDir0
+			if snap then
+				local v = al.rootOf(snap).Position - origin
+				if v.Magnitude > 0.5 then dir = v.Unit end
+			end
+			char:SetAttribute("HookAimLock", snap and snap.Name or "")
+		end
 	end
 	local wall = workspace:Raycast(origin, dir * range, params)
 	local wallDist = wall and (wall.Position - origin).Magnitude or math.huge
@@ -753,6 +787,7 @@ do
 end
 script:SetAttribute("HookServerVersion", "1.13") -- v1.13 bot entrance
 script:SetAttribute("HookServerVersion", "1.14") -- v1.14 pre-match lock
+script:SetAttribute("HookServerVersion", "1.15") -- v1.15 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.14 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

@@ -508,7 +508,30 @@ local function deflected(target, fromPos, kind, t, switch)
 	if not deflectMod then return false, false end
 	return deflectMod.check(target, fromPos, kind, t)
 end
+-- v1.16 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute DiloAttackAimLockEnabled
+--   ~= false (default true, read per shot), the spit dart uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("DiloAttackAimLockEnabled") == nil then script:SetAttribute("DiloAttackAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("DiloAttackAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function pickTarget(char, from, fwd)
+	local al = aimLock() -- v1.16
+	if al then
+		local r = char:FindFirstChild("HumanoidRootPart")
+		return (al.pick(candidates(char), r and r.Position or from, fwd))
+	end
 	local s = char:GetScale()
 	local half = math.rad(math.clamp(get(char, "DiloAssistAngle"), 0, 180))
 	local lo, hi = math.max(0, get(char, "DiloAssistMin")) * s, math.max(0, get(char, "DiloAssistMax")) * s
@@ -1003,6 +1026,7 @@ script:SetAttribute("DiloAttackServerVersion", "1.12") -- v1.12 sniper ball 240 
 script:SetAttribute("DiloAttackServerVersion", "1.13") -- v1.13 pre-match lock
 script:SetAttribute("DiloAttackServerVersion", "1.14") -- v1.14 dilo buff: damage x1.5, spit 55 studs/s (see the note at takeHealth)
 script:SetAttribute("DiloAttackServerVersion", "1.15") -- v1.15 balance: damage x1.15 (see the note at takeHealth)
+script:SetAttribute("DiloAttackServerVersion", "1.16") -- v1.16 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.13 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

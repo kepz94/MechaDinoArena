@@ -195,6 +195,24 @@ VERSION = "1.11" -- v1.11 practice bot slows as attributes
 --   damage x BoneCrest.armor(victim) (ServerStorage.DinoArcade.BoneCrest 1.7, one shared call). Switch: script attribute
 --   HerreraMovesServerArmorAllEnabled (default true, read at each hit; false = 1.9). Diagnostic: script HerreraMovesServerArmorCuts (count of hits cut).
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.9
+-- v1.14 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute HerreraMovesAimLockEnabled
+--   ~= false (default true, read per shot), the Quill Launcher and the Goo Blob (not while gliding) uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("HerreraMovesAimLockEnabled") == nil then script:SetAttribute("HerreraMovesAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("HerreraMovesAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.9
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.9
 local sapArcBlocked do
@@ -453,6 +471,7 @@ botHook(quillRemote):Connect(function(player, stamp, aimDir)
 			end
 		end
 	end
+	do local al = aimLock() if al then best = al.pick(candidates(char), root.Position, heading, nil, range) end end -- v1.14
 	local n = math.max(1, math.floor(num(char, "QuillCount", 5)))
 	local dmg = math.max(0, num(char, "QuillDamage", 4))
 	local aimEnd = best and rootOf(best).Position or (origin + heading * range)
@@ -915,6 +934,7 @@ botHook(gooRemote):Connect(function(player, stamp)
 				if d >= lo and d <= hi and v.Unit:Dot(fwd) >= cosA and (not bestD or d < bestD) then target, bestD = m, d end
 			end
 		end
+		do local al = aimLock() if al then target = al.pick(candidates(char), root.Position, fwd) end end -- v1.14
 		land = groundBelow((target and rootOf(target).Position) or (root.Position + fwd * num(char, "GooToss", 30) * s))
 	end
 	local radius = math.max(1, num(char, "GooRadius", 8)) * s
@@ -1089,6 +1109,7 @@ do
 end
 script:SetAttribute("HerreraMovesServerVersion", "1.12") -- v1.12 bot entrance
 script:SetAttribute("HerreraMovesServerVersion", "1.13") -- v1.13 pre-match lock
+script:SetAttribute("HerreraMovesServerVersion", "1.14") -- v1.14 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.13 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

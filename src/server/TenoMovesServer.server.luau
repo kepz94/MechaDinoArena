@@ -331,6 +331,24 @@ VERSION = "1.20" -- v1.20 practice bot slows as attributes
 if script:GetAttribute("TenoGrabSkipTreesEnabled") == nil then script:SetAttribute("TenoGrabSkipTreesEnabled", true) end -- v1.18
 if script:GetAttribute("TenoGrabRangeHintEnabled") == nil then script:SetAttribute("TenoGrabRangeHintEnabled", true) end -- v1.18
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.15
+-- v1.23 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute TenoMovesAimLockEnabled
+--   ~= false (default true, read per shot), the Boulder Mortar (the landing; new mode "lock" / "free") uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("TenoMovesAimLockEnabled") == nil then script:SetAttribute("TenoMovesAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("TenoMovesAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.15
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.15
 local sapArcBlocked do
@@ -1066,6 +1084,7 @@ botHook(mortarRemote):Connect(function(player, stamp, aimDir, aimPoint)
 			spot = onGround(root.Position + aim * math.clamp(miss, minR, range))
 			char:SetAttribute("TenoMortarAimMode", "auto")
 		end
+		local aimSpot0 = spot -- v1.23
 		local snapR = num(char, "TenoMortarSnap", 8)
 		best, bestD = nil, nil
 		for _, m in ipairs(candidates(char)) do
@@ -1087,6 +1106,16 @@ botHook(mortarRemote):Connect(function(player, stamp, aimDir, aimPoint)
 			if best then
 				spot = onGround(rootOf(best).Position)
 				char:SetAttribute("TenoMortarAimMode", "assist")
+			end
+		end
+		do -- v1.23: AimLock
+			local al = aimLock()
+			if al then
+				local aimV = flat(aimSpot0 - root.Position)
+				aimV = aimV.Magnitude > 1e-3 and aimV.Unit or aim
+				local lockM = al.pick(candidates(char), root.Position, aimV, nil, range)
+				spot = lockM and onGround(rootOf(lockM).Position) or aimSpot0
+				char:SetAttribute("TenoMortarAimMode", lockM and "lock" or "free")
 			end
 		end
 		centre = spot
@@ -1850,6 +1879,7 @@ do
 end
 script:SetAttribute("TenoMovesServerVersion", "1.21") -- v1.21 bot entrance
 script:SetAttribute("TenoMovesServerVersion", "1.22") -- v1.22 pre-match lock
+script:SetAttribute("TenoMovesServerVersion", "1.23") -- v1.23 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.22 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

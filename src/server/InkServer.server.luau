@@ -128,6 +128,24 @@ VERSION = "1.8" -- v1.8 shot pass: faster shots, strong aim assist
 --   degrees (was InkAimAssistDeg 12; the attribute still applies when larger). The range comes from SkillTree 1.74
 --   (InkRange). Switch: script attribute ShotPassEnabled (default true; false = 1.7).
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.8
+-- v1.11 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute InkAimLockEnabled
+--   ~= false (default true, read per shot), the Ink Shooter uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("InkAimLockEnabled") == nil then script:SetAttribute("InkAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("InkAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.8
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.8
 local AIM_DELAY = 0.1 -- v1.7
@@ -668,6 +686,7 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 	local origin = muzzleOf(char) or char:GetPivot().Position
 	local range = tonumber(char:GetAttribute("InkRange")) or 60
 	local params = worldExclude()
+	local aimDir0 = dir -- v1.11
 	do -- v1.4: aim assist, snap to the closest dino near the aim
 		local snapDir, snapAng
 		if script:GetAttribute("InkAimAssistEnabled") ~= false then
@@ -691,6 +710,22 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 		if snapDir then dir = snapDir end
 		char:SetAttribute("InkAssisted", snapDir ~= nil)
 		char:SetAttribute("InkAssistDeg", snapAng and math.floor(math.deg(snapAng) + 0.5) or 0)
+	end
+	do -- v1.11: AimLock
+		local al = aimLock()
+		local hr = char:FindFirstChild("HumanoidRootPart")
+		if al and hr then
+			local list = {}
+			for _, c in ipairs(candidates(char)) do table.insert(list, c.m) end
+			local snap = al.pick(list, hr.Position, aimDir0, nil, range)
+			dir = aimDir0
+			if snap then
+				local v = al.rootOf(snap).Position - origin
+				if v.Magnitude > 0.5 then dir = v.Unit end
+			end
+			char:SetAttribute("InkAssisted", snap ~= nil)
+			char:SetAttribute("InkAimLock", snap and snap.Name or "")
+		end
 	end
 	local wall = workspace:Raycast(origin, dir * range, params)
 	local wallDist = wall and (wall.Position - origin).Magnitude or math.huge
@@ -824,6 +859,7 @@ do
 end
 script:SetAttribute("InkServerVersion", "1.9") -- v1.9 bot entrance
 script:SetAttribute("InkServerVersion", "1.10") -- v1.10 pre-match lock
+script:SetAttribute("InkServerVersion", "1.11") -- v1.11 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.10 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler

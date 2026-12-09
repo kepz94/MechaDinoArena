@@ -211,6 +211,24 @@ end
 --   DiloMovesServerArmorAllEnabled (default true, read at each hit; false = 1.9). Diagnostic: script DiloMovesServerArmorCuts (count of hits cut).
 if script:GetAttribute("DiloMortarFastEnabled") == nil then script:SetAttribute("DiloMortarFastEnabled", true) end -- v1.9
 local SHOT_SPEED_MUL, SHOT_ASSIST_DEG = 1.5, 45 -- v1.6
+-- v1.18 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute DiloMovesAimLockEnabled
+--   ~= false (default true, read per shot), Venom Gatling (each dart) and Toxin Mortar (the landing) uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("DiloMovesAimLockEnabled") == nil then script:SetAttribute("DiloMovesAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("DiloMovesAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local function shotPass() return script:GetAttribute("ShotPassEnabled") ~= false end -- v1.6
 if script:GetAttribute("ShotPassEnabled") == nil then script:SetAttribute("ShotPassEnabled", true) end -- v1.6
 if script:GetAttribute("DiloMovesMortarArc") == nil then script:SetAttribute("DiloMovesMortarArc", 6.5) end
@@ -543,6 +561,7 @@ botHook(gatlingRemote):Connect(function(player, stamp, aimDir)
 				best, bestD = m, d
 			end
 		end
+		do local al = aimLock() if al then best = al.pick(candidates(char), root.Position, dir, nil, reach) end end -- v1.18
 		local to = best and rootOf(best).Position or (from + dir * reach)
 		local speed = math.max(1, num(char, "DiloDartSpeed", 45)) * s
 		if v18() and num(char, "DiloGatlingDartSpeed", 0) > 0 then speed = num(char, "DiloGatlingDartSpeed", 67.5) * s end -- v1.8
@@ -580,6 +599,7 @@ botHook(mortarRemote):Connect(function(player, stamp, aimDir, aimPoint)
 	if off.Magnitude < 1e-3 then off = dir * range end
 	local land = root.Position + off
 	land = Vector3.new(land.X, groundY(land, root.Position.Y - 4 * char:GetScale()), land.Z)
+	local aimLand0 = land -- v1.18
 	if shotPass() then -- v1.6: strong aim assist
 		local near, snap = false, nil
 		for _, m in ipairs(candidates(char)) do
@@ -599,6 +619,18 @@ botHook(mortarRemote):Connect(function(player, stamp, aimDir, aimPoint)
 			land = Vector3.new(sp.X, groundY(sp, sp.Y - 4 * char:GetScale()), sp.Z)
 		end
 		char:SetAttribute("DiloMortarAssist", snap and snap.Name or "")
+	end
+	do -- v1.18: AimLock
+		local al = aimLock()
+		if al then
+			local snap = al.pick(candidates(char), root.Position, dir, nil, range)
+			land = aimLand0
+			if snap then
+				local sp = rootOf(snap).Position
+				land = Vector3.new(sp.X, groundY(sp, sp.Y - 4 * char:GetScale()), sp.Z)
+			end
+			char:SetAttribute("DiloMortarAssist", snap and snap.Name or "")
+		end
 	end
 	char:SetAttribute("DiloMortarTo", land)
 	local mFlight = shotPass() and MORTAR_FLIGHT / SHOT_SPEED_MUL or MORTAR_FLIGHT -- v1.6
@@ -1159,6 +1191,7 @@ script:SetAttribute("DiloMovesServerVersion", "1.14") -- v1.14 pre-match lock
 script:SetAttribute("DiloMovesServerVersion", "1.15") -- v1.15 Toxin Mortar impact blast (MDA-551)
 script:SetAttribute("DiloMovesServerVersion", "1.16") -- v1.16 dilo buff: part damage x1.5 (see the note at damage())
 script:SetAttribute("DiloMovesServerVersion", "1.17") -- v1.17 balance: part damage x1.15 (see the note at damage())
+script:SetAttribute("DiloMovesServerVersion", "1.18") -- v1.18 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.15 (MDA-551; Kepu 2026-11-15 12:46 "the actual size of the blast damage", picks "Add an impact blast", "10 / 15 / 20 by rank";
 --   SkillTree 1.95, SkillEffects 1.64): when a Toxin Mortar lands (the handler stamps DiloMortarLandAt: the cloud starts; not when
 --   a Sap Wall stopped the arc) every target inside the cloud's radius (DiloMortarRadius, flat) and CLOUD_HEIGHT (12) up / down,

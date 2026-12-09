@@ -99,6 +99,24 @@ local TweenService = game:GetService("TweenService")
 
 local VERSION = "1.1"
 local SHOT_ASSIST_DEG = 45
+-- v1.4 (AimLock, Kepu 2026-12-08 21:55 "A" on mockup docs/mockups/aim_rules_v0.1 "A · Lock marker"; "40 for everything", "Never lock
+--   hidden dinos"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false (AimLockShare 1.0) and script attribute TrooSlotAimLockEnabled
+--   ~= false (default true, read per shot), the Sleep Dart uses ServerStorage.DinoArcade.AimLock 1.0 pick(): the nearest
+--   allowed dino within AimLockCone (30) degrees of the aim and AimLockReach (40) studs (flat, also within the shot's own range),
+--   not cloaked / Hidden, with a clear line from the root; none = the shot goes straight (no other snap). The pre-AimLock assist
+--   code still runs first and is overridden, so the switch off = the previous version exactly. AimLockHUD 1.0 shows the same
+--   pick on the shooter's screen.
+if script:GetAttribute("TrooSlotAimLockEnabled") == nil then script:SetAttribute("TrooSlotAimLockEnabled", true) end
+local aimLockMod = nil
+local function aimLock()
+	if script:GetAttribute("TrooSlotAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
 local CFG = {throwWindup = 0.34, burstFly = 0.45, domeFly = 0.45, domeOpen = 0.2, domeGrow = 0.35, domeShrink = 0.3,
 	sleepWindup = 0.3, sleepSpeed = 150, sleepHitRadius = 3, sleepSplitDelay = 0.2,
 	sentryFly = 0.5, sentryOpen = 0.15, sentryFirstShot = 0.5, sentryScale = 7, sentryShotSpeed = 220, sentryPair = 0.07,
@@ -623,6 +641,11 @@ local function sleep(m, dur, by, t)
 	task.delay(math.max(0, u - t) + 0.1, done)
 end
 local function sleepPick(char, from, dir, range)
+	local al = aimLock() -- v1.4
+	if al then
+		local r = char:FindFirstChild("HumanoidRootPart")
+		return (al.pick(enemies(char), r and r.Position or from, dir, function(m) local c = chestOf(m) return c ~= nil and clearLine(from, c) end, range))
+	end
 	local cosA = math.cos(math.rad(SHOT_ASSIST_DEG))
 	local best, bestScore
 	for _, m in ipairs(enemies(char)) do
@@ -941,6 +964,7 @@ do
 end
 script:SetAttribute("TrooSlotServerVersion", "1.2") -- v1.2 bot entrance
 script:SetAttribute("TrooSlotServerVersion", "1.3") -- v1.3 pre-match lock
+script:SetAttribute("TrooSlotServerVersion", "1.4") -- v1.4 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
 -- v1.3 (pre-match lock, MDA-528, plan docs/plans/PREMATCH_LOCK_PAN_v1.0.md rule 2; Kepu 2026-11-13 18:23 "all mecha abilities
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
