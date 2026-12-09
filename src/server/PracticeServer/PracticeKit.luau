@@ -90,6 +90,12 @@ M.Version = "1.3" -- v1.3 Blood Rush, Mecha Legs, Glider, Stun Breaker
 M.Version = "1.4" -- v1.4 Elite combos
 M.Version = "1.5" -- v1.5 unlock-only: bot parts at level 1
 M.Version = "1.6" -- v1.6 bot parts at full power
+M.Version = "1.7" -- v1.7 Spring Jets lerp never snaps back to a stale start
+-- v1.7 (Kepu 2026-12-09 16:33 FFA "Dino's were disappearing and reappearing out of nowhere"; Studio: Dilo bots snapped 136-225 studs
+--   back to a 2 s old DiloJetsFrom when their Spring Jets lerp started late, DiloMovesServer 1.19 fixes the cause): guard in the
+--   "lerp" move: if the bot's root is more than PracticeServer attribute PrJetsStaleDist (12) studs from DiloJetsFrom when the lerp
+--   starts, the dash runs from where the bot is (to = now + (To - From)) instead of snapping back. Switch: PracticeServer attribute
+--   PrJetsStaleGuardEnabled (default true, read per use; false = 1.6). Diagnostic: PracticeServer PrJetsStaleFixes (count).
 -- v1.6 (Kepu 2026-12-07 17:14 "2." = unlocked parts at full power, SkillServer 1.20 / SkillTree 1.99): after unlockSteps the bot's
 --   steps go through SkillTree.fullSteps (owned parts at 4) while SkillServer's SkillUnlockFullEnabled ~= false and PracticeServer's
 --   PrKitUnlockFullEnabled ~= false (default on, read per spec), so bots use the same part numbers as players. false = 1.5.
@@ -413,6 +419,13 @@ local function doMove(b, p, info, dir, point)
 			task.wait(math.clamp(tonumber(m:GetAttribute("DiloJetsDelay")) or 0.34, 0, 0.6))
 			local dur = math.clamp(tonumber(m:GetAttribute("DiloJetsTime")) or 0.25, 0.1, 0.5)
 			local hrp = b.hrp
+			local psK = game:GetService("ServerScriptService"):FindFirstChild("PracticeServer") -- v1.7: never snap back to a stale start
+			if not (psK and psK:GetAttribute("PrJetsStaleGuardEnabled") == false) and hrp.Parent
+				and (hrp.Position - from).Magnitude > (tonumber(psK and psK:GetAttribute("PrJetsStaleDist")) or 12) then
+				to = hrp.Position + (to - from) -- the same dash, from where the bot is now
+				from = hrp.Position
+				if psK then psK:SetAttribute("PrJetsStaleFixes", (psK:GetAttribute("PrJetsStaleFixes") or 0) + 1) end
+			end
 			hrp.Anchored = true
 			local t0 = os.clock()
 			local d = flat(to - from)

@@ -984,18 +984,21 @@ botHook(jetsRemote):Connect(function(player, stamp, moveDir)
 	char:SetAttribute("DiloJetsAt", t) -- last: DiloJetsLaunch 1.0 + FX + pose
 	local trail = math.max(0, num(char, "DiloPartJetsTrail", 0))
 	if trail <= 0 then return end
-	task.wait(delay + time) -- v1.3: was JETS_DELAY + time
-	if not char.Parent then return end
-	local t0 = now()
-	char:SetAttribute("DiloJetsTrailUntil", t0 + trail)
-	local width = TRAIL_WIDTH * s / 2
-	while char.Parent and now() < t0 + trail do
-		for _, m in ipairs(candidates(char)) do
-			local p = rootOf(m).Position
-			if segGap(p, from, to) <= width and math.abs(p.Y - from.Y) <= CLOUD_HEIGHT then venom(char, m) end
+	local function runTrail() -- v1.19: the trail body (unchanged), run in the background
+		task.wait(delay + time) -- v1.3: was JETS_DELAY + time
+		if not char.Parent then return end
+		local t0 = now()
+		char:SetAttribute("DiloJetsTrailUntil", t0 + trail)
+		local width = TRAIL_WIDTH * s / 2
+		while char.Parent and now() < t0 + trail do
+			for _, m in ipairs(candidates(char)) do
+				local p = rootOf(m).Position
+				if segGap(p, from, to) <= width and math.abs(p.Y - from.Y) <= CLOUD_HEIGHT then venom(char, m) end
+			end
+			task.wait(TRAIL_TICK)
 		end
-		task.wait(TRAIL_TICK)
 	end
+	if script:GetAttribute("DiloJetsTrailAsyncEnabled") ~= false then task.spawn(runTrail) else runTrail() end -- v1.19
 end)
 
 -- v1.12: the bot entrance (see the header)
@@ -1192,6 +1195,15 @@ script:SetAttribute("DiloMovesServerVersion", "1.15") -- v1.15 Toxin Mortar impa
 script:SetAttribute("DiloMovesServerVersion", "1.16") -- v1.16 dilo buff: part damage x1.5 (see the note at damage())
 script:SetAttribute("DiloMovesServerVersion", "1.17") -- v1.17 balance: part damage x1.15 (see the note at damage())
 script:SetAttribute("DiloMovesServerVersion", "1.18") -- v1.18 AimLock (one 30 deg / 40 stud lock, see AimLock 1.0)
+script:SetAttribute("DiloMovesServerVersion", "1.19") -- v1.19 Spring Jets trail runs in the background (bots dashed 2 s late)
+-- v1.19 (Kepu 2026-12-09 16:33 "I was playing free for all and Dino's were disappearing and reappearing out of nowhere ... a lot of
+--   glitching around the map"; Studio FFA 2026-12-09: Dilo bots jumped 136-225 studs in one frame, anchored, ~2.2 s after each Spring
+--   Jets use): the jets handler waited out the poison trail (DiloPartJetsTrail, on for bots since SkillTree 1.99 full-power parts,
+--   2026-12-07) before returning, and PracticeKit's BotMechaUse Invoke waits for the handler, so the bot's dash lerp started ~2 s late
+--   from the stale DiloJetsFrom: a snap back to where it stood, then the dash. Now the trail (wait + venom loop, unchanged) runs in
+--   task.spawn and the handler returns at once; players are unaffected (OnServerEvent). Switch: script attribute
+--   DiloJetsTrailAsyncEnabled (default true, read at each use; false = 1.18).
+if script:GetAttribute("DiloJetsTrailAsyncEnabled") == nil then script:SetAttribute("DiloJetsTrailAsyncEnabled", true) end
 -- v1.15 (MDA-551; Kepu 2026-11-15 12:46 "the actual size of the blast damage", picks "Add an impact blast", "10 / 15 / 20 by rank";
 --   SkillTree 1.95, SkillEffects 1.64): when a Toxin Mortar lands (the handler stamps DiloMortarLandAt: the cloud starts; not when
 --   a Sap Wall stopped the arc) every target inside the cloud's radius (DiloMortarRadius, flat) and CLOUD_HEIGHT (12) up / down,

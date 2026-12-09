@@ -3819,3 +3819,5 @@ Model numbers are generator output (old version = the flag in the last column, b
 - SkillTree 2.0 (module constants): `SkillTree.STUN_TWO` (true; false = 1.99 Shock Cannon 1.1 s / Shock Mine 1 s), `SkillTree.STUN_TWO_TIME` (2).
 - PrematchCam 1.2 (StarterPlayerScripts, script attributes): `PrematchCamSettleEnabled` (true, per frame; false = 1.1 take at once), `HeroSettle` (0.6 s), `HeroSettleMax` (1.5 s), `PrematchCamFollowEnabled` (true, per frame; false = 1.1 fixed frame), `HeroReanchor` (12 studs x size). Diagnostic: `PrematchCamReanchors` (count). Reads player `PrPlacedAt` (PracticeServer placeHuman).
 - HardpointHUD 1.18 (StarterPlayerScripts, script attribute): `HardpointHUDPhoneTopCardEnabled` (true, per frame; false = 1.17 score card top-left on phones in TDM / FFA). Diagnostic: `HardpointHUDCardSpot` ("left" / "top" / "banner").
+- DiloMovesServer 1.19 (script attribute): `DiloJetsTrailAsyncEnabled` (true, read per use; false = 1.18 handler waits out the jets trail).
+- PracticeKit 1.7 (PracticeServer attributes): `PrJetsStaleGuardEnabled` (true, per use), `PrJetsStaleDist` (12 studs). Diagnostic: PracticeServer `PrJetsStaleFixes` (count).
