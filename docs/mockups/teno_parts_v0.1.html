@@ -1,0 +1,162 @@
+<title>Teno Parts Picker</title>
+<meta name="claude:search" content="A picker for a dinosaur game's mecha parts: the Tenontosaurus' current seven parts with keep or swap toggles, and twenty new part ideas as game-style cards with type tags, stats and a pick button. A bar at the bottom counts the picks and builds a short list to copy. Looks like a dark game loadout screen with colored ability cards.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday, a game loadout screen
+   IDEA the Lab's part cards from Mecha Dino Arena, laid out as a pick list
+   PICTURE the current kit strip (7 tiles, keep / swap) over a grid of 20 part cards
+   COLOUR deep navy ground, game yellow for actions, the game's type colours on tags
+   TYPE Fredoka display + Inter text
+   LAYOUT kit strip full width, filter chips, card grid 3-4 across on a laptop, 1 on a phone, sticky pick bar */
+:root{color-scheme:dark;--bg:#0d1526;--panel:#16213a;--panel2:#1c2a49;--line:#2b3b62;--ink:#eef2ff;--dim:#a7b2cf;--yel:#ffc928;--yelInk:#2a1d00;
+--ATTACK:#ff6b84;--CONTROL:#b48cff;--DEFENSE:#7fe9ff;--HEAL:#46e08a;--MOVE:#ff9b2e;--SUPPORT:#ffc832;--PASSIVE:#8a95a8}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Fredoka,Inter,sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+h2{font:600 22px/1.2 Fredoka,Inter,sans-serif;margin:0}
+.lead{color:var(--dim);max-width:68ch;margin:0}
+.head{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:flex-end}
+.tally{display:flex;gap:10px}
+.tbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center}
+.tbox b{display:block;font:700 28px/1.1 Fredoka,sans-serif}
+.tbox span{font-size:12px;color:var(--dim)}
+.kit{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.ktile{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ktile.swap{border-style:dashed;border-color:var(--ATTACK);opacity:.75}
+.ktile .nm{font:600 15px/1.2 Fredoka,sans-serif}
+.tag{display:inline-block;font:700 11px/1 Inter,sans-serif;padding:4px 7px;border-radius:6px;color:#101522;letter-spacing:.02em}
+.kbtn{margin-top:auto;font:700 12px Inter,sans-serif;border:0;border-radius:8px;padding:8px;cursor:pointer;min-height:36px}
+.kbtn.keep{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.kbtn.sw{background:var(--ATTACK);color:#2a0610}
+.note{font-size:13px;color:var(--dim);margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.chip{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;position:relative}
+.card.on{border-color:var(--yel);box-shadow:0 0 0 2px color-mix(in srgb,var(--yel) 30%,transparent) inset}
+.ctop{display:flex;gap:10px;align-items:flex-start}
+.num{font:700 15px/1 Fredoka,sans-serif;background:var(--panel2);border:1px solid var(--line);border-radius:8px;width:32px;height:32px;display:grid;place-items:center;flex:none}
+.cname{font:600 19px/1.15 Fredoka,sans-serif}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cat{font:600 11px/1 Inter,sans-serif;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.line{margin:0;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.st{background:var(--panel2);border-radius:8px;padding:5px 8px;font-size:12px;white-space:nowrap}
+.st b{color:var(--dim);font-weight:600;margin-right:5px}
+.max{font-size:13px;color:var(--dim);margin:0}
+.max b{color:var(--ink);font-weight:600}
+.reuse{font-size:12px;color:var(--dim);margin:0}
+.pick{margin-top:auto;border:0;border-radius:10px;padding:11px;font:700 14px Fredoka,Inter,sans-serif;cursor:pointer;background:var(--panel2);color:var(--ink);border:1px solid var(--line);min-height:44px}
+.card.on .pick{background:var(--yel);color:var(--yelInk);border-color:var(--yel)}
+.bar{position:sticky;bottom:0;background:color-mix(in srgb,var(--bg) 92%,#000);border-top:1px solid var(--line);padding-block:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));z-index:5}
+.barin{max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.sum{flex:1 1 320px;font-size:13px;color:var(--dim)}
+.sum b{color:var(--ink)}
+.copy{background:var(--yel);color:var(--yelInk);border:0;border-radius:10px;padding:12px 18px;font:700 15px Fredoka,sans-serif;cursor:pointer;min-height:44px}
+.reset{background:none;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:44px}
+textarea{width:100%;margin-top:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.45 Inter,sans-serif;min-height:96px;resize:vertical}
+@media(max-width:900px){.kit{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <div class="head">
+    <div>
+      <h1>Teno parts: pick the new kit</h1>
+      <p class="lead">Mark which of today's 7 parts to swap out, then pick the new ones you want from the 20 below. Numbers are first guesses on the game's scale (Claw Slam 14, Tail Slam 25). The parts you pick get Blender clips next, like the Claw Slam did.</p>
+    </div>
+    <div class="tally">
+      <div class="tbox"><b id="tKeep">5</b><span>kept</span></div>
+      <div class="tbox"><b id="tPick">0</b><span>picked</span></div>
+      <div class="tbox"><b id="tKit">5</b><span>kit size</span></div>
+    </div>
+  </div>
+  <div class="kit" id="kit"></div>
+  <p class="note">Today: 1 attack part, 1 movement part. Herd Bellow and Challenge Call start marked SWAP (the support / control ones); tap any tile to flip it. Swapped parts refund their points.</p>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h2>20 new part ideas</h2>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="bar">
+  <div class="barin">
+    <div class="sum" id="sum"></div>
+    <button class="reset" id="reset" type="button">Clear picks</button>
+    <button class="copy" id="copy" type="button">Copy my picks</button>
+  </div>
+  <div style="max-width:1320px;margin:0 auto"><textarea id="out" readonly aria-label="Your picks as text"></textarea></div>
+</div>
+
+<script>
+{
+const KIT=[["tgrab","Tail Grab & Fling","CONTROL",1],["tmortar","Boulder Mortar","ATTACK",1],["tstomp","Stomp Shockwave","CONTROL",1],["tbellow","Herd Bellow","SUPPORT",0],["tchallenge","Challenge Call","CONTROL",0],["tleap","Hydraulic Leap","MOVE",1],["tmud","Shield Armor","DEFENSE",1]];
+const CATS={gap:"Gets you in",out:"Gets you out",dmg:"Hits hard",combo:"Powers the Claw Slam"};
+const P=[
+[1,"Ram Charge","MOVE",["gap"],"Lower your head and charge 35 studs. The first dino you hit takes 16 and is shoved 20 studs.",[["DMG","16"],["CHARGE","35 STUDS"],["SHOVE","20"],["CD","10 S"]],"2 charges; the shoved dino is dazed 1 s","Pachy Headbutt charge"],
+[2,"Pounce Slam","MOVE",["gap","combo"],"Leap onto your locked target up to 50 studs away and land in a Claw Slam.",[["DMG","14 + 6"],["STUN","0.5 S"],["RANGE","50"],["CD","12 S"]],"Range 70; a kill refunds the cooldown","Aim Lock + Hydraulic Leap landing"],
+[3,"Piston Hop","MOVE",["out","gap"],"Two quick 18-stud hops in the stick direction, back or sideways too.",[["HOP","18 STUDS"],["CHARGES","2 · 5 S"]],"3 charges; no damage taken mid-hop","Thrusters hop"],
+[4,"Tail Grapple","MOVE",["gap","out"],"Fire your tail hook at the ground or a dino up to 80 studs and reel yourself there.",[["RANGE","80"],["CD","10 S"]],"Landing next to a dino gives a free Claw Slam","Hook Arm"],
+[5,"Stampede","MOVE",["gap"],"Run 60% faster for 3 s and bowl over anything in the way.",[["SPEED","+60%"],["BOWL","6 DMG"],["TIME","3 S"],["CD","14 S"]],"5 s; bowled dinos slowed 30%","Servo Dash sprint"],
+[6,"Reverse Thrusters","MOVE",["out"],"Blast 30 studs backward and leave a shock cloud that slows enemies.",[["BLAST","30 STUDS"],["SLOW","30% · 2 S"],["CD","9 S"]],"The cloud stuns 0.5 s","Thrusters"],
+[7,"Claw Flurry","ATTACK",["dmg"],"Four fast claw rakes in 1.2 s. The last one makes it bleed.",[["DMG","4 x 6"],["BLEED","3/S · 3 S"],["CD","12 S"]],"5 rakes; bleed 5/s","Herrera bleed"],
+[8,"Tail Cyclone","ATTACK",["dmg"],"Spin a full circle with your tail. Everything within 16 studs is hit and knocked back.",[["DMG","12"],["KNOCKBACK","20"],["AREA","16 STUDS"],["CD","10 S"]],"Area 22; spin twice","Therizino Spin"],
+[9,"Hydraulic Uppercut","ATTACK",["dmg","combo"],"Your tail scoops the dino in front and launches it 25 studs up. It can't act until it lands.",[["DMG","12"],["LAUNCH","25 STUDS"],["CD","14 S"]],"A Claw Slam on it right after it lands hits +50%","Tail Grab fling"],
+[10,"Body Slam","ATTACK",["dmg"],"Grab the dino in front with your claws and slam it into the ground.",[["DMG","25"],["STUN","1 S"],["RANGE","10"],["CD","16 S"]],"Works on T-Rex size; 30 damage","Tail Grab grab"],
+[11,"Fault Line","ATTACK",["dmg"],"Drive your claws into the ground. A crack races 40 studs ahead, hitting and slowing everyone on it.",[["DMG","15"],["SLOW","40% · 2 S"],["LENGTH","40"],["CD","12 S"]],"Length 60; the crack leaves rubble 3 s","Mortar rubble"],
+[12,"Spiked Tail","ATTACK",["combo","dmg"],"For 6 s your tail grows spikes. Claw Slams and tail slams make targets bleed.",[["BLEED","4/S · 3 S"],["TIME","6 S"],["CD","18 S"]],"8 s; bleeding targets slowed 20%","Herrera bleed"],
+[13,"Overdrive","ATTACK",["combo"],"For 5 s your Claw Slam comes twice as fast and hits 4 harder.",[["GAP","0.66 → 0.33 S"],["DMG","+4"],["TIME","5 S"],["CD","16 S"]],"7 s; each hit adds 0.5 s","Claw Slam gap"],
+[14,"Shock Claws","ATTACK",["combo"],"Charge your claws. Your next 3 Claw Slams within 8 s also shock and stun.",[["DMG","+6"],["STUN","0.4 S"],["HITS","3"],["CD","14 S"]],"5 hits; the shock chains to a 2nd dino","Shock Cannon stun"],
+[15,"Aftershock","PASSIVE",["combo"],"Every 3rd Claw Slam hit sends out a shockwave around the target.",[["DMG","8"],["AREA","12 STUDS"],["KNOCKBACK","12"]],"Every 2nd hit; area 16","Stomp shockwave"],
+[16,"Momentum Plating","PASSIVE",["combo","gap"],"Each Claw Slam hit makes you 10% faster for 3 s, up to 3 times. At 3 stacks your next lunge is twice as long.",[["SPEED","+10% x 3"],["LUNGE","2X AT 3"]],"Stacks last 5 s; +2 damage per stack","Claw Slam lunge"],
+[17,"Tail Cannon","ATTACK",["dmg"],"A cannon on your tail fires 3 rock shells straight ahead.",[["DMG","3 x 8"],["RANGE","80"],["CD","10 S"]],"5 shells; each slows 15%","Dilo gatling"],
+[18,"Saw Claw","ATTACK",["dmg"],"Throw a spinning saw blade 50 studs. It flies back to you, hitting on both ways.",[["DMG","10 + 10"],["RANGE","50"],["CD","9 S"]],"Range 70; it bleeds 3/s","Quills projectile"],
+[19,"Magnet Tail","CONTROL",["combo","gap"],"Pull every enemy within 25 studs 12 studs toward you. Your next Claw Slam within 2 s hits 8 harder.",[["PULL","12 STUDS"],["AREA","25"],["NEXT HIT","+8"],["CD","16 S"]],"Area 35; pulled dinos slowed 1 s","Tether yank"],
+[20,"Earthsplitter","ATTACK",["dmg"],"Rear up for 1 s and crash down. A 20-stud cone in front takes huge damage.",[["DMG","30"],["CONE","20 STUDS"],["WIND-UP","1 S"],["CD","25 S"]],"35 damage; stuns 1 s","Stomp + Claw Slam pose"]
+];
+const S={keep:Object.fromEntries(KIT.map(k=>[k[0],!!k[3]])),pick:{},filter:"all"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tag=t=>`<span class="tag" style="background:var(--${t})">${t}</span>`;
+function drawKit(){
+  $("kit").innerHTML=KIT.map(([id,n,t])=>{const k=S.keep[id];return `<div class="ktile${k?"":" swap"}"><span>${tag(t)}</span><div class="nm">${esc(n)}</div><button type="button" class="kbtn ${k?"keep":"sw"}" data-k="${id}" aria-pressed="${!k}">${k?"KEEP":"SWAP OUT"}</button></div>`}).join("");
+}
+function drawChips(){
+  const list=[["all","All 20"],...Object.entries(CATS),["picked","Picked"]];
+  $("chips").innerHTML=list.map(([id,l])=>`<button type="button" class="chip" data-f="${id}" aria-pressed="${S.filter===id}">${esc(l)}</button>`).join("");
+}
+function drawGrid(){
+  const shown=P.filter(p=>S.filter==="all"||(S.filter==="picked"?S.pick[p[0]]:p[3].includes(S.filter)));
+  $("grid").innerHTML=shown.length?shown.map(([i,n,t,cats,line,stats,max,reuse])=>{const on=!!S.pick[i];return `<article class="card${on?" on":""}">
+<div class="ctop"><div class="num">${i}</div><div><div class="cname">${esc(n)}</div><div class="tags">${tag(t)}${cats.map(c=>`<span class="cat">${esc(CATS[c])}</span>`).join("")}</div></div></div>
+<p class="line">${esc(line)}</p>
+<div class="stats">${stats.map(([a,b])=>`<span class="st"><b>${esc(a)}</b>${esc(b)}</span>`).join("")}</div>
+<p class="max"><b>Maxed:</b> ${esc(max)}</p>
+<p class="reuse">Builds on: ${esc(reuse)}</p>
+<button type="button" class="pick" data-p="${i}" aria-pressed="${on}">${on?"Picked":"Pick"}</button></article>`}).join(""):`<p class="lead">Nothing picked yet. Tap Pick on any card.</p>`;
+}
+function drawSum(){
+  const kept=KIT.filter(k=>S.keep[k[0]]),out=KIT.filter(k=>!S.keep[k[0]]),picked=P.filter(p=>S.pick[p[0]]);
+  $("tKeep").textContent=kept.length;$("tPick").textContent=picked.length;$("tKit").textContent=kept.length+picked.length;
+  $("sum").innerHTML=`<b>${picked.length}</b> picked · swapping out <b>${out.length}</b> · kit ${kept.length+picked.length} parts`;
+  $("out").value=`Keep: ${kept.map(k=>k[1]).join(", ")||"none"}\nSwap out: ${out.map(k=>k[1]).join(", ")||"none"}\nAdd: ${picked.map(p=>"#"+p[0]+" "+p[1]).join(", ")||"none"}`;
+}
+function all(){drawKit();drawChips();drawGrid();drawSum()}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.k){S.keep[b.dataset.k]=!S.keep[b.dataset.k];drawKit();drawSum()}
+  else if(b.dataset.f){S.filter=b.dataset.f;drawChips();drawGrid()}
+  else if(b.dataset.p){const i=+b.dataset.p;S.pick[i]=!S.pick[i];drawGrid();drawSum()}
+  else if(b.id==="reset"){S.pick={};drawGrid();drawSum()}
+  else if(b.id==="copy"){const t=$("out").value;const ok=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy my picks",1400)};
+    try{navigator.clipboard.writeText(t).then(ok,()=>{$("out").select();b.textContent="Selected, copy it"})}catch(_){$("out").select()}}
+});
+all();
+}
+</script>
