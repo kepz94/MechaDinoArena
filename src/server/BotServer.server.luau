@@ -406,6 +406,12 @@ VERSION = "1.25" -- v1.25 grab hold, get-up refresh, ownership guard
 VERSION = "1.26" -- v1.26 grabbed latch: ride to the pluck, no leap-off
 VERSION = "1.27" -- v1.27 Sap Wall stops bot bites / headbutts through it
 VERSION = "1.28" -- v1.28 bot latch 2.5 s, 5 per tick (MDA-357)
+VERSION = "1.29" -- v1.29 tree toss landing skips trees (MDA-621)
+-- v1.29 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the raptor bot's toss off a rammed tree (landing only; knockBot reads DinoIsland.Ground only and is unchanged):
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute BotServerSkipTreesEnabled (default true, read per use; false = v1.28).
+--   Diagnostic: script BotServerTreeSkips (tosses whose old landing ground differed by more than 0.5 studs).
 -- v1.27 (MDA-353) Sap Wall: a live Sap Wall on the attacker (or splash centre) -> target line stops the hit (ServerStorage.DinoArcade
 --   SapWallBlock.between). Switch: script attribute BotServerSapWallEnabled (default true, read at each hit). Diagnostics: script
 --   BotServerSapWallBlocks (count), BotServerSapWallBlockedAt (server time).
@@ -1356,6 +1362,14 @@ local function endRam(b, result)
 end
 
 -- v1.3: raptor bot flung away from the tree (like StunClient 1.1); returns true when tossed
+local botGround do -- v1.29: BotGround 1.0 (see the BotServerSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("BotServerSkipTreesEnabled") == nil then script:SetAttribute("BotServerSkipTreesEnabled", true) end
+end
 local function tossOff(b)
 	local model, hrp = b.model, b.hrp
 	local at, from, dist = model:GetAttribute("StunTossAt"), model:GetAttribute("StunTossFrom"), model:GetAttribute("StunTossDistance")
@@ -1376,6 +1390,11 @@ local function tossOff(b)
 	groundParams.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(Vector3.new(land.X, start.Y + 40, land.Z), Vector3.new(0, -140, 0), groundParams)
 	local ground = hit and hit.Position.Y or (start.Y - (hrp.Size.Y / 2 + b.hum.HipHeight))
+	if botGround() and script:GetAttribute("BotServerSkipTreesEnabled") ~= false then -- v1.29: trees left out (BotGround 1.0)
+		local g2 = botGround().groundY(land.X, land.Z, start.Y + 40, 140, groundParams.FilterDescendantsInstances, start.Y - (hrp.Size.Y / 2 + b.hum.HipHeight))
+		if math.abs(g2 - ground) > 0.5 then script:SetAttribute("BotServerTreeSkips", (script:GetAttribute("BotServerTreeSkips") or 0) + 1) end
+		ground = g2
+	end
 	local landPos = Vector3.new(land.X, ground + b.cfg.halfWidth, land.Z)
 	local rot = CFrame.lookAt(Vector3.zero, -away)
 	b.down = true

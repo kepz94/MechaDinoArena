@@ -749,6 +749,14 @@ for _, k in ipairs({"DiloMovesSilenced", "DiloMovesCleared", "DiloMovesImmuneBlo
 local hissRemote, pumpRemote, jetsRemote = remote("DinoDiloHissRequest"), remote("DinoDiloPumpRequest"), remote("DinoDiloJetsRequest")
 
 -- Sonic Hiss -----------------------------------------------------------------------------------------------------------------------
+local botGround do -- v1.20: BotGround 1.0 (see the DiloMovesSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("DiloMovesSkipTreesEnabled") == nil then script:SetAttribute("DiloMovesSkipTreesEnabled", true) end
+end
 local function shove(src, m, dist, t) -- TenoAttackServer 1.4 shove's pattern
 	local sRoot, mRoot = rootOf(src), rootOf(m)
 	if not (sRoot and mRoot) or dist <= 0 then return false end
@@ -767,6 +775,12 @@ local function shove(src, m, dist, t) -- TenoAttackServer 1.4 shove's pattern
 	local land = start + away * dist
 	local lift = start.Y - groundY(start, start.Y - 3)
 	local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+	local bg = botGround() -- v1.20: trees left out (BotGround 1.0)
+	if bg then
+		local ly
+		lift, ly = bg.fit(script, "DiloMoves", start, land, land.Y + 60, 200, worldOnly().FilterDescendantsInstances, lift, landPos.Y)
+		landPos = Vector3.new(land.X, ly, land.Z)
+	end
 	local rot = mRoot.CFrame - mRoot.Position
 	mRoot.Anchored = true
 	task.spawn(function()
@@ -1250,3 +1264,9 @@ do
 		end)
 	end)
 end
+script:SetAttribute("DiloMovesServerVersion", "1.20") -- v1.20 Sonic Hiss shove ground skips trees (MDA-621)
+-- v1.20 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the Sonic Hiss shove:
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute DiloMovesSkipTreesEnabled (default true, read per use; false = v1.19).
+--   Diagnostics: script DiloMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), DiloMovesLastLift (studs).

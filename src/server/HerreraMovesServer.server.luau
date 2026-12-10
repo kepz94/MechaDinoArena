@@ -667,6 +667,14 @@ end)
 -- Stun Breaker --------------------------------------------------------------------------------------------------------
 local knockParams = RaycastParams.new()
 knockParams.FilterType = Enum.RaycastFilterType.Exclude
+local botGround do -- v1.15: BotGround 1.0 (see the HerreraMovesSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("HerreraMovesSkipTreesEnabled") == nil then script:SetAttribute("HerreraMovesSkipTreesEnabled", true) end
+end
 local function push(src, m, dist, t) -- BoneCrest 1.2 visorKnock's pattern
 	local sRoot, mRoot = rootOf(src), rootOf(m)
 	if not (sRoot and mRoot) then return false end
@@ -698,6 +706,12 @@ local function push(src, m, dist, t) -- BoneCrest 1.2 visorKnock's pattern
 	local lift = g0 and (start.Y - g0.Position.Y) or 3
 	local g1 = workspace:Raycast(Vector3.new(land.X, start.Y + 40, land.Z), Vector3.new(0, -140, 0), knockParams)
 	local landPos = Vector3.new(land.X, (g1 and g1.Position.Y or (start.Y - lift)) + lift, land.Z)
+	local bg = botGround() -- v1.15: trees left out (BotGround 1.0)
+	if bg then
+		local ly
+		lift, ly = bg.fit(script, "HerreraMoves", start, land, start.Y + 40, 140, knockParams.FilterDescendantsInstances, lift, landPos.Y, true)
+		landPos = Vector3.new(land.X, ly, land.Z)
+	end
 	local rot = mRoot.CFrame - mRoot.Position
 	mRoot.Anchored = true
 	task.spawn(function()
@@ -1114,3 +1128,9 @@ script:SetAttribute("HerreraMovesServerVersion", "1.14") -- v1.14 AimLock (one 3
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("HerreraMovesServerVersion", "1.15") -- v1.15 Stun Breaker push landing skips trees (MDA-621)
+-- v1.15 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the Stun Breaker push's landing (its start lift, a ray from 2 studs over the root, is kept):
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute HerreraMovesSkipTreesEnabled (default true, read per use; false = v1.14).
+--   Diagnostics: script HerreraMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), HerreraMovesLastLift (studs).

@@ -1005,6 +1005,14 @@ local function watchShed(char)
 		end
 	end)
 end
+local botGround do -- v1.16: BotGround 1.0 (see the TrooMovesSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("TrooMovesSkipTreesEnabled") == nil then script:SetAttribute("TrooMovesSkipTreesEnabled", true) end
+end
 local function shove(src, m, dist, t) -- DiloMovesServer 1.1 shove (TenoAttackServer 1.4 pattern)
 	local sRoot, mRoot = rootOf(src), rootOf(m)
 	if not (sRoot and mRoot) or dist <= 0 then return false end
@@ -1023,6 +1031,12 @@ local function shove(src, m, dist, t) -- DiloMovesServer 1.1 shove (TenoAttackSe
 	local land = start + away * dist
 	local lift = start.Y - groundY(start, start.Y - 3)
 	local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+	local bg = botGround() -- v1.16: trees left out (BotGround 1.0)
+	if bg then
+		local ly
+		lift, ly = bg.fit(script, "TrooMoves", start, land, land.Y + 60, 200, worldExclude().FilterDescendantsInstances, lift, landPos.Y)
+		landPos = Vector3.new(land.X, ly, land.Z)
+	end
 	local rot = mRoot.CFrame - mRoot.Position
 	local T = math.max(0.05, cfg("shedShoveTime"))
 	mRoot.Anchored = true
@@ -1148,6 +1162,9 @@ end)
 local function usePortal(m, from, to, t)
 	local r = rootOf(m)
 	local lift = math.max(2, r.Position.Y - groundY(r.Position, r.Position.Y - 3))
+	if botGround() and script:GetAttribute("TrooMovesSkipTreesEnabled") ~= false then -- v1.16: the height kept through a portal, trees left out
+		lift = math.max(2, botGround().lift(r.Position, worldExclude().FilterDescendantsInstances))
+	end
 	local out = Vector3.new(to.X, to.Y + lift, to.Z) -- the other ring's centre, the root's height above the ground kept
 	m:PivotTo(CFrame.new(out) * (r.CFrame - r.Position))
 	m:SetAttribute("TrooPortalLockUntil", t + math.max(0.1, cfg("portalLock")))
@@ -1624,3 +1641,10 @@ script:SetAttribute("TrooMovesServerVersion", "1.15") -- v1.15 AimLock (one 30 d
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("TrooMovesServerVersion", "1.16") -- v1.16 shed shove / portal ground skips trees (MDA-621)
+-- v1.16 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the Shed shove and the height kept through a Sap Portal (lift only, at least 2 as before):
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute TrooMovesSkipTreesEnabled (default true, read per use; false = v1.15).
+--   Diagnostics: script TrooMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), TrooMovesLastLift (studs);
+--   both from the Shed shove only (the portal height is not counted).

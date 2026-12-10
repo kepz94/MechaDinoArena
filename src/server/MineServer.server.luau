@@ -361,6 +361,14 @@ local function removeAll(owner, reason)
 end
 
 -- v1.1: a bot thrown away from the mine (players use StunClient's toss)
+local botGround do -- v1.15: BotGround 1.0 (see the MineSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("MineSkipTreesEnabled") == nil then script:SetAttribute("MineSkipTreesEnabled", true) end
+end
 local function launchBot(model, from, dist, daze)
 	local hrp = model:FindFirstChild("HumanoidRootPart")
 	local t = now()
@@ -389,6 +397,13 @@ local function launchBot(model, from, dist, daze)
 	local g1 = workspace:Raycast(Vector3.new(land.X, start.Y + 40, land.Z), Vector3.new(0, -140, 0), rayParams)
 	local landY = (g1 and g1.Position.Y or (start.Y - lift)) + lift
 	local landPos = Vector3.new(land.X, landY, land.Z)
+	local bg = botGround() -- v1.15: trees left out (BotGround 1.0)
+	if bg then
+		local ly
+		lift, ly = bg.fit(script, "Mine", start, land, start.Y + 40, 140, rayParams.FilterDescendantsInstances, lift, landPos.Y, true)
+		landY = ly
+		landPos = Vector3.new(land.X, ly, land.Z)
+	end
 	local rot = CFrame.lookAt(Vector3.zero, -away) -- faces the mine, flies backward
 	hrp.Anchored = true
 	model:SetAttribute("MineLaunchResult", "tossed")
@@ -911,3 +926,9 @@ script:SetAttribute("MineServerVersion", "1.14") -- v1.14 pre-match lock
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("MineServerVersion", "1.15") -- v1.15 bot launch landing skips trees (MDA-621)
+-- v1.15 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the bot launch's landing (its start lift, a ray from 2 studs over the root, is kept):
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute MineSkipTreesEnabled (default true, read per use; false = v1.14).
+--   Diagnostics: script MineTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), MineLastLift (studs).

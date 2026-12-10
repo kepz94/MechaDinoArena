@@ -58,6 +58,12 @@ VERSION = "1.3" -- v1.3 armor on every hit (MDA-366)
 --   Wiry Frame = the victim's StatDamageTakenMul) now cuts Buck Off ticks (takeHealth):
 --   damage x BoneCrest.armor(victim) (ServerStorage.DinoArcade.BoneCrest 1.7, one shared call). Switch: script attribute
 --   TenoStatsServerArmorAllEnabled (default true, read at each hit; false = 1.2). Diagnostic: script TenoStatsServerArmorCuts (count of hits cut).
+VERSION = "1.4" -- v1.4 bump ground skips trees (MDA-621)
+-- v1.4 (MDA-621; Kepu 2026-12-09 17:32 "Yes" to the TenoAttackServer 1.12 ground fix in the other knockback scripts): the Buck Off bump's shove:
+--   ground rays leave out Workspace.DinoIsland.Trees through ServerStorage.DinoArcade.BotGround 1.0 (measured: a bot under
+--   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
+--   sets the bot on the tree top). Switch: script attribute TenoStatsSkipTreesEnabled (default true, read per use; false = v1.3).
+--   Diagnostics: script TenoStatsTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), TenoStatsLastLift (studs).
 local sapBlocked do
 	local mod
 	sapBlocked = function(from, to)
@@ -163,6 +169,14 @@ local function groundY(pos, fallback)
 	local g = workspace:Raycast(Vector3.new(pos.X, pos.Y + 40, pos.Z), Vector3.new(0, -160, 0), rayParams)
 	return g and g.Position.Y or fallback
 end
+local botGround do -- v1.4: BotGround 1.0 (see the TenoStatsSkipTreesEnabled note)
+	local mod
+	botGround = function()
+		if mod == nil then mod = false; pcall(function() mod = require(game:GetService("ServerStorage").DinoArcade.BotGround) end) end
+		return mod or nil
+	end
+	if script:GetAttribute("TenoStatsSkipTreesEnabled") == nil then script:SetAttribute("TenoStatsSkipTreesEnabled", true) end
+end
 local function bump(m, dir, dist, t)
 	local mRoot = rootOf(m)
 	if not mRoot or dist <= 0 then return false end
@@ -184,6 +198,12 @@ local function bump(m, dir, dist, t)
 	rayParams.FilterDescendantsInstances = ex
 	local lift = start.Y - groundY(start, start.Y - 3)
 	local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+	local bg = botGround() -- v1.4: trees left out (BotGround 1.0)
+	if bg then
+		local ly
+		lift, ly = bg.fit(script, "TenoStats", start, land, land.Y + 40, 160, rayParams.FilterDescendantsInstances, lift, landPos.Y)
+		landPos = Vector3.new(land.X, ly, land.Z)
+	end
 	local rot = mRoot.CFrame - mRoot.Position
 	mRoot.Anchored = true
 	task.spawn(function()
