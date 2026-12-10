@@ -1884,3 +1884,239 @@ script:SetAttribute("TenoMovesServerVersion", "1.23") -- v1.23 AimLock (one 30 d
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+
+-- v1.24 Teno Parts v2.0 build 1: Fault Line + Saw Claw (MDA-633, plan docs/plans/TENO_PARTS_v2.0.md Task 4, ADR-018; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html; Kepu 2026-12-10 13:04 "Fault Line: B Rock Wave / 3rd Move: C Saw Claw", 13:10 "Low
+--   forefoot stamp"). Two new remotes through botHook (so the pre-match lock and the bot entrance cover them); check() order as
+--   every Teno move. The 1.23 handlers are not touched.
+--   * DinoTenoFaultRequest(stamp, aimDir): accepted -> cooldown TenoFaultCooldown, character TenoFaultStartedAt = t (last of the
+--     press). Direction D = flat aimDir (none: the root's facing); with AimLock on, the lock pick within TenoFaultLength turns D
+--     to it (TenoFaultAimMode "lock" / "free" / "aim"). At t + FAULT_HIT (0.45 s, the stamp landing) nothing happens when the
+--     Teno is dead / stunned / pinned by then (TenoFaultCancelled = reason). Else S = the ground under the middle of
+--     ArmL_hand / ArmR_hand (none: root + facing x 6). The path is walked from S along D in FAULT_STEP (2) stud steps, each point
+--     put on the ground: it ends at TenoFaultLength, at a wall (a ray FAULT_WALL_UP (3) studs over the ground between two steps
+--     hits something whose normal is steeper than FAULT_WALL_NY (0.5), or the ground rises more than FAULT_RISE (6) studs in a
+--     step) or at a live Sap Wall (sapBlocked). Reach R = the walked length. Writes TenoFaultFrom (S), TenoFaultDir (D),
+--     TenoFaultReach (R), TenoFaultWalled (true when it stopped short), TenoFaultAt = the wave start (last: poses / FX).
+--     The front then runs at TenoFaultSpeed studs/s (front f = (now - At) x speed, at most R), checked every Heartbeat until
+--     f = R: each candidate (squad / mode rules) not hit yet whose root projects onto the walked line at s <= f and whose
+--     nearest hitbox point is within TenoFaultWidth / 2 of the line point at s (FAULT_LIFT 2 studs over its ground) and within DY
+--     up / down takes TenoFaultDamage (damage(): Energy Shield, armor, daze; KilledWith "faultline") and slow(TenoFaultSlowMul,
+--     TenoFaultSlowTime). Writes TenoFaultHits (count), TenoFaultTargets ("|" names), TenoFaultEndAt.
+--   * DinoTenoSawRequest(stamp, aimDir): accepted -> cooldown TenoSawCooldown, TenoSawStartedAt = t (last of the press). D as
+--     above (AimLock within TenoSawRange; TenoSawAimMode). At t + SAW_RELEASE (0.38 s) (cancelled as above: TenoSawCancelled)
+--     the saw leaves P0 = the ArmR_hand position (none: root + up 3) and flies OUT: far point P1 = P0 + D x TenoSawRange,
+--     shortened to a wall hit (ray P0 -> P1, same filter as the ground rays; hit point - D x 2). Out path (u = easeOut(k),
+--     k = elapsed / SAW_OUT 0.5 s): P0:Lerp(P1, u) + side x SAW_CURVE (3) x sin(pi u) + up x 0.6 sin(pi u), side = D x up.
+--     A live Sap Wall between the last and the new position (sapBlocked) ends the out pass there (TenoSawWallAt). Then it hangs
+--     SAW_HANG (0.2 s) at the turn point T, then BACK over SAW_BACK (0.5 s): k = elapsed / SAW_BACK, H = the Teno's ArmR_hand
+--     (or root + up 3) each step, pos = T:Lerp(H, k^2) - side x SAW_CURVE x sin(pi k). Every Heartbeat each candidate whose
+--     nearest hitbox point is within SAW_RADIUS (3.5) of the saw takes TenoSawDamage once per pass (out, back; KilledWith
+--     "sawclaw"; Energy Shield blocks). Writes TenoSawFrom (P0), TenoSawFar (P1), TenoSawDir, TenoSawReleasedAt (last of the
+--     release: poses / FX run the same path), TenoSawTurn (T), TenoSawTurnAt, TenoSawHitsOut, TenoSawHitsBack, TenoSawTargets,
+--     TenoSawCaughtAt (the end; TenoSawEnd "caught" / "dead"). The Teno dying ends the flight ("dead").
+--   Switches: script attributes TenoMoves_tfaultEnabled, TenoMoves_tsawEnabled (on(); default on). Diagnostics: script
+--   TenoMovesFaults, TenoMovesSaws (counts).
+script:SetAttribute("TenoMovesServerVersion", "1.24") -- v1.24 Fault Line + Saw Claw (Teno Parts v2.0)
+do
+	local faultRemote, sawRemote = remote("DinoTenoFaultRequest"), remote("DinoTenoSawRequest")
+	local FAULT_HIT, FAULT_STEP, FAULT_WALL_UP, FAULT_WALL_NY, FAULT_RISE, FAULT_LIFT = 0.45, 2, 3, 0.5, 6, 2
+	local SAW_RELEASE, SAW_OUT, SAW_HANG, SAW_BACK, SAW_CURVE, SAW_RADIUS = 0.38, 0.5, 0.2, 0.5, 3, 3.5
+	local wallRay = RaycastParams.new()
+	wallRay.FilterType = Enum.RaycastFilterType.Exclude
+	local function mapRay(from, dir)
+		groundY(from, from.Y) -- refreshes rayParams' filter (players, bots, tall grass, effects)
+		wallRay.FilterDescendantsInstances = rayParams.FilterDescendantsInstances
+		return workspace:Raycast(from, dir, wallRay)
+	end
+	local function aimOf(char, root, aimDir, range, prefix)
+		local d = typeof(aimDir) == "Vector3" and flat(aimDir) or Vector3.zero
+		local mode = "aim"
+		if d.Magnitude < 1e-3 then d = flat(root.CFrame.LookVector) end
+		d = d.Magnitude > 1e-3 and d.Unit or Vector3.new(0, 0, -1)
+		local al = aimLock()
+		if al then
+			local m = al.pick(candidates(char), root.Position, d, nil, range)
+			if m and rootOf(m) then
+				local v = flat(rootOf(m).Position - root.Position)
+				if v.Magnitude > 1e-3 then d = v.Unit end
+			end
+			mode = m and "lock" or "free"
+		end
+		char:SetAttribute(prefix .. "AimMode", mode)
+		return d
+	end
+	local function blockedNow(char)
+		local root = rootOf(char)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local t = now()
+		if not (char.Parent and root and hum and hum.Health > 0) then return "dead" end
+		if num(char, "StunnedUntil", 0) > t then return "stunned" end
+		if char:GetAttribute("PinHeld") == true then return "pinned" end
+		return nil
+	end
+	local function addName(list, m) table.insert(list, m.Name) return #list end
+
+	-- Fault Line ------------------------------------------------------------------------------------------------------------
+	botHook(faultRemote):Connect(function(player, stamp, aimDir)
+		local char, t = check(player, stamp, "tfault", "TenoFault", {aim = true, aimDir = aimDir})
+		if not char then return end
+		ok(char, "TenoFault", t)
+		count("TenoMovesFaults")
+		local root = rootOf(char)
+		local dir = aimOf(char, root, aimDir, num(char, "TenoFaultLength", 40), "TenoFault")
+		char:SetAttribute("TenoFaultHits", 0)
+		char:SetAttribute("TenoFaultCancelled", "")
+		char:SetAttribute("TenoFaultStartedAt", t)
+		task.delay(FAULT_HIT, function()
+			local why = blockedNow(char)
+			if why then char:SetAttribute("TenoFaultCancelled", why) return end
+			root = rootOf(char)
+			local len = math.max(0, num(char, "TenoFaultLength", 40))
+			local speed = math.max(1, num(char, "TenoFaultSpeed", 100))
+			local half = math.max(0.5, num(char, "TenoFaultWidth", 6) / 2)
+			local dmg, smul, stime = num(char, "TenoFaultDamage", 15), num(char, "TenoFaultSlowMul", 1), num(char, "TenoFaultSlowTime", 0)
+			local hl, hr = char:FindFirstChild("ArmL_hand", true), char:FindFirstChild("ArmR_hand", true)
+			local mid = (hl and hr) and (hl.Position + hr.Position) / 2 or (root.Position + dir * 6)
+			local S = onGround(mid)
+			local pts, reach, walled = {S}, 0, false
+			while reach < len do
+				local step = math.min(FAULT_STEP, len - reach)
+				local a = pts[#pts]
+				local b = onGround(Vector3.new(a.X, a.Y + FAULT_WALL_UP, a.Z) + dir * step)
+				local up = Vector3.yAxis * FAULT_WALL_UP
+				local h = mapRay(a + up, (b + up) - (a + up))
+				if (h and h.Normal.Y < FAULT_WALL_NY) or b.Y - a.Y > FAULT_RISE or sapBlocked(a + up, b + up) then walled = true break end
+				table.insert(pts, b)
+				reach += step
+			end
+			local function pointAt(s) -- the walked line at distance s
+				local i = math.clamp(math.floor(s / FAULT_STEP) + 1, 1, #pts)
+				local j = math.min(i + 1, #pts)
+				local f = math.clamp(s / FAULT_STEP - (i - 1), 0, 1)
+				return pts[i]:Lerp(pts[j], f)
+			end
+			local t0 = now()
+			char:SetAttribute("TenoFaultFrom", S)
+			char:SetAttribute("TenoFaultDir", dir)
+			char:SetAttribute("TenoFaultReach", reach)
+			char:SetAttribute("TenoFaultWalled", walled)
+			char:SetAttribute("TenoFaultAt", t0) -- last: poses / FX
+			local hit, names, n = {}, {}, 0
+			while true do
+				local tn = now()
+				local front = math.min(reach, (tn - t0) * speed)
+				for _, m in ipairs(candidates(char)) do
+					if not hit[m] then
+						local mr = rootOf(m)
+						local s = flat(mr.Position - S):Dot(dir)
+						if s >= -half and s <= front then
+							local q = pointAt(math.clamp(s, 0, reach)) + Vector3.yAxis * FAULT_LIFT
+							if gap(m, q) <= half and math.abs(mr.Position.Y - q.Y) <= DY then
+								hit[m] = true
+								n += 1
+								addName(names, m)
+								damage(char, player, m, dmg, "faultline", tn)
+								slow(m, smul, tn + stime, tn)
+							end
+						end
+					end
+				end
+				if front >= reach then break end
+				RunService.Heartbeat:Wait()
+			end
+			char:SetAttribute("TenoFaultTargets", table.concat(names, "|"))
+			char:SetAttribute("TenoFaultHits", n)
+			char:SetAttribute("TenoFaultEndAt", now())
+		end)
+	end)
+
+	-- Saw Claw --------------------------------------------------------------------------------------------------------------
+	botHook(sawRemote):Connect(function(player, stamp, aimDir)
+		local char, t = check(player, stamp, "tsaw", "TenoSaw", {aim = true, aimDir = aimDir})
+		if not char then return end
+		ok(char, "TenoSaw", t)
+		count("TenoMovesSaws")
+		local root = rootOf(char)
+		local range = math.max(1, num(char, "TenoSawRange", 50))
+		local dir = aimOf(char, root, aimDir, range, "TenoSaw")
+		char:SetAttribute("TenoSawHitsOut", 0)
+		char:SetAttribute("TenoSawHitsBack", 0)
+		char:SetAttribute("TenoSawCancelled", "")
+		char:SetAttribute("TenoSawStartedAt", t)
+		task.delay(SAW_RELEASE, function()
+			local why = blockedNow(char)
+			if why then char:SetAttribute("TenoSawCancelled", why) return end
+			local function hand()
+				local h = char:FindFirstChild("ArmR_hand", true)
+				local r = rootOf(char)
+				if h and h:IsA("BasePart") then return h.Position end
+				return r and r.Position + Vector3.yAxis * 3 or nil
+			end
+			local P0 = hand()
+			local P1 = P0 + dir * range
+			local wh = mapRay(P0, P1 - P0)
+			if wh then P1 = wh.Position - dir * 2 end
+			local side = dir:Cross(Vector3.yAxis).Unit
+			local dmg = num(char, "TenoSawDamage", 10)
+			local names, hitOut, hitBack, nOut, nBack = {}, {}, {}, 0, 0
+			local tr = now()
+			char:SetAttribute("TenoSawFrom", P0)
+			char:SetAttribute("TenoSawFar", P1)
+			char:SetAttribute("TenoSawDir", dir)
+			char:SetAttribute("TenoSawReleasedAt", tr) -- last of the release: poses / FX
+			local function hits(pos, set, tn)
+				local n = 0
+				for _, m in ipairs(candidates(char)) do
+					if not set[m] and gap(m, pos) <= SAW_RADIUS then
+						set[m] = true
+						n += 1
+						addName(names, m)
+						damage(char, player, m, dmg, "sawclaw", tn)
+					end
+				end
+				return n
+			end
+			local endWhy = "caught"
+			-- out
+			local last, turn = P0, nil
+			while true do
+				local tn = now()
+				if blockedNow(char) == "dead" then endWhy = "dead" break end
+				local k = math.clamp((tn - tr) / SAW_OUT, 0, 1)
+				local u = 1 - (1 - k) * (1 - k)
+				local pos = P0:Lerp(P1, u) + side * SAW_CURVE * math.sin(math.pi * u) + Vector3.yAxis * 0.6 * math.sin(math.pi * u)
+				if sapBlocked(last, pos) then char:SetAttribute("TenoSawWallAt", tn) turn = last break end
+				nOut += hits(pos, hitOut, tn)
+				last = pos
+				if k >= 1 then turn = pos break end
+				RunService.Heartbeat:Wait()
+			end
+			char:SetAttribute("TenoSawHitsOut", nOut)
+			if endWhy == "caught" then
+				char:SetAttribute("TenoSawTurn", turn)
+				local tt = now() + SAW_HANG
+				char:SetAttribute("TenoSawTurnAt", tt)
+				while now() < tt do
+					nOut += hits(turn, hitOut, now())
+					RunService.Heartbeat:Wait()
+				end
+				char:SetAttribute("TenoSawHitsOut", nOut)
+				while true do
+					local tn = now()
+					if blockedNow(char) == "dead" then endWhy = "dead" break end
+					local H = hand() or turn
+					local k = math.clamp((tn - tt) / SAW_BACK, 0, 1)
+					local pos = turn:Lerp(H, k * k) - side * SAW_CURVE * math.sin(math.pi * k)
+					nBack += hits(pos, hitBack, tn)
+					if k >= 1 then break end
+					RunService.Heartbeat:Wait()
+				end
+			end
+			char:SetAttribute("TenoSawHitsBack", nBack)
+			char:SetAttribute("TenoSawTargets", table.concat(names, "|"))
+			char:SetAttribute("TenoSawEnd", endWhy)
+			char:SetAttribute("TenoSawCaughtAt", now())
+		end)
+	end)
+end
