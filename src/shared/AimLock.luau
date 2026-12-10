@@ -14,8 +14,16 @@
 -- clear(from, to): a world raycast that skips every player character, DinoIsland.Bots / TallGrass / Bushes, Workspace
 --   DinoFX_Local / DinoFX and parts with CanCollide false.
 -- Pure apart from reading the shared folder's attributes and the raycast.
+-- v1.1 (Kepu 2026-12-09 18:00, screen recording: "The troodon is literally shooting at nothing and I can't do anything about it
+--   unless the aim thingy comes on which I have to step into a way shorter range to do which doesn't make sense with the troodon
+--   being long ranged"; then picks "Each shot's own range", "Straight ahead as now"). Measured: the Troodon's Glow Pod flies
+--   TrooPodRange 80 studs (TroodonModelData 1.7) but every lock was capped at AimLockReach 40, so past 40 the pod flew straight
+--   to 80 with no lock. While the shared folder's attribute AimLockOwnRangeEnabled ~= false (AimLockShare 1.1, default true):
+--   M.ownRange() is true and pick() with a maxRange locks out to that maxRange (the shot's own range) instead of
+--   min(AimLockReach, maxRange); pick() without a maxRange still uses AimLockReach (40). false = 1.0 exactly.
 local M = {}
 M.Version = "1.0"
+M.Version = "1.1" -- v1.1 own-range lock (see the note above)
 M.CONE = 30
 M.REACH = 40
 
@@ -34,6 +42,10 @@ end
 function M.reach()
 	local f = folder()
 	return math.max(1, tonumber(f and f:GetAttribute("AimLockReach")) or M.REACH)
+end
+function M.ownRange() -- v1.1
+	local f = folder()
+	return f ~= nil and f:GetAttribute("AimLockOwnRangeEnabled") ~= false
 end
 
 local function now() return workspace:GetServerTimeNow() end
@@ -77,6 +89,7 @@ function M.pick(list, origin, fwd, ok, maxRange)
 	local cosA = math.cos(math.rad(M.cone()))
 	local reach = M.reach()
 	if tonumber(maxRange) then reach = math.min(reach, maxRange) end
+	if tonumber(maxRange) and M.ownRange() then reach = math.max(1, tonumber(maxRange)) end -- v1.1: the shot's own range
 	local best, bestD = nil, nil
 	for _, m in ipairs(list or {}) do
 		local r = typeof(m) == "Instance" and rootOf(m)

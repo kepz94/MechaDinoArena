@@ -56,6 +56,29 @@ local function mainOf(char) -- v1.1
 	if sp == "Raptor" and script:GetAttribute("AimLockHUDRaptorEnabled") ~= false then return "PounceMain" end
 	return MAIN[sp]
 end
+-- v1.2 (Kepu 2026-12-09 18:00 screen recording, the Troodon "shooting at nothing" past the 40-stud lock; picks "Each shot's own
+--   range", "Straight ahead as now"): while AimLock.ownRange() (AimLockShared AimLockOwnRangeEnabled ~= false, AimLock 1.1) and
+--   script attribute AimLockHUDOwnRangeEnabled ~= false (default true, read per tick), the bracket for a Troodon or a Dilo uses
+--   its main attack's own range, the same number its server locks with: Troodon TrooPodRange (22.5) x TrooStatEyesReach (1) x
+--   scale (TrooAttackServer 1.14; assumes its TrooAttackStatsEnabled is on, the default), Dilo DiloDartRange (30) x scale
+--   (DiloAttackServer 1.17). Every other dino (Raptor pounce, parts only) keeps AimLockReach (40). Diagnostic: script
+--   AimLockHUDReach (studs used by the last pick).
+if script:GetAttribute("AimLockHUDOwnRangeEnabled") == nil then script:SetAttribute("AimLockHUDOwnRangeEnabled", true) end
+script:SetAttribute("AimLockHUDVersion", "1.2")
+local function ownReach(char)
+	if script:GetAttribute("AimLockHUDOwnRangeEnabled") == false or not (AL.ownRange and AL.ownRange()) then return nil end
+	local sp = char:GetAttribute("Species")
+	local okS, s = pcall(function() return char:GetScale() end)
+	s = okS and s or 1
+	local r
+	if sp == "Troodon" then
+		r = math.max(0, tonumber(char:GetAttribute("TrooPodRange")) or 22.5) * math.max(0, tonumber(char:GetAttribute("TrooStatEyesReach")) or 1) * s
+	elseif sp == "Dilo" then
+		r = math.max(0, tonumber(char:GetAttribute("DiloDartRange")) or 30) * s
+	end
+	if r then script:SetAttribute("AimLockHUDReach", math.floor(r * 10 + 0.5) / 10) end
+	return r
+end
 local targetRef = script:FindFirstChild("AimLockTarget") or Instance.new("ObjectValue") -- v1.1
 targetRef.Name = "AimLockTarget"
 targetRef.Parent = script
@@ -192,6 +215,8 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	local target = AL.pick(enemies(char), root.Position, root.CFrame.LookVector)
+	local own = ownReach(char) -- v1.2: the main attack's own range (Troodon / Dilo)
+	if own then target = AL.pick(enemies(char), root.Position, root.CFrame.LookVector, nil, own) end
 	local tr = target and AL.rootOf(target)
 	if tr then
 		local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled

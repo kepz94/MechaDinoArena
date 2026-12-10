@@ -949,6 +949,7 @@ botHook(gooRemote):Connect(function(player, stamp)
 			end
 		end
 		do local al = aimLock() if al then target = al.pick(candidates(char), root.Position, fwd) end end -- v1.14
+		do local al = aimLock() if al and al.ownRange and al.ownRange() then target = al.pick(candidates(char), root.Position, fwd, nil, num(char, "GooAssistMax", 45) * s) end end -- v1.16: the goo's own range
 		land = groundBelow((target and rootOf(target).Position) or (root.Position + fwd * num(char, "GooToss", 30) * s))
 	end
 	local radius = math.max(1, num(char, "GooRadius", 8)) * s
@@ -1134,3 +1135,8 @@ script:SetAttribute("HerreraMovesServerVersion", "1.15") -- v1.15 Stun Breaker p
 --   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
 --   sets the bot on the tree top). Switch: script attribute HerreraMovesSkipTreesEnabled (default true, read per use; false = v1.14).
 --   Diagnostics: script HerreraMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), HerreraMovesLastLift (studs).
+script:SetAttribute("HerreraMovesServerVersion", "1.16") -- v1.16 Goo locks out to its own range (GooAssistMax x scale)
+-- v1.16 (Kepu 2026-12-09 18:00 screen recording: the Troodon "shooting at nothing" because every lock stopped at 40 studs; picks
+--   "Each shot's own range", "Straight ahead as now"): while AimLock.ownRange() (AimLock 1.1, AimLockShared AimLockOwnRangeEnabled
+--   ~= false, default true) the AimLock pick gets this shot's own range as maxRange, so it locks as far as the shot goes. No lock = the
+--   shot goes as before. false = the previous version exactly.

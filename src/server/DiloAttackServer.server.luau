@@ -530,6 +530,9 @@ local function pickTarget(char, from, fwd)
 	local al = aimLock() -- v1.16
 	if al then
 		local r = char:FindFirstChild("HumanoidRootPart")
+		if al.ownRange and al.ownRange() then -- v1.17: lock out to the spit's own range (DiloDartRange x scale)
+			return (al.pick(candidates(char), r and r.Position or from, fwd, nil, math.max(0, get(char, "DiloDartRange")) * char:GetScale()))
+		end
 		return (al.pick(candidates(char), r and r.Position or from, fwd))
 	end
 	local s = char:GetScale()
@@ -1031,3 +1034,8 @@ script:SetAttribute("DiloAttackServerVersion", "1.16") -- v1.16 AimLock (one 30 
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("DiloAttackServerVersion", "1.17") -- v1.17 the spit locks out to its own range (DiloDartRange x scale)
+-- v1.17 (Kepu 2026-12-09 18:00 screen recording: the Troodon "shooting at nothing" because every lock stopped at 40 studs; picks
+--   "Each shot's own range", "Straight ahead as now"): while AimLock.ownRange() (AimLock 1.1, AimLockShared AimLockOwnRangeEnabled
+--   ~= false, default true) the AimLock pick gets this shot's own range as maxRange, so it locks as far as the shot goes. No lock = the
+--   shot goes as before. false = the previous version exactly.

@@ -35,4 +35,15 @@ local function mirror()
 end
 mirror()
 script.AttributeChanged:Connect(mirror)
+-- v1.1 (Kepu 2026-12-09 18:00 "Each shot's own range", see AimLock 1.1): one more mirrored setting, AimLockOwnRangeEnabled
+--   (default true: a shot locks out to its own range; false = AimLock 1.0's min(AimLockReach, range)). Same mirror rule.
+script:SetAttribute("AimLockShareVersion", "1.1")
+if script:GetAttribute("AimLockOwnRangeEnabled") == nil then script:SetAttribute("AimLockOwnRangeEnabled", true) end
+local function mirrorOwn()
+	if f:GetAttribute("AimLockOwnRangeEnabled") ~= script:GetAttribute("AimLockOwnRangeEnabled") then
+		f:SetAttribute("AimLockOwnRangeEnabled", script:GetAttribute("AimLockOwnRangeEnabled"))
+	end
+end
+mirrorOwn()
+script:GetAttributeChangedSignal("AimLockOwnRangeEnabled"):Connect(mirrorOwn)
 script:SetAttribute("AimLockShareState", "ok")

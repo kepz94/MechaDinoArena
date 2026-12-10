@@ -588,6 +588,9 @@ local function pickTarget(char, root, fwd)
 	local hi = math.max(0, get(char, "TrooAssistMax")) * s
 	local z = {owner = char, player = Players:GetPlayerFromCharacter(char)}
 	local al = aimLock() -- v1.13
+	if al and al.ownRange and al.ownRange() then -- v1.14: lock out to the pod's own range (TrooPodRange x scale, Hunter's Eyes incl.)
+		return (al.pick(everyone(char), root.Position, fwd, function(m) return mayHarm(z, m) end, math.max(0, get(char, "TrooPodRange")) * s))
+	end
 	if al then return (al.pick(everyone(char), root.Position, fwd, function(m) return mayHarm(z, m) end)) end
 	local best, bestD = nil, math.huge
 	for _, m in ipairs(everyone(char)) do
@@ -1164,3 +1167,8 @@ script:SetAttribute("TrooAttackServerVersion", "1.13") -- v1.13 AimLock (one 30 
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("TrooAttackServerVersion", "1.14") -- v1.14 the pod locks out to its own range (TrooPodRange x scale)
+-- v1.14 (Kepu 2026-12-09 18:00 screen recording: the Troodon "shooting at nothing" because every lock stopped at 40 studs; picks
+--   "Each shot's own range", "Straight ahead as now"): while AimLock.ownRange() (AimLock 1.1, AimLockShared AimLockOwnRangeEnabled
+--   ~= false, default true) the AimLock pick gets this shot's own range as maxRange, so it locks as far as the shot goes. No lock = the
+--   shot goes as before. false = the previous version exactly.
