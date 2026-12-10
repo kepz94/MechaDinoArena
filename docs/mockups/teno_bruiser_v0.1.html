@@ -1,0 +1,177 @@
+<title>Teno Bruiser Rework</title>
+<meta name="claude:search" content="Clickable design review for the Mecha Dino Arena Tenontosaurus rework: three kit directions (Brawler, Tail Fighter, Tune only) with health and speed against the roster, a playable top-down attack demo comparing today's scratch with the new base attack (timing, reach, hit or miss), and the seven mecha parts with what changes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Montserrat:wght@700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef1ee;--ink:#15191a;--soft:#5b6661;--panel:#ffffff;--line:#d5dcd8;--hud:#f2bd2c;--hudInk:#14181d;--red:#ff4d5e;--teal:#2bb3a3;--orange:#ff9b2e;--new:#1f8f4e;--newBg:#e3f5ea;--cut:#b3443a;--field:#4f9a4a;--fieldDark:#3f7f3b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1110;--ink:#e8ece9;--soft:#9aa7a1;--panel:#161c1a;--line:#27302d;--new:#58d08b;--newBg:#173322;--cut:#ff8a7f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1110;--ink:#e8ece9;--soft:#9aa7a1;--panel:#161c1a;--line:#27302d;--new:#58d08b;--newBg:#173322;--cut:#ff8a7f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:800 clamp(26px,3.2vw,40px)/1.1 Montserrat,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:800 19px Montserrat,sans-serif;margin:0 0 10px}
+.lede{color:var(--soft);margin:0 0 18px;max-width:72ch}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 14px Inter,sans-serif;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;margin-top:18px}
+@media(max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.opt h3{font:800 18px Montserrat,sans-serif;margin:0 0 4px}
+.opt p{margin:0 0 6px;color:var(--soft);font-size:14.5px}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.stage{position:relative;background:var(--field);border-radius:12px;overflow:hidden;aspect-ratio:16/9}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{font:700 14px Inter,sans-serif;padding:10px 16px;border-radius:10px;border:0;background:var(--hud);color:var(--hudInk);cursor:pointer;min-height:44px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+.lbl{font-weight:600;font-size:14px;display:flex;justify-content:space-between;margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--hud);height:32px}
+.timeline{display:grid;grid-template-columns:72px 1fr;gap:6px 10px;align-items:center;margin-top:12px;font-size:13px}
+.track{position:relative;height:14px;background:var(--bg);border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+.track i{position:absolute;top:0;bottom:0}
+.track .hit{width:3px;background:var(--red)}
+.result{font:700 14px Inter,sans-serif;margin-top:10px;min-height:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft)}
+.chg{color:var(--new);font-weight:700}
+.old{color:var(--soft);text-decoration:line-through;margin-right:6px}
+.pill{display:inline-block;font:700 11px Inter,sans-serif;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.pill.new{background:var(--newBg);color:var(--new)}
+.pill.same{background:var(--bg);color:var(--soft);border:1px solid var(--line)}
+.bars{display:grid;grid-template-columns:86px 1fr 58px;gap:6px 10px;align-items:center;font-size:13px}
+.bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--soft)}
+.bar.me i{background:var(--hud)}
+.scroll{overflow-x:auto}
+</style>
+
+<div class="band">
+  <h1>Teno bruiser rework</h1>
+  <p class="lede">Kepu 2026-12-09: the Teno is too passive. Goal: less health (110), more mobile, more attacking options, and a base attack you can see from your own camera that reaches farther. Pick a direction. Each one shows the kit, a playable attack demo against today's scratch, and what happens to the 7 mecha parts.</p>
+  <div class="seg" id="opts"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Base attack demo (top-down)</h2>
+      <div class="stage"><svg id="svg" viewBox="0 0 640 360" aria-label="Top-down attack demo"></svg></div>
+      <div class="ctl">
+        <button class="btn" id="play">Play ATTACK</button>
+        <div class="seg" id="which"></div>
+        <label class="chk"><input type="checkbox" id="slow"> Slow motion (4x)</label>
+      </div>
+      <div class="lbl"><span>Enemy distance (studs, from the Teno's chest)</span><span id="dv"></span></div>
+      <input type="range" id="dist" min="4" max="30" value="14" aria-label="Enemy distance in studs">
+      <div class="timeline" id="tl"></div>
+      <div class="result" id="res"></div>
+    </div>
+    <div class="panel">
+      <div class="opt" id="optText"></div>
+      <h2 style="margin-top:14px">Health and speed vs the roster</h2>
+      <div class="bars" id="bars"></div>
+      <h2 style="margin-top:16px">Base kit</h2>
+      <div class="scroll"><table id="kit"></table></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <h2>The 7 mecha parts</h2>
+    <div class="scroll"><table id="parts"></table></div>
+  </div>
+</div>
+
+<script>
+const ROSTER=[["Herrera",40,90],["Troodon",55,86],["Dilo",70,78],["Therizino",80,78],["Pachy",90,56]];
+const TODAY={name:"Today's scratch",wind:.12,swipe:.10,rec:.25,reach:11,arc:90,lunge:0,dmg:12,trail:false};
+const OPT={
+ A:{name:"A · Brawler",rec:1,blurb:"Closes the gap and keeps swinging. Each ATTACK tap lunges forward with a big two-claw rake you can see, and two passive parts become a charge and a spin attack.",
+  hp:110,run:76,walk:42,
+  atk:{name:"Rake & Lunge",wind:.18,swipe:.15,rec:.30,reach:16,arc:120,lunge:8,dmg:14,trail:true},
+  kit:[["ATTACK tap","Scratch: 12 dmg, 0.47 s, hits at 0.17 s, ~11 studs, 90° cone","Rake & Lunge: lunges 8 studs and rakes with both claws. 14 dmg, 0.63 s, hits at 0.26 s, 16 studs, 120° cone, white rake trail"],
+       ["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","76"],["Health","150","110"]],
+  parts:{tbellow:["Stampede","Button: charge 45 studs ahead in 1 s. Dinos in the way take 10 damage and are knocked aside. Recharges in 12 s"],
+         tchallenge:["Tail Sweep","Button: spin a full circle with the tail. 14 damage in 16 studs and a 12-stud knockback. Recharges in 10 s"]}},
+ B:{name:"B · Tail Fighter",rec:0,blurb:"The tail becomes the main weapon. ATTACK whips the tail across the front in a wide arc that is easy to see and hard to dodge. One part turns into a dash.",
+  hp:110,run:72,walk:40,
+  atk:{name:"Tail Lash",wind:.22,swipe:.18,rec:.30,reach:20,arc:160,lunge:0,dmg:11,trail:true},
+  kit:[["ATTACK tap","Scratch: 12 dmg, 0.47 s, hits at 0.17 s, ~11 studs, 90° cone","Tail Lash: pivots and whips the tail across the front. 11 dmg, 0.70 s, hits at 0.31 s, 20 studs, 160° arc, tail trail"],
+       ["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","72"],["Health","150","110"]],
+  parts:{tchallenge:["Bull Rush","Button: dash 25 studs ahead. The first dino you hit is stunned 0.75 s and takes 8 damage. Recharges in 9 s"]}},
+ C:{name:"C · Tune only",rec:0,blurb:"Same kit, better numbers. The scratch is slower to read, reaches farther and steps forward a little. Parts keep their jobs, but the passive ones also help you attack.",
+  hp:110,run:74,walk:40,
+  atk:{name:"Scratch (tuned)",wind:.16,swipe:.12,rec:.30,reach:15,arc:100,lunge:4,dmg:12,trail:true},
+  kit:[["ATTACK tap","Scratch: 12 dmg, 0.47 s, hits at 0.17 s, ~11 studs, 90° cone","Scratch: 12 dmg, 0.58 s, hits at 0.22 s, 15 studs, 100° cone, 4-stud step, rake trail"],
+       ["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","74"],["Health","150","110"]],
+  parts:{tbellow:["Herd Bellow","Same, plus the Teno's next 3 scratches deal +50% damage"],
+         tchallenge:["Challenge Call","Same, plus marked enemies take +25% damage from you"]}}
+};
+const PARTS=[["tgrab","Tail Grab & Fling","attack","Grab the nearest raptor-size dino within 12 studs with the tail and fling it 30 studs ahead. 8 damage, 1 s stun. 16 s"],
+ ["tmortar","Boulder Mortar","attack","Lob a boulder at the nearest enemy in front, up to 60 studs. 12 damage, 10-stud splash, 30% slow 2 s. 14 s"],
+ ["tstomp","Stomp Shockwave","defense","Rear up and stomp: 14-stud shockwave, 6 damage, 0.5 s stun, knocks off latched raptors. 15 s"],
+ ["tbellow","Herd Bellow","health","You and squadmates within 25 studs take 50% less damage and run 50% faster for 4 s. 30 s"],
+ ["tchallenge","Challenge Call","defense","Enemies within 30 studs are marked 5 s: 40% less damage, bots go for you. 20 s"],
+ ["tleap","Hydraulic Leap","speed","Fires through JUMP: 40-stud leap, landing tail slam 10 damage in 12 studs. 6 s"],
+ ["tmud","Shield Armor","defense","Purple shield 8 s blocks your next 3 hits; each blocked hit slows enemies within 15 studs. 20 s"]];
+let opt="A",which="new",anim=null;
+const $=id=>document.getElementById(id);
+function seg(el,items,get,set){el.innerHTML="";items.forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",get()===v);b.onclick=()=>{set(v);render()};el.appendChild(b)})}
+function atk(){return which==="new"?OPT[opt].atk:TODAY}
+function render(){
+ seg($("opts"),Object.keys(OPT).map(k=>[k,OPT[k].name+(OPT[k].rec?" (recommended)":"")]),()=>opt,v=>opt=v);
+ seg($("which"),[["today","Today"],["new","New"]],()=>which,v=>which=v);
+ const o=OPT[opt];
+ $("optText").innerHTML=`<h3>${o.name}${o.rec?'<span class="rec">Recommended</span>':""}</h3><p>${o.blurb}</p>`;
+ const rows=[...ROSTER,["Teno today",150,66],["Teno "+opt,o.hp,o.run]];
+ $("bars").innerHTML=rows.map(r=>`<span>${r[0]}</span><div class="bar${r[0].startsWith("Teno")?" me":""}"><i style="width:${r[1]/150*100}%"></i></div><span>${r[1]} HP</span>`).join("")+
+  rows.map(r=>`<span>${r[0]}</span><div class="bar${r[0].startsWith("Teno")?" me":""}"><i style="width:${r[2]/90*100}%"></i></div><span>${r[2]}</span>`).join("");
+ $("kit").innerHTML="<tr><th>Slot</th><th>Today</th><th>New</th></tr>"+o.kit.map(k=>`<tr><td>${k[0]}</td><td>${k[1]}</td><td class="${k[2]==="Same"?"":"chg"}">${k[2]}</td></tr>`).join("");
+ $("parts").innerHTML="<tr><th>Part</th><th>Today</th><th>"+o.name+"</th></tr>"+PARTS.map(p=>{const c=o.parts[p[0]];
+  return `<tr><td>${p[1]}<br><small style="color:var(--soft)">${p[2]}</small></td><td>${p[3]}</td><td>${c?`<span class="chg">${c[0]}</span><span class="pill new">changed</span><br>${c[1]}`:'<span class="pill same">same</span>'}</td></tr>`}).join("");
+ const a=atk(),tot=a.wind+a.swipe+a.rec;
+ $("tl").innerHTML=[["Today",TODAY],[OPT[opt].atk.name,OPT[opt].atk]].map(([n,x])=>{const t=x.wind+x.swipe+x.rec,w=t/0.8*100;
+  return `<span>${n}</span><div class="track"><i style="left:0;width:${x.wind/0.8*100}%;background:#c9d2cc"></i><i style="left:${x.wind/0.8*100}%;width:${x.swipe/0.8*100}%;background:var(--hud)"></i><i style="left:${(x.wind+x.swipe)/0.8*100}%;width:${x.rec/0.8*100}%;background:#9fb0a6"></i><i class="hit" style="left:${(x.wind+x.swipe*.5)/0.8*100}%"></i></div>`}).join("")+
+  `<span></span><small style="color:var(--soft)">grey = wind-up, yellow = swipe, red line = hit lands, bar = 0.8 s</small>`;
+ $("dv").textContent=$("dist").value+" studs";
+ draw(0,false);
+}
+const S=9; // px per stud
+function draw(t,playing){
+ const a=atk(),d=+$("dist").value,svg=$("svg");
+ const cx=150,cy=180;
+ const lungeNow=playing?a.lunge*Math.min(1,t/(a.wind+a.swipe)):0;
+ const tx=cx+lungeNow*S;
+ let swing=0,showArc=false;
+ if(playing){if(t<a.wind)swing=-(t/a.wind);else if(t<a.wind+a.swipe){swing=-1+2*((t-a.wind)/a.swipe);showArc=true}else swing=1-((t-a.wind-a.swipe)/a.rec)}
+ const half=a.arc/2*Math.PI/180;
+ const ang=swing*half;
+ const ex=cx+d*S;
+ const reachPx=a.reach*S;
+ let arcPath="";
+ if(showArc&&a.trail){const s=-half,e=ang;const r=reachPx;arcPath=`<path d="M ${tx+r*Math.cos(s)} ${cy+r*Math.sin(s)} A ${r} ${r} 0 0 1 ${tx+r*Math.cos(e)} ${cy+r*Math.sin(e)}" stroke="rgba(255,255,255,.85)" stroke-width="10" fill="none" stroke-linecap="round"/>`}
+ const hitT=a.wind+a.swipe*.5,hit=playing&&t>=hitT;
+ const inReach=(d-lungeAt(a))<=a.reach;
+ svg.innerHTML=`
+  <rect width="640" height="360" fill="var(--field)"/>
+  ${[...Array(8)].map((_,i)=>`<line x1="${cx+i*5*S}" y1="20" x2="${cx+i*5*S}" y2="340" stroke="var(--fieldDark)" stroke-width="1"/>`).join("")}
+  ${[...Array(8)].map((_,i)=>`<text x="${cx+i*5*S+3}" y="34" font-size="11" fill="#e9f5e6" font-family="Inter">${i*5}</text>`).join("")}
+  <path d="M ${tx} ${cy} L ${tx+reachPx*Math.cos(-half)} ${cy+reachPx*Math.sin(-half)} A ${reachPx} ${reachPx} 0 0 1 ${tx+reachPx*Math.cos(half)} ${cy+reachPx*Math.sin(half)} Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.35)" stroke-dasharray="5 5"/>
+  ${arcPath}
+  <g transform="translate(${tx} ${cy})">
+   <path d="M -90 0 Q -60 -10 -30 -14 L 30 -16 Q 48 -12 52 0 Q 48 12 30 16 L -30 14 Q -60 10 -90 0 Z" fill="#7a8f4a" stroke="#4d5c2c" stroke-width="2"/>
+   <ellipse cx="62" cy="0" rx="14" ry="9" fill="#7a8f4a" stroke="#4d5c2c" stroke-width="2"/>
+   <g transform="rotate(${ang*180/Math.PI})"><line x1="20" y1="0" x2="${Math.min(reachPx,a.reach*S)}" y2="0" stroke="${showArc?"#ffffff":"rgba(255,255,255,.0)"}" stroke-width="4" stroke-linecap="round"/></g>
+  </g>
+  <g transform="translate(${ex} ${cy})"><circle r="16" fill="${hit&&inReach?"var(--red)":"#7a5bb8"}" stroke="#3b2a60" stroke-width="2"/><text y="34" text-anchor="middle" font-size="12" fill="#fff" font-family="Inter" font-weight="700">enemy</text></g>
+  <text x="16" y="344" font-size="13" fill="#fff" font-family="Inter" font-weight="700">${a.name} · ${(a.wind+a.swipe+a.rec).toFixed(2)} s · reach ${a.reach} studs${a.lunge?` · lunge ${a.lunge}`:""}</text>`;
+ if(!playing){$("res").textContent=""}
+ else if(t>=hitT){$("res").innerHTML=inReach?`<span style="color:var(--new)">Hit: ${a.dmg} damage at ${hitT.toFixed(2)} s</span>`:`<span style="color:var(--cut)">Miss: the enemy is ${d} studs away, out of reach</span>`}
+}
+function lungeAt(a){return a.lunge}
+$("play").onclick=()=>{cancelAnimationFrame(anim);const a=atk(),tot=a.wind+a.swipe+a.rec,slow=$("slow").checked?4:1;const t0=performance.now();
+ const step=n=>{const t=(n-t0)/1000/slow;if(t<=tot){draw(t,true);anim=requestAnimationFrame(step)}else draw(tot,true)};anim=requestAnimationFrame(step)};
+$("dist").oninput=render;
+render();
+</script>
