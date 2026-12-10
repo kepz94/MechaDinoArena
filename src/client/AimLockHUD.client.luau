@@ -289,6 +289,64 @@ local function clearRings()
 	for n = 1, 2 do setPull(setRing(n, false), false) end
 	if script:GetAttribute("AimLockHUDRings") ~= "" then script:SetAttribute("AimLockHUDRings", "") end
 end
+-- v1.4 (MDA-622; Kepu 2026-12-09 18:47 "I have a problem with the aim marker showing even tho my attack is on cool down";
+--   pick "Hide it"): while script attribute AimLockHUDReadyOnlyEnabled ~= false (default true, read per tick) the 1.3 plan keeps
+--   only the moves that are ready to fire right now, so the marker, the ATTACK glow, the button rings and the pull-label tint
+--   come only from ready moves, and nothing ready = no marker. Ready means what the buttons already show:
+--   * Troodon pod: a charge left (TrooLocalLeft, else TrooPodLeft) > 0 (ArenaTouch 1.18 dims the ATTACK at 0);
+--   * Dilo spit: not reloading (DiloLocalSpitReloadAt in the past while DiloLocalSpitMag >= 1) and the dart refilled:
+--     now - DiloLocalDartAt >= DiloDartCooldown (DiloSpitGap while DiloSpitOnly), or DiloDartReadyAt newer than DiloLocalDartAt
+--     (ArenaTouch's "ready" rule);
+--   * Raptor pounce: PouncePredictedAt + PounceCooldown (3) <= now (ArenaTouch's move timer);
+--   * a part: its MechaButtons label is not dimmed (Slot_n.Main / Slot_n.Pull TextTransparency < 0.45; MechaButtons sets 0.5
+--     while the part is not ready); no MechaButtons button = counted ready (1.3).
+--   false = 1.3 exactly. Diagnostic: script AimLockHUDReady ("main,1,p2" style list of ready reaching moves considered).
+if script:GetAttribute("AimLockHUDReadyOnlyEnabled") == nil then script:SetAttribute("AimLockHUDReadyOnlyEnabled", true) end
+script:SetAttribute("AimLockHUDVersion", "1.4")
+local function mainReady(char)
+	local sp = char:GetAttribute("Species")
+	local now = workspace:GetServerTimeNow()
+	if sp == "Troodon" then
+		local maxC = math.clamp(math.floor(tonumber(char:GetAttribute("TrooPodCharges")) or 2), 1, 3)
+		local nowC = math.floor(tonumber(char:GetAttribute("TrooLocalLeft")) or tonumber(char:GetAttribute("TrooPodLeft")) or maxC)
+		return nowC > 0
+	elseif sp == "Dilo" then
+		local mag = math.floor(tonumber(char:GetAttribute("DiloLocalSpitMag")) or 0)
+		if mag >= 1 and (tonumber(char:GetAttribute("DiloLocalSpitReloadAt")) or 0) > now then return false end
+		local cd = math.max(0.01, tonumber(char:GetAttribute("DiloDartCooldown")) or 1.5)
+		if char:GetAttribute("DiloSpitOnly") == true then cd = math.max(0.01, tonumber(char:GetAttribute("DiloSpitGap")) or 0.35) end
+		local last = tonumber(char:GetAttribute("DiloLocalDartAt")) or -math.huge
+		if (tonumber(char:GetAttribute("DiloDartReadyAt")) or -math.huge) > last then return true end
+		return now - last >= cd
+	elseif sp == "Raptor" then
+		local st = char:GetAttribute("PouncePredictedAt")
+		local cd = tonumber(char:GetAttribute("PounceCooldown")) or 3
+		return not (typeof(st) == "number" and st + cd > now)
+	end
+	return true
+end
+local function labelReady(n, which)
+	local b = partBtn(n)
+	local l = b and b:FindFirstChild(which)
+	if not (l and l:IsA("TextLabel")) then return true end
+	return l.TextTransparency < 0.45
+end
+local function applyReady(char, plan)
+	if script:GetAttribute("AimLockHUDReadyOnlyEnabled") == false then return end
+	local ready = {}
+	if plan.main and not mainReady(char) then plan.main = nil end
+	if plan.main then table.insert(ready, "main") end
+	for n = 1, 4 do
+		if plan.slots[n] then
+			local ok = n <= 2 and labelReady(n, "Main") or (n > 2 and labelReady(n - 2, "Pull"))
+			if not ok then plan.slots[n] = nil else table.insert(ready, n <= 2 and tostring(n) or ("p" .. (n - 2))) end
+		end
+	end
+	plan.max = plan.main or 0
+	for n = 1, 4 do if plan.slots[n] and plan.slots[n] > plan.max then plan.max = plan.slots[n] end end
+	local s = table.concat(ready, ",")
+	if script:GetAttribute("AimLockHUDReady") ~= s then script:SetAttribute("AimLockHUDReady", s) end
+end
 
 local acc = 0
 RunService.RenderStepped:Connect(function(dt)
@@ -322,6 +380,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if own then target = AL.pick(enemies(char), root.Position, root.CFrame.LookVector, nil, own) end
 	local mainOk = true -- v1.3: the main attack reaches the target (always true in 1.2)
 	local plan = ringsOn() and reachPlan(char) or nil -- v1.3
+	if plan then applyReady(char, plan) end -- v1.4: only moves ready to fire
 	if plan then
 		script:SetAttribute("AimLockHUDMaxReach", math.floor(plan.max * 10 + 0.5) / 10)
 		target = plan.max > 0 and AL.pick(enemies(char), root.Position, root.CFrame.LookVector, nil, plan.max) or nil
