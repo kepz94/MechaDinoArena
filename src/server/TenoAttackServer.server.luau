@@ -126,6 +126,19 @@ VERSION = "1.8" -- v1.8 armor on every hit (MDA-366)
 --   Wiry Frame = the victim's StatDamageTakenMul) now cuts scratches and tail slams (damage):
 --   damage x BoneCrest.armor(victim) (ServerStorage.DinoArcade.BoneCrest 1.7, one shared call). Switch: script attribute
 --   TenoAttackServerArmorAllEnabled (default true, read at each hit; false = 1.7). Diagnostic: script TenoAttackServerArmorCuts (count of hits cut).
+-- v1.12 (Kepu 2026-12-09 17:02 "I was watching a patchy fight a teno and it's sinking through the map as it's walking totally
+--   disappears then pops up out of nowhere somewhere else"). Measured in Studio: a Pachy bot under JungleTree_57 (root y 17.7,
+--   grass 14.0): groundY's ray (from 40 studs over the root, trees not left out) stopped on Trees.JungleTree_57.Canopy at y 53.0
+--   -> lift -35.3, so a scratch shove / tail slam toss slid the bot to groundY(land) + lift = 35 studs under the ground (seen as
+--   sinking while it moves, then gone; PracticeBrain2's stuck ladder rescue later puts it back elsewhere = "pops up"). The same
+--   bug TenoMovesServer 1.18 fixed for the Tail Grab. While script attribute TenoAttackSkipTreesEnabled ~= false (default true,
+--   read at each shove / toss; botLiftAndLand):
+--   * the bot's lift is measured by a ray down from 1 stud over its own root, so nothing above it counts;
+--   * the landing ground ray (from 40 over, as before) also leaves out Workspace.DinoIsland.Trees, so a bot is not set on a
+--     canopy;
+--   * a lift under 0 is taken as 0 (the root on the ground line, never under it).
+--   false = 1.11's rays exactly. Diagnostics: script TenoAttackTreeSkips (count of shoves / tosses whose 1.11 lift or landing
+--   differed by more than 0.5 studs), TenoAttackLastLift (studs, the last lift used).
 local sapBlocked do
 	local mod
 	sapBlocked = function(from, to)
@@ -329,6 +342,34 @@ local function groundY(pos, fallback)
 	local g = workspace:Raycast(Vector3.new(pos.X, pos.Y + 40, pos.Z), Vector3.new(0, -160, 0), rayParams)
 	return g and g.Position.Y or fallback
 end
+-- v1.12: bot shove / toss ground (see the header); call setExclude first, as for groundY
+if script:GetAttribute("TenoAttackSkipTreesEnabled") == nil then script:SetAttribute("TenoAttackSkipTreesEnabled", true) end
+local treeRayParams = RaycastParams.new()
+treeRayParams.FilterType = Enum.RaycastFilterType.Exclude
+local function treeExclude()
+	local ex = table.clone(rayParams.FilterDescendantsInstances)
+	local isl = workspace:FindFirstChild("DinoIsland")
+	local trees = isl and isl:FindFirstChild("Trees")
+	if trees then table.insert(ex, trees) end
+	treeRayParams.FilterDescendantsInstances = ex
+	return treeRayParams
+end
+-- returns lift, landY (the root's landing height); land = the landing column, landFrom = where 1.11's landing ray was measured from
+local function botLiftAndLand(start, land, landFrom)
+	local oldLift = start.Y - groundY(start, start.Y - 3)
+	local oldLandY = groundY(landFrom, start.Y - oldLift)
+	if script:GetAttribute("TenoAttackSkipTreesEnabled") == false then return oldLift, oldLandY + oldLift end
+	local p = treeExclude()
+	local g0 = workspace:Raycast(start + Vector3.new(0, 1, 0), Vector3.new(0, -160, 0), p) -- botStartGroundY
+	local lift = math.max(0, g0 and (start.Y - g0.Position.Y) or 3)
+	local g1 = workspace:Raycast(Vector3.new(land.X, landFrom.Y + 40, land.Z), Vector3.new(0, -160, 0), p) -- botLandGroundY
+	local landY = (g1 and g1.Position.Y or (start.Y - lift)) + lift
+	if math.abs(lift - oldLift) > 0.5 or math.abs(landY - (oldLandY + oldLift)) > 0.5 then
+		script:SetAttribute("TenoAttackTreeSkips", (script:GetAttribute("TenoAttackTreeSkips") or 0) + 1)
+	end
+	script:SetAttribute("TenoAttackLastLift", math.floor(lift * 10 + 0.5) / 10)
+	return lift, landY
+end
 
 -- shove (scratch) and toss (slam) ------------------------------------------------------------------------------------------
 local function shove(src, m, dist, t) -- HerreraMovesServer 1.1 push's pattern
@@ -348,8 +389,8 @@ local function shove(src, m, dist, t) -- HerreraMovesServer 1.1 push's pattern
 	away = away.Magnitude > 1e-3 and away.Unit or Vector3.zAxis
 	local land = start + away * dist
 	setExclude({src, m})
-	local lift = start.Y - groundY(start, start.Y - 3)
-	local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+	local _, landY = botLiftAndLand(start, land, land) -- v1.12 (1.11: groundY at start and land)
+	local landPos = Vector3.new(land.X, landY, land.Z)
 	local rot = mRoot.CFrame - mRoot.Position
 	mRoot.Anchored = true
 	task.spawn(function()
@@ -387,8 +428,8 @@ local function tossBot(m, from, dist, stun)
 	local land = flat(start) + away * dist
 	land = Vector3.new(math.clamp(land.X, -limit, limit), 0, math.clamp(land.Z, -limit, limit))
 	setExclude({m})
-	local lift = start.Y - groundY(start, start.Y - 3)
-	local landPos = Vector3.new(land.X, groundY(Vector3.new(land.X, start.Y, land.Z), start.Y - lift) + lift, land.Z)
+	local _, landY = botLiftAndLand(start, land, Vector3.new(land.X, start.Y, land.Z)) -- v1.12 (1.11: groundY at start and land)
+	local landPos = Vector3.new(land.X, landY, land.Z)
 	local rot = CFrame.lookAt(Vector3.zero, -away) -- faces the teno, flies backward
 	hrp.Anchored = true
 	m:SetAttribute("StunnedUntil", math.max(num(m, "StunnedUntil", 0), t + TOSS_TIME + stun))
@@ -906,3 +947,4 @@ script:SetAttribute("TenoAttackServerVersion", "1.11") -- v1.11 pre-match lock
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("TenoAttackServerVersion", "1.12") -- v1.12 bot shove / toss ground skips trees (see the header)

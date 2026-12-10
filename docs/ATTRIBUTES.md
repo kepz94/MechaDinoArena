@@ -3822,3 +3822,4 @@ Model numbers are generator output (old version = the flag in the last column, b
 - DiloMovesServer 1.19 (script attribute): `DiloJetsTrailAsyncEnabled` (true, read per use; false = 1.18 handler waits out the jets trail).
 - PracticeKit 1.7 (PracticeServer attributes): `PrJetsStaleGuardEnabled` (true, per use), `PrJetsStaleDist` (12 studs). Diagnostic: PracticeServer `PrJetsStaleFixes` (count).
 - BotDownHold 1.1 (script attribute): `BotDownGroundFitEnabled` (true, read when a bot goes down; false = 1.0 lying height). Diagnostic: bot attribute `BotDownLift` (studs added).
+- TenoAttackServer 1.12 (script attribute): `TenoAttackSkipTreesEnabled` (true, read at each bot shove / toss; false = 1.11 ground rays). Diagnostics: `TenoAttackTreeSkips` (count where 1.11's lift or landing differed by > 0.5 studs), `TenoAttackLastLift` (studs).
