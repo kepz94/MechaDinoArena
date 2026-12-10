@@ -188,6 +188,108 @@ local function glow(char, on)
 	end
 end
 
+-- v1.3 (MDA-622; Kepu 2026-12-09 18:21 "A" on mockup docs/mockups/aim_lock_parts_v0.1 "A · Ring on each button that reaches"):
+--   while script attribute AimLockHUDPartRingsEnabled ~= false (default true, read per tick), AimLock.ownRange() and
+--   AimLockHUDOwnRangeEnabled ~= false:
+--   * reaches: the main attack (mainOf: Troodon / Dilo = ownReach, Raptor pounce = AimLockReach 40) and every snapping part in
+--     SkillSlot1..4 at its own range, the same number its server locks with (PART_REACH below; studs, flat; "x s" = x the
+--     dino's scale). Shock Cannon assumes ScreechServer's ScreechShockCannonEnabled (default on: always the full range).
+--   * the bracket: AimLock pick out to the longest of those reaches (the nearest enemy in the cone wins, as before);
+--   * the main ATTACK glow and the AimLockTarget ObjectValue (the Raptor pounce steering, MDA-620) only when the target is
+--     within the main attack's reach;
+--   * part buttons (MechaButtons Slot_1 / Slot_2): a red ring (a Frame "AimLockRing_<n>" laid over the button, UICorner 0.22,
+--     red UIStroke 4) while the tap part (slot n) reaches the target; the button's "Pull" label turns red while the pull part
+--     (slot n + 2) reaches it (only when the label shows its normal colour, so MechaButtons' white while pulling and the Teno
+--     grab green still win; put back to its normal colour after).
+--   false = 1.2 exactly (no rings). Diagnostics: script AimLockHUDMaxReach (studs), AimLockHUDRings ("1,p2" style list of
+--   lit buttons: n = tap ring, pn = pull label).
+if script:GetAttribute("AimLockHUDPartRingsEnabled") == nil then script:SetAttribute("AimLockHUDPartRingsEnabled", true) end
+script:SetAttribute("AimLockHUDVersion", "1.3")
+local function attrN(char, k, d) return tonumber(char:GetAttribute(k)) or d end
+local PART_REACH = { -- id -> function(char, s): the server's lock range for that part
+	screech = function(c) return math.max(8, attrN(c, "ScreechRange", 50)) end, -- ScreechServer: maxR (Shock Cannon = full range)
+	hookarm = function(c) return attrN(c, "HookRange", 60) end, -- HookServer
+	ink = function(c) return attrN(c, "InkRange", 60) end, -- InkServer
+	quills = function(c, s) return math.max(1, attrN(c, "QuillRange", 40)) * s end, -- HerreraMovesServer quills
+	goo = function(c, s) return attrN(c, "GooAssistMax", 45) * s end, -- HerreraMovesServer 1.16 Goo
+	tmortar = function(c) return attrN(c, "TenoMortarRange", 60) end, -- TenoMovesServer mortar
+	zhook = function(c) return math.max(0, attrN(c, "TheriHookRange", 50)) end, -- TheriMovesServer hook
+	zsnare = function(c) return math.max(0, attrN(c, "TheriSnareRange", 35)) end, -- TheriMovesServer snare
+	dgatling = function(c, s) return math.max(1, attrN(c, "DiloDartRange", 30)) * s end, -- DiloMovesServer gatling
+	dmortar = function(c) return math.max(1, attrN(c, "DiloPartMortarRange", 40)) end, -- DiloMovesServer mortar
+	olantern = function(c) return math.max(1, attrN(c, "TrooPartLanternRange", 40)) end, -- TrooMovesServer lantern
+	osleep = function(c) return math.max(1, attrN(c, "TrooPartSleepRange", 120)) end, -- TrooSlotServer sleep dart
+}
+local PULL_NORMAL = Color3.fromRGB(255, 217, 168) -- MechaButtons PULL_COLOR
+local function ringsOn()
+	return script:GetAttribute("AimLockHUDPartRingsEnabled") ~= false and script:GetAttribute("AimLockHUDOwnRangeEnabled") ~= false
+		and AL.ownRange ~= nil and AL.ownRange()
+end
+local function reachPlan(char)
+	local okS, s = pcall(function() return char:GetScale() end)
+	s = okS and s or 1
+	local plan = {slots = {}, max = 0}
+	if mainOf(char) then
+		plan.main = ownReach(char) or AL.reach()
+		plan.max = plan.main
+	end
+	for n = 1, 4 do
+		local f = PART_REACH[player:GetAttribute("SkillSlot" .. n)]
+		local r = f and f(char, s)
+		if r and r > 0 then
+			plan.slots[n] = r
+			if r > plan.max then plan.max = r end
+		end
+	end
+	return plan
+end
+local ringFrames = {}
+local function partBtn(n)
+	local g = player.PlayerGui:FindFirstChild("MechaButtons")
+	return g and g:FindFirstChild("Slot_" .. n)
+end
+local function setRing(n, on)
+	local b = partBtn(n)
+	local r = ringFrames[n]
+	if on and b and b.Visible then
+		if not (r and r.Parent == b.Parent) then
+			if r then r:Destroy() end
+			r = Instance.new("Frame")
+			r.Name = "AimLockRing_" .. n
+			r.BackgroundTransparency = 1
+			r.Active = false
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.22, 0)
+			c.Parent = r
+			local st = Instance.new("UIStroke")
+			st.Color = RED
+			st.Thickness = 4
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			st.Parent = r
+			r.Parent = b.Parent
+			ringFrames[n] = r
+		end
+		r.AnchorPoint, r.Position, r.Size, r.SizeConstraint, r.ZIndex = b.AnchorPoint, b.Position, b.Size, b.SizeConstraint, b.ZIndex + 1
+		r.Visible = true
+	elseif r then
+		r.Visible = false
+	end
+	local l = b and b:FindFirstChild("Pull")
+	return l
+end
+local function setPull(l, on)
+	if not (l and l:IsA("TextLabel")) then return end
+	if on then
+		if l.TextColor3 == PULL_NORMAL then l.TextColor3 = RED end
+	elseif l.TextColor3 == RED then
+		l.TextColor3 = PULL_NORMAL
+	end
+end
+local function clearRings()
+	for n = 1, 2 do setPull(setRing(n, false), false) end
+	if script:GetAttribute("AimLockHUDRings") ~= "" then script:SetAttribute("AimLockHUDRings", "") end
+end
+
 local acc = 0
 RunService.RenderStepped:Connect(function(dt)
 	pulse.Scale = 1 + 0.05 * (1 + math.sin(os.clock() * 2 * math.pi))
@@ -211,20 +313,42 @@ RunService.RenderStepped:Connect(function(dt)
 		lockRoot = nil
 		targetRef.Value = nil -- v1.1
 		glow(char, false)
+		clearRings() -- v1.3
 		setState("off")
 		return
 	end
 	local target = AL.pick(enemies(char), root.Position, root.CFrame.LookVector)
 	local own = ownReach(char) -- v1.2: the main attack's own range (Troodon / Dilo)
 	if own then target = AL.pick(enemies(char), root.Position, root.CFrame.LookVector, nil, own) end
+	local mainOk = true -- v1.3: the main attack reaches the target (always true in 1.2)
+	local plan = ringsOn() and reachPlan(char) or nil -- v1.3
+	if plan then
+		script:SetAttribute("AimLockHUDMaxReach", math.floor(plan.max * 10 + 0.5) / 10)
+		target = plan.max > 0 and AL.pick(enemies(char), root.Position, root.CFrame.LookVector, nil, plan.max) or nil
+		local tr0 = target and AL.rootOf(target)
+		local d = tr0 and Vector3.new(tr0.Position.X - root.Position.X, 0, tr0.Position.Z - root.Position.Z).Magnitude or math.huge
+		mainOk = plan.main ~= nil and d <= plan.main
+		local lit = {}
+		for n = 1, 2 do
+			local tapHit = plan.slots[n] ~= nil and d <= plan.slots[n]
+			local pullHit = plan.slots[n + 2] ~= nil and d <= plan.slots[n + 2]
+			setPull(setRing(n, tapHit), pullHit)
+			if tapHit then table.insert(lit, tostring(n)) end
+			if pullHit then table.insert(lit, "p" .. n) end
+		end
+		local s = table.concat(lit, ",")
+		if script:GetAttribute("AimLockHUDRings") ~= s then script:SetAttribute("AimLockHUDRings", s) end
+	else
+		clearRings()
+	end
 	local tr = target and AL.rootOf(target)
 	if tr then
 		local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		local px = phone and 50 or 58
 		if mark.Size.X.Offset ~= px then mark.Size = UDim2.fromOffset(px, px) end
 		lockRoot = tr
-		targetRef.Value = target -- v1.1
-		glow(char, true)
+		targetRef.Value = mainOk and target or nil -- v1.1; v1.3: only when the main attack reaches it
+		glow(char, mainOk) -- v1.3: (1.2: true)
 		setState("lock", target.Name)
 	else
 		lockRoot = nil
