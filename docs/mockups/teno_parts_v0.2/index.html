@@ -1,0 +1,107 @@
+<title>Teno Parts v0.2</title>
+<meta name="claude:search" content="Blender preview clips of three new mecha parts for the Tenontosaurus in a dinosaur arena game, three animation and effects options each: Fault Line, Shock Claws and Drill Burrow. Each option has its clip and a short description; pick one per part and copy the picks. Looks like a dark game patch-notes page with video cards.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE everyday, game patch notes
+   IDEA the Teno Kit v1.0 clip page, grown into a pick sheet: per part, three option clips side by side
+   PICTURE the rendered clips themselves
+   COLOUR night ground, game yellow titles, each part's own glow colour on its section and picked card
+   TYPE Lilita One display + Nunito text
+   LAYOUT kit strip, then per part: rules line, three option cards (3 across on a laptop, 1 on a phone), sticky pick bar */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c;--red:#ff5a6a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-block:26px 30px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 16px;max-width:84ch}
+.lede b{color:var(--ink)}
+.kit{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.kt{background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:9px 10px;font:400 16px/1.15 "Lilita One",sans-serif}
+.kt small{display:block;font:800 11px Nunito,sans-serif;color:var(--dim);margin-top:4px}
+.kt.new{border-color:var(--c)}.kt.new small{color:var(--c)}
+.gone{color:var(--dim);font-size:14px;margin:10px 0 0}.gone s{color:var(--red)}
+section{margin-top:34px;border-top:3px solid var(--c);padding-top:14px}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+h2{font:400 32px/1.05 "Lilita One",sans-serif;margin:0;color:var(--c);letter-spacing:.01em}
+.rules{margin:6px 0 0;color:var(--dim);max-width:100ch;font-size:15px}
+.rules b{color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.card{background:var(--panel);border:2px solid var(--edge);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.on{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
+.vid{background:#000;aspect-ratio:16/9;display:grid;place-items:center;color:var(--dim);font-size:13px}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+h3{font:400 21px/1.1 "Lilita One",sans-serif;margin:0}
+h3 span{color:var(--c);margin-right:6px}
+.t{margin:0;font-size:14px}
+.pick{margin-top:auto;border:2px solid var(--edge);background:transparent;color:var(--ink);border-radius:10px;padding:10px;font:400 17px "Lilita One",sans-serif;cursor:pointer;min-height:44px}
+.card.on .pick{background:var(--c);border-color:var(--c);color:#0b111b}
+.ups{margin:12px 0 0;font-size:14px;color:var(--dim)}
+.ups b{color:var(--ink)}
+.bar{position:sticky;bottom:0;background:color-mix(in srgb,var(--bg) 94%,#000);border-top:1px solid var(--edge);padding-block:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.barin{max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.sum{flex:1 1 300px;font-size:14px;color:var(--dim)}.sum b{color:var(--ink)}
+.copy{background:var(--yel);color:#2a1d00;border:0;border-radius:10px;padding:11px 18px;font:400 17px "Lilita One",sans-serif;cursor:pointer;min-height:44px}
+@media(max-width:980px){.opts{grid-template-columns:minmax(0,1fr)}.kit{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<div class="wrap">
+  <h1>Teno parts v0.2: pick the look</h1>
+  <p class="lede">Three animation and effects options for each new part, rendered on the real Teno and Raptor models. Each clip is the <b>game camera</b> first, then the move <b>from the side at 1/2 speed</b>. The gameplay numbers are the same across a part's options; only the animation and the effects change. Previews are 480p (rendered on a CPU); the picks get re-rendered sharp.</p>
+  <div class="kit">
+    <div class="kt">Tail Grab &amp; Fling<small>CONTROL · kept</small></div>
+    <div class="kt">Boulder Mortar<small>ATTACK · kept</small></div>
+    <div class="kt">Hydraulic Leap<small>MOVE · kept</small></div>
+    <div class="kt">Shield Armor<small>DEFENSE · kept</small></div>
+    <div class="kt new" style="--c:#ff9b3d">Fault Line<small>ATTACK · new</small></div>
+    <div class="kt new" style="--c:#7fe9ff">Shock Claws<small>ATTACK · new</small></div>
+    <div class="kt new" style="--c:#ffc93c">Drill Burrow<small>MOVE · new</small></div>
+  </div>
+  <p class="gone">Swapped out (points refunded): <s>Stomp Shockwave</s>, <s>Herd Bellow</s>, <s>Challenge Call</s>. Front Claws gets rewritten for the Claw Slam.</p>
+  <div id="parts"></div>
+</div>
+<div class="bar"><div class="barin"><div class="sum" id="sum"></div><button class="copy" id="copy" type="button">Copy my picks</button></div></div>
+
+<script>
+{
+const PARTS=[
+ {id:"fault",name:"Fault Line",c:"#ff9b3d",rules:"<b>15 damage</b> to every enemy on a <b>40-stud</b> line straight ahead (100 studs/s), <b>slowed 40% for 2 s</b>. Wind-up 0.45 s. Recharge 12 s.",
+  ups:"<b>Upgrades:</b> I the line · II 55 studs · III slow lasts 3 s · ★ leaves rubble 3 s (slows 30%)",
+  opts:[["A","Molten Crack","fault","Rears up and stabs both claws in. A single glowing zig-zag crack races ahead with a hot flash riding its tip."],
+        ["B","Rock Wave","faultB","Rears high and stamps both forefeet. The ground splits and pairs of rock slabs burst up one after another down the line, then sink back."],
+        ["C","Claw Rip","faultC","Stabs the claws in and rips them back. Three molten claw furrows tear forward side by side, throwing glowing chips and smoke."]]},
+ {id:"shock",name:"Shock Claws",c:"#7fe9ff",rules:"Charge, then the next <b>3 Claw Slams within 8 s</b> add <b>+6 damage</b> (14 + 6 = 20) and <b>stun 0.4 s</b>. Recharge 14 s.",
+  ups:"<b>Upgrades:</b> I 3 shocked slams · II 4 charges · III stun 0.6 s · ★ the shock jumps to a 2nd enemy within 10 studs",
+  opts:[["A","Static Claws","shock","Flexes the claws: blue sparks crawl over both hands and a SHOCK x3 counter shows. Each hit shoots lightning from the claws into the target."],
+        ["B","Coil Gauntlets","shockB","Three coil rings on each forearm spin up and light one by one (3 lit = 3 charges). Each hit spends a ring: a cyan shock ring bursts around the target."],
+        ["C","Thunder Clap","shockC","Rears and claps the claws together overhead; an arc stays strung between them. Each hit calls a lightning strike out of the sky onto the target."]]},
+ {id:"drill",name:"Drill Burrow",c:"#ffc93c",rules:"Up to <b>4 s underground</b> at 1.5x run (74 studs/s, ~300 studs), <b>immune to damage</b>. Tap again to come up: <b>10 damage + knock-up</b> within 10 studs. An enemy Teno's tail slam pops it out <b>stunned 1 s</b>. Recharge 14 s. The game clips come up early (after 0.9 s) to stay inside the arena.",
+  ups:"<b>Upgrades:</b> I burrow · II surfacing 15 damage in 14 studs · III up to 5 s · ★ surfacing also stuns 0.5 s",
+  opts:[["A","Nose Dive","drill","The 3 pieces lock into one spinning drill on the snout; a hop and a nose-first dive. Underground: a racing dirt mound with the drill tip out. Bursts up with a dirt blast."],
+        ["B","Corkscrew","drillB","Same drill, but the whole Teno spins twice like a drill bit as it dives. Dirt clods whirl around the mound. Spins up out of the ground inside a ring of rock slabs."],
+        ["C","Tunnel Bore","drillC","No hop: it drops its head and bores in at a shallow angle, leaving a hole. Underground only a crack line with dust geysers. A rock pillar erupts under the target."]]}
+];
+const pick={};
+const $=id=>document.getElementById(id);
+function draw(){
+  $("parts").innerHTML=PARTS.map(p=>`<section style="--c:${p.c}"><div class="sh"><h2>${p.name}</h2></div><p class="rules">${p.rules}</p>
+  <div class="opts">${p.opts.map(([k,n,file,txt])=>`<article class="card${pick[p.id]===k?" on":""}">
+   <div class="vid"><video src="${file}.mp4" controls loop muted playsinline preload="metadata"></video></div>
+   <div class="body"><h3><span>${k}</span>${n}</h3><p class="t">${txt}</p>
+   <button type="button" class="pick" data-p="${p.id}" data-k="${k}" aria-pressed="${pick[p.id]===k}">${pick[p.id]===k?"Picked":"Pick "+k}</button></div></article>`).join("")}</div>
+  <p class="ups">${p.ups}</p></section>`).join("");
+  const done=PARTS.filter(p=>pick[p.id]);
+  $("sum").innerHTML=done.length?done.map(p=>`<b>${p.name}</b> ${pick[p.id]}`).join(" · "):"Pick one option per part.";
+}
+function text(){return PARTS.map(p=>{const o=p.opts.find(x=>x[0]===pick[p.id]);return `${p.name}: ${o?o[0]+" "+o[1]:"no pick"}`}).join("\n")}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.p){pick[b.dataset.p]=b.dataset.k;draw()}
+  else if(b.id==="copy"){const t=text();try{navigator.clipboard.writeText(t).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy my picks",1400)},()=>{b.textContent="Copy failed"})}catch(_){b.textContent="Copy failed"}}
+});
+draw();
+document.querySelectorAll("video").forEach(v=>v.addEventListener("error",()=>{const d=v.parentElement;d.textContent="Rendering, coming soon"},true));
+}
+</script>
