@@ -53,7 +53,7 @@ td.new{color:var(--grn)}
 
 <div class="wrap">
   <h1>Teno Bruiser Rework</h1>
-  <p class="lede">The Teno is too passive: the most health in the game, the slowest run, and a scratch you can't see from your own camera that only reaches 11 studs. Every option below drops it to <b>110 health</b>, makes it faster, and gives it a base attack you can see and land, plus attacking parts in place of passive ones. The clips are the real Teno and Raptor models at in-game size. Each one starts from roughly the game camera behind the Teno at real speed, then shows the move slowed down.</p>
+  <p class="lede"><b>v0.3: you picked A, and its attack is now the rear-up Claw Slam (the white fan is gone).</b> The Teno is too passive: the most health in the game, the slowest run, and a scratch you can't see from your own camera that only reaches 11 studs. Every option below drops it to <b>110 health</b>, makes it faster, and gives it a base attack you can see and land, plus attacking parts in place of passive ones. The clips are the real Teno and Raptor models at in-game size. Each one starts from roughly the game camera behind the Teno at real speed, then shows the move slowed down.</p>
 
   <article class="card" style="--c:#ff5a6a">
     <div class="vid"><video src="TenoBruiser_now_v0.2.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Today's scratch"></video></div>
@@ -79,7 +79,7 @@ td.new{color:var(--grn)}
     <strong>Which one?</strong>
     <p>Reply A, B or C, or mix them (for example "A's attack with B's Bull Rush"). Tell me any number you want changed. After you pick, I write the build plan and tickets; nothing changes in game until you say build.</p>
   </div>
-  <p class="meta">Teno Bruiser Rework v0.2 · Mecha Dino Arena · 9 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · the Teno and Raptor are the Studio models (the parts are left off to show the base kit) · today's numbers from TenoModelData 1.6 / TenoPose / SkillTree</p>
+  <p class="meta">Teno Bruiser Rework v0.3 · Mecha Dino Arena · 9 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · the Teno and Raptor are the Studio models (the parts are left off to show the base kit) · today's numbers from TenoModelData 1.6 / TenoPose / SkillTree</p>
 </div>
 
 <script>
@@ -95,15 +95,15 @@ const NOWPARTS = {
 const ROSTER = [["Herrera",40,90],["Troodon",55,86],["Dilo",70,78],["Therizino",80,78],["Pachy",90,56]];
 const O = {
  A:{name:"A · Brawler",rec:true,c:"#ffc93c",hp:110,run:76,
-  sum:"<b>Closes the gap and keeps swinging.</b> Every ATTACK tap lunges 8 studs and rakes both claws down, with a big slash you can see over the Teno's back. Two passive parts become a charge and a spin attack.",
+  sum:"<b>Closes the gap and keeps swinging.</b> Every ATTACK tap rears up and slams both claws down with an 8-stud lunge; the claws show over the Teno's back and leave streaks and claw marks. Two passive parts become a charge and a spin attack.",
   cards:[
-   {vid:"A",c:"#ffc93c",name:"Rake & Lunge",tag:"ATTACK tap",does:"Rears a little, lunges 8 studs forward and rakes both claws down. A white two-claw slash fans out in front of the head so you can see it from the game camera. In the clip, two taps on a raptor 14 studs away both land.",
-    stats:[["Damage","12 → <span class=up>14</span>"],["Reach","11 → <span class=up>16 studs</span>, 120° in front"],["Lunge","<span class=up>8 studs</span> with each tap"],["Timing","0.18 wind-up · 0.15 rake (hit 0.26 s) · 0.30 back = 0.63 s"]]},
+   {vid:"A2",c:"#ffc93c",name:"Claw Slam",tag:"ATTACK tap",does:"Rears up on its hind legs so the claws come up over its head (you see them over the Teno's back), then slams down and forward with an 8-stud lunge. Each claw leaves 3 bright streaks along its path and gouges claw marks into the ground with a dust burst. In the clip, two taps on a raptor 14 studs away both land.",
+    stats:[["Damage","12 → <span class=up>14</span>"],["Reach","11 → <span class=up>16 studs</span> in front"],["Lunge","<span class=up>8 studs</span> with each tap"],["Timing","0.22 rear-up · 0.14 slam (hit 0.36 s, when the claws land) · 0.30 back = 0.66 s"]]},
    {vid:"stampede",c:"#62ff9a",name:"Stampede",tag:"part · replaces Herd Bellow",does:"Crouches, then charges 45 studs straight ahead in 1 s. Anything in the way takes 10 and is knocked aside. The Teno's way in and out of a fight.",
     stats:[["Distance","45 studs in 1 s"],["Hit","10 damage, knocked aside"],["Cooldown","12 s"]]},
    {vid:"sweep",c:"#ff5a6a",name:"Tail Sweep",tag:"part · replaces Challenge Call",does:"A full spin with the tail held out. Everything within 16 studs takes 14 and is knocked back 12 studs. Clears raptors off your flanks.",
     stats:[["Damage","14 in 16 studs, all round"],["Knockback","12 studs"],["Cooldown","10 s"]]}],
-  kit:[["ATTACK tap","Scratch, 12, ~11 studs, 0.47 s","Rake & Lunge, 14, 16 studs, lunge 8, 0.63 s"],["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","76"],["Health","150","110"]],
+  kit:[["ATTACK tap","Scratch, 12, ~11 studs, 0.47 s","Claw Slam, 14, 16 studs, lunge 8, 0.66 s"],["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","76"],["Health","150","110"]],
   parts:{tbellow:["Stampede","Charge 45 studs ahead in 1 s; dinos in the way take 10 and are knocked aside. 12 s"],tchallenge:["Tail Sweep","Spin the tail all round: 14 damage in 16 studs, 12-stud knockback. 10 s"]}},
  B:{name:"B · Tail Fighter",rec:false,c:"#7fe9ff",hp:110,run:72,
   sum:"<b>The tail becomes the main weapon.</b> ATTACK whips the Teno round so the tail sweeps through the front: huge, easy to see, hard to dodge, but slower. One passive part becomes a stunning dash.",
