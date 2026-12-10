@@ -45,16 +45,16 @@ def ty(f):
     return smooth_follow(f, [(112, 0), (132, 8)])
 camA, la, ta = pov_cam("CamA_Game", follow_y=lambda f: ty(f))
 keyed_cam(camA, 1, 111, la, ta, shake=lambda f: sum(0.35 * pulse(f, h, 1, 4) for h in hits[:2]))
-camB = mk_cam("CamB_Side", 30)
-keyed_cam(camB, 112, F1, lambda f: Vector((34, 12, 9)), lambda f: Vector((0, 13, 7)), shake=lambda f: 0.3 * pulse(f, hits[2], 1, 5))
+camB = mk_cam("CamB_Side", 26)
+keyed_cam(camB, 112, F1, lambda f: Vector((50, 10, 12)), lambda f: Vector((0, 12, 7)), shake=lambda f: 0.3 * pulse(f, hits[2], 1, 5))
 _tc = {}
 def tip_world(side, f):
     if (side, f) not in _tc:
         scn.frame_set(f); bpy.context.view_layer.update()
         for s in ("L", "R"): _tc[(s, f)] = PS["Arm" + s].matrix_world @ TIPS[s]
     return _tc[(side, f)]
-M_GLOW = emit_mat("FX_ShockGlow", (0.45, 0.85, 1.0, 1), 7.0)
-M_BOLT = emit_mat("FX_ShockBolt", (0.75, 0.95, 1.0, 1), 9.0)
+M_GLOW = emit_mat("FX_ShockGlow", (0.35, 0.78, 1.0, 1), 9.0)
+M_BOLT = emit_mat("FX_ShockBolt", (0.45, 0.85, 1.0, 1), 14.0)
 CH0 = hit_frame(TK[0], CW * 0.5)                 # the claws light up
 CHARGED = [(CH0, hits[1] + 2), (112, hits[2] + 2)]   # the glow rides the claws while a charge is left
 # --- the charged claws: a glowing ball on each hand + small arcs crawling over it, flickering
@@ -65,14 +65,14 @@ for side in ("L", "R"):
         key_scale(gb, a - 1, 0)
         for f in range(a, b + 1):
             key_loc(gb, f, tip_world(side, f) + Vector((0, 0, 0.3)))
-            key_scale(gb, f, 1.05 + 0.25 * math.sin(f * 2.3) + 0.15 * random.random())
+            key_scale(gb, f, 1.7 + 0.4 * math.sin(f * 2.3) + 0.25 * random.random())
         key_scale(gb, b + 1, 0)
     for j in range(2):
         for a, b in CHARGED:
             arc = keyed_curve(f"SA{side}{j}_{a}", lambda f, side=side, j=j: bolt_pts(
                 tip_world(side, f) + Vector((0.3 * (j - 0.5), 0, 0.2)),
                 tip_world(side, f) + Vector((random.uniform(-1.2, 1.2), random.uniform(-0.6, 1.2), random.uniform(0.6, 1.8))),
-                4, 0.35, f * 7 + j), a, b, 0.05, M_BOLT, n=4)
+                4, 0.35, f * 7 + j), a, b, 0.1, M_BOLT, n=4)
             key_hide(arc, 1, True); key_hide(arc, a, False); key_hide(arc, b + 1, True)
 flash_fx("SChg", CH0, tip_world("R", CH0) * 0.5 + tip_world("L", CH0) * 0.5 + Vector((0, 0, 1)), (0.5, 0.9, 1.0, 1), 3.0, 14, 8)
 # --- each shocked hit: 3 bolts from the claws into the raptor's chest, a blue flash, 20 and STUNNED
@@ -86,18 +86,18 @@ for i, fh in enumerate(hits):
         life = round(6 / sp)
         bo = keyed_curve(f"SB{i}_{j}", lambda f, side=side, j=j, tgt=tgt: bolt_pts(
             tip_world(side, f) + Vector((0, 0, 0.3)), tgt + Vector((random.uniform(-1, 1), 0, random.uniform(-1, 1.5))), 6, 1.1, f * 13 + j),
-            fh, fh + life, 0.09, M_BOLT, n=6)
+            fh, fh + life, 0.22, M_BOLT, n=6)
         key_hide(bo, 1, True); key_hide(bo, fh, False); key_hide(bo, fh + life + 1, True)
     flash_fx(f"SF{i}", fh, tgt, (0.5, 0.9, 1.0, 1), 3.2, 16, round(7 / sp))
     for k in range(8):
         spark(f"SK{i}_{k}", fh, tgt, Vector((random.uniform(-7, 7), random.uniform(-3, 5), random.uniform(2, 9))), round(9 / sp),
               (0.55, 0.9, 1.0, 1), 14, 0.07)
     number(f"SN{i}", "20", fh + 1, Vector((0, raptor_y[i], 11.0)), cams[i], "7fe9ff", 2.5, round(26 / sp), 2.3)
-    text_tag(f"SS{i}", "STUNNED 0.4 S", fh + 3, Vector((0, raptor_y[i], 15.0)), cams[i], "7fe9ff", round(30 / sp), 1.0)
+    text_tag(f"SS{i}", "STUNNED 0.4 S", fh + 3, Vector((0, raptor_y[i], 15.0)), cams[i], "7fe9ff", round(30 / sp), 1.5)
 # the counter over the Teno (charges left)
-text_tag("SC3", "SHOCK x3", CH0 + 2, Vector((0, 2, 15)), camA, "7fe9ff", hits[0] - CH0 - 2, 1.1)
-text_tag("SC2", "SHOCK x2", hits[0] + 2, Vector((0, 10, 15)), camA, "7fe9ff", hits[1] - hits[0] - 2, 1.1)
-text_tag("SC1", "SHOCK x1", hits[1] + 2, Vector((0, 18, 15)), camA, "7fe9ff", 111 - hits[1] - 2, 1.1)
-text_tag("S_Slow", "1/2 SPEED  3RD CHARGE", 114, Vector((0, 13, 21)), camB, "ffffff", 56, 1.0)
+text_tag("SC3", "SHOCK x3", CH0 + 2, Vector((0, 2, 15)), camA, "7fe9ff", hits[0] - CH0 - 2, 1.6)
+text_tag("SC2", "SHOCK x2", hits[0] + 2, Vector((0, 10, 15)), camA, "7fe9ff", hits[1] - hits[0] - 2, 1.6)
+text_tag("SC1", "SHOCK x1", hits[1] + 2, Vector((0, 18, 15)), camA, "7fe9ff", 111 - hits[1] - 2, 1.6)
+text_tag("S_Slow", "1/2 SPEED  3RD CHARGE", 114, Vector((0, 12, 24)), camB, "ffffff", 56, 1.4)
 cuts([(1, camA), (112, camB)])
 SCENE = {"name": "shock"}

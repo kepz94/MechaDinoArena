@@ -31,12 +31,12 @@ raptor_track(F0, F1, [(1, (0, RYH)), (rh[0], (0, RYH)), (rh[0] + 5, (0, RYH + 1.
                       (rh[1], (0, RYH)), (rh[1] + 8, (0, RYH + 1.5))], lean_keys=[(rh[0], -16), (rh[1], -16)])
 camA, la, ta = pov_cam("CamA_Game", follow_y=lambda f: 0.0, back=40.0, up=27.0, ahead=30.0)
 keyed_cam(camA, 1, 83, la, ta, shake=lambda f: 0.4 * pulse(f, hits[0], 1, 5))
-camB = mk_cam("CamB_Side", 26)
-keyed_cam(camB, 84, F1, lambda f: Vector((44, Y0 + 16, 13)), lambda f: Vector((0, Y0 + 18, 2)),
+camB = mk_cam("CamB_Side", 22)
+keyed_cam(camB, 84, F1, lambda f: Vector((50, Y0 + 8, 15)), lambda f: Vector((0, Y0 + 9, 3)),
           shake=lambda f: 0.25 * pulse(f, hits[1], 1, 5))
 # --- the crack: 20 zig-zag pieces, each a dark gouge + a hot glow strip; the front carries a bright flash
 M_CRACK = kmat("FX_Crack", "2a1d12", 0.0, 0.95)
-M_HOT = emit_mat("FX_CrackHot", (1.0, 0.48, 0.12, 1), 5.0)
+M_HOT = emit_mat("FX_CrackHot", (1.0, 0.48, 0.12, 1), 8.0)
 M_FRONT = emit_mat("FX_CrackFront", (1.0, 0.8, 0.45, 1), 9.0)
 NSEG = 20
 xs = [0.0] + [random.uniform(0.45, 0.95) * (1 if k % 2 else -1) for k in range(1, NSEG)] + [0.0]
@@ -55,10 +55,10 @@ for i in range(2):
         a, b = Vector((xs[k], y_a, 0)), Vector((xs[k + 1], y_b, 0))
         fk = reach_frame(i, y_b - Y0)
         end = 83 if i == 0 else F1
-        g = strip(f"FC{i}_{k}", a, b, 0.75 - 0.25 * k / NSEG, 0.05, M_CRACK, 0.03)
+        g = strip(f"FC{i}_{k}", a, b, 1.3 - 0.4 * k / NSEG, 0.05, M_CRACK, 0.03)
         key_scale(g, 1, 0); key_scale(g, fk - 1, 0); key_scale(g, fk, (1, 0.3, 1)); key_scale(g, fk + 2, 1.0)
         key_scale(g, min(end, fk + round(40 / sp)), 1.0); key_scale(g, min(end, fk + round(40 / sp)) + 1, 0)
-        h = strip(f"FH{i}_{k}", a, b, 0.26, 0.06, M_HOT, 0.06)
+        h = strip(f"FH{i}_{k}", a, b, 0.5, 0.06, M_HOT, 0.06)
         life = round(16 / sp)
         key_scale(h, 1, 0); key_scale(h, fk - 1, 0); key_scale(h, fk, 1.0); key_scale(h, fk + life, 1.0); key_scale(h, fk + life + 1, 0)
         key_color(h, fk, (1, 1, 1, 1)); key_color(h, fk + life, (1, 1, 1, 0))

@@ -4,13 +4,14 @@
 # nose-first into the ground (0.5 s). Underground (up to 4 s, immune to damage) it races at 1.5x run speed (74 studs/s)
 # as a dirt mound with the drill tip showing. Tap again (or 4 s): it bursts up, dinos within 10 studs take 10 and are
 # knocked up; the drill splits back into its 3 pieces. Game camera: 1.5 s under, surfacing under a raptor. Then the
-# assembly and dive from the side at 1/2 speed.
+# assembly and dive from the side at 1/2 speed. The game shot surfaces early (tap again after 0.9 s, ~67 studs) so it stays
+# inside the arena.
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, Quaternion
 random.seed(171)
 F0, F1 = 1, 172
 scn.frame_start, scn.frame_end = F0, F1
-A, TD, UNDER = 0.35, 0.85, 1.5
+A, TD, UNDER = 0.35, 0.85, 0.9
 TS = TD + UNDER
 L = TS + 0.8
 SPEED = 74.0
@@ -25,7 +26,7 @@ def rz_t(t):
 def drill(t):
     out = {"root_y": ry_t(t)}
     def k(pts): return kf(t, pts)
-    out["Torso.0"] = k([(0, 0), (A, -8), (0.6, -30), (TD, -60), (TS, -60), (TS + 0.12, 50), (TS + 0.3, 30), (L, 0)])
+    out["Torso.0"] = k([(0, 0), (A, -8), (0.6, -26), (TD, -45), (TS - 0.06, -45), (TS - 0.01, 55), (TS + 0.3, 30), (L, 0)])
     out["Neck.0"] = k([(0, 0), (0.3, -12), (TD, -20), (TS, -20), (TS + 0.12, 10), (L, 0)])
     out["Head.0"] = k([(0, 0), (0.3, -6), (TS, -6), (L, 0)])
     for s, sg in (("L", -1), ("R", 1)):
@@ -34,7 +35,7 @@ def drill(t):
         out["Leg" + s + ".0"] = k([(0, 0), (A, 22), (0.6, -30), (TD, -40), (TS, -40), (TS + 0.2, 10), (L, 0)])
         out["Shin" + s + ".0"] = k([(0, 0), (A, -30), (0.6, 10), (TD, 14), (TS, 14), (TS + 0.2, -20), (L, 0)])
         out["Foot" + s + ".0"] = k([(0, 0), (A, 18), (0.6, -10), (TS, -10), (L, 0)])
-    for n in range(1, 4): out[f"Tail{n}.0"] = k([(0, 0), (0.6, -6), (TD, -12), (TS, -12), (TS + 0.2, 8), (L, 0)])
+    for n in range(1, 4): out[f"Tail{n}.0"] = k([(0, 0), (0.6, 4), (TD, 8), (TS, 8), (TS + 0.2, 8), (L, 0)])
     return out
 TK = [(14, 1.0, drill, L), (104, 0.5, drill, L)]
 scn.frame_set(1); bpy.context.view_layer.update()
@@ -133,7 +134,7 @@ for idx, (a, b) in enumerate(UNDERS):
     for f in range(a, b + 1):
         tt = take_t(f); y = CHEST * 0.6 + ry_t(tt[1])
         bob = 0.15 * math.sin(f * 1.7)
-        mound.location = (0, y, 0.1 + bob); mound.scale = (2.6, 4.2, 1.3); mound.keyframe_insert("location", frame=f); mound.keyframe_insert("scale", frame=f)
+        mound.location = (0, y, 0.0 + bob); mound.scale = (3.0, 4.8, 1.0); mound.keyframe_insert("location", frame=f); mound.keyframe_insert("scale", frame=f)
         tipc.location = (0, y + 4.0, 0.9 + bob); tipc.rotation_euler = (rad(-75), tt[1] * 40.0, 0)
         tipc.keyframe_insert("location", frame=f); tipc.keyframe_insert("rotation_euler", frame=f); key_scale(tipc, f, 1.0)
         if f % 2 == 0:
@@ -175,14 +176,14 @@ def ty(f):
     return ry_t(tt[1]) if tt else 0.0
 camA, la, ta = pov_cam("CamA_Game", follow_y=ty)
 keyed_cam(camA, 1, 103, la, ta, shake=lambda f: 0.5 * pulse(f, fS, 1, 6) + 0.3 * pulse(f, hf(0, TD + 0.08), 1, 5))
-camB = mk_cam("CamB_Side", 30)
-keyed_cam(camB, 104, F1, lambda f: Vector((32, 6 + 0.5 * ty(f), 8)), lambda f: Vector((0, 8 + 0.5 * ty(f), 6)),
+camB = mk_cam("CamB_Side", 26)
+keyed_cam(camB, 104, F1, lambda f: Vector((42, 8 + 0.5 * ty(f), 11)), lambda f: Vector((0, 9 + 0.5 * ty(f), 6)),
           shake=lambda f: 0.25 * pulse(f, hf(1, TD + 0.08), 1, 5))
 number("DN", "10", fS + 2, Vector((0, RYS, 16.0)), camA, "ffd23c", 2.5, 26, 2.3)
-text_tag("DKU", "KNOCKED UP", fS + 4, Vector((0, RYS, 20.0)), camA, "ffd23c", 30, 1.1)
-text_tag("DName", "DRILL BURROW", 16, Vector((0, 14, 15)), camA, "ffd23c", 20, 1.1)
-text_tag("DImm", "UNDERGROUND  IMMUNE", hf(0, TD + 0.2), Vector((0, CHEST * 0.6 + 10 + SPEED * 0.6, 7)), camA, "7fe9ff", 26, 1.0)
-text_tag("DTap", "TAP AGAIN: SURFACE", fS - 6, Vector((0, yS - 6, 12)), camA, "ffffff", 22, 1.0)
-text_tag("DSlow", "1/2 SPEED", 106, Vector((0, 10, 17)), camB, "ffffff", 60, 1.0)
+text_tag("DKU", "KNOCKED UP", fS + 4, Vector((0, RYS, 20.0)), camA, "ffd23c", 30, 1.5)
+text_tag("DName", "DRILL BURROW", 16, Vector((0, 14, 15)), camA, "ffd23c", 20, 1.5)
+text_tag("DImm", "UNDERGROUND  IMMUNE", hf(0, TD + 0.12), Vector((0, CHEST * 0.6 + ry_t(TD + 0.45), 7)), camA, "7fe9ff", 18, 1.5)
+text_tag("DTap", "TAP AGAIN: SURFACE", fS - 6, Vector((0, yS - 4, 12)), camA, "ffffff", 22, 1.4)
+text_tag("DSlow", "1/2 SPEED", 106, Vector((0, 10, 22)), camB, "ffffff", 60, 1.4)
 cuts([(1, camA), (104, camB)])
 SCENE = {"name": "drill"}
