@@ -40,10 +40,16 @@ local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 player-kill stat
 VERSION = "1.2" -- v1.2 KillCredit for SkinStats
 VERSION = "1.3" -- v1.3 kP / vP for filler bot personas
+VERSION = "1.4" -- v1.4 "Claw Slam" for KilledWith "clawslam" (see below)
 local FALLBACK_WAIT = 0.4
 local HOW = {bite = "Bite", pounce = "Pounce", headbutt = "Headbutt", slash = "Slash", bleed = "Bleed", dilobite = "Bite",
 	dilodart = "Venom Dart", dilovenom = "Venom", troopod = "Pod", troozone = "Zone", scratch = "Scratch", thericlaw = "Claws",
 	therispin = "Spin", crest = "Bone Crest", cannon = "Cannon", mine = "Mine", hook = "Hook"}
+-- v1.4 Teno Bruiser v1.0 (MDA-628, plan docs/plans/TENO_BRUISER_v1.0.md Task 6): TenoAttackServer 1.13's Claw Slam kills carry
+--   KilledWith "clawslam" -> "Claw Slam" (without it the fallback read "Clawslam"). Switch: script attribute
+--   KillFeedClawSlamLabelEnabled (default true, read at start; false = the fallback).
+if script:GetAttribute("KillFeedClawSlamLabelEnabled") == nil then script:SetAttribute("KillFeedClawSlamLabelEnabled", true) end
+if script:GetAttribute("KillFeedClawSlamLabelEnabled") ~= false then HOW.clawslam = "Claw Slam" end
 
 script:SetAttribute("KillFeedServerVersion", VERSION)
 if script:GetAttribute("KillFeedEnabled") == nil then script:SetAttribute("KillFeedEnabled", true) end

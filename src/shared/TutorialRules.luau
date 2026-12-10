@@ -195,4 +195,26 @@ function M.jumpPartEvent(entry, attrName, needValue)
 	return entry.needAttr == nil or needValue == true
 end
 
+-- v1.4 Teno Bruiser v1.0 copy (MDA-628, ADR-017, plan docs/plans/TENO_BRUISER_v1.0.md Task 6; Kepu 2026-12-09 "Let's Do A"):
+--   the Teno's tap is the Claw Slam (TenoModelData 1.7 TenoClawSlamEnabled), so its first lesson reads n = "Claw Slam",
+--   line = "Rears up and slams in front of you." (how, done, stamp, targets unchanged: TenoAttackServer 1.13 still writes
+--   TenoScratchHitAt / TenoScratchTargets at a Claw Slam). tenoClawSlamCopy() -> true unless this module's attribute
+--   TenoClawSlamCopyEnabled is false (it is cloned to ReplicatedStorage.TutorialShared, so client and server read the same).
+--   lessonsFor returns a copy for the Teno; the tables above are unchanged.
+function M.tenoClawSlamCopy()
+	return script:GetAttribute("TenoClawSlamCopyEnabled") ~= false
+end
+do
+	local lessonsForV13 = M.lessonsFor
+	function M.lessonsFor(dino, hitRules)
+		local list = lessonsForV13(dino, hitRules)
+		if dino ~= "Teno" or not M.tenoClawSlamCopy() or type(list) ~= "table" or type(list[1]) ~= "table" then return list end
+		local out = table.clone(list)
+		local first = table.clone(list[1])
+		first.n, first.line = "Claw Slam", "Rears up and slams in front of you."
+		out[1] = first
+		return out
+	end
+end
+
 return M

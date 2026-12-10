@@ -115,6 +115,7 @@ VERSION = "1.10" -- v1.10 unlock-only copy + level-1 ability cards
 VERSION = "1.11" -- v1.11 no spend step: LEVEL UP -> NEXT, 4 training steps
 VERSION = "1.12" -- v1.12 LEVEL UP reads +1 POINT
 VERSION = "1.13" -- v1.13 Micro Missiles ability card (Raptor Kit v1.0 pass 3): SC_INFO.mmissile (ATTACK), no switch (a card line only)
+VERSION = "1.14" -- v1.14 Teno Bruiser: the hatch card's first Teno attack is the Claw Slam (see the v1.14 line under SC_ATK)
 -- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
 --   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
@@ -1096,6 +1097,11 @@ local SC_ATK = {
 	Dilo = {{"Spit", "tap", nil, "Spit venom from range. It burns after it lands.", {{"DMG", "5"}, {"VENOM", "4/S · 1.5 S"}, {"RANGE", "60"}, {"AMMO", "5 · 3 S RELOAD"}}}},
 	Troodon = {{"Glow Pod Toss", "tap", nil, "Lob a glowing pod. It splats into a zone that burns and slows enemies and heals your squad.", {{"DMG", "4 + 1/S"}, {"SLOW", "25% · 3 S"}, {"HEAL", "+5 SQUAD"}, {"CHARGES", "3 · 2 S"}}}},
 }
+-- v1.14 Teno Bruiser v1.0 (MDA-628, plan docs/plans/TENO_BRUISER_v1.0.md Task 6): while TutorialRules 1.4 tenoClawSlamCopy() is true
+--   the Teno's tap card is the Claw Slam (TenoModelData 1.7 TenoClawSlamDamage 14); the Tail Slam card is unchanged.
+if R.tenoClawSlamCopy and R.tenoClawSlamCopy() then
+	SC_ATK.Teno[1] = {"Claw Slam", "tap", nil, "Rear up and slam your claws down.", {{"DMG", "14"}}}
+end
 -- abilities at max (the free dino gets every part maxed, SkillServer 1.13): type, line, stats. Numbers = SkillTree.effects(every
 -- part at step 4, dino) read in Studio 2026-11-22; Thrusters recharge = SkillEffects 1.54 SkillDashRechargeFast 5.6.
 local SC_INFO = {
