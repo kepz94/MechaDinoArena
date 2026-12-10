@@ -19,6 +19,13 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 the lying body rests on the ground (no sinking)
+-- v1.1 (Kepu 2026-12-09 16:58 "The bot pachy constantly sinks to the ground"; Studio: a pinned Pachy bot lay with its root 1.2 studs
+--   above the ground (StunClient's player height) and its body 7.7 studs below it, since a wide dino on its side reaches far below its
+--   root): the lying frame is lifted so the lowest corner of the body's visible parts (Transparency < 1, not the Hitboxes folder, not the
+--   root) sits on the ground found below. Switch: script attribute BotDownGroundFitEnabled (default true, read when a bot goes down;
+--   false = 1.0 height). Diagnostic: bot attribute BotDownLift (studs added).
+if script:GetAttribute("BotDownGroundFitEnabled") == nil then script:SetAttribute("BotDownGroundFitEnabled", true) end
 script:SetAttribute("BotDownHoldVersion", VERSION)
 if script:GetAttribute("BotDownHoldEnabled") == nil then script:SetAttribute("BotDownHoldEnabled", true) end
 script:SetAttribute("BotDownHolds", 0)
@@ -63,6 +70,26 @@ local function frames(m, hrp, hum)
 	local halfWidth = m:GetExtentsSize().X / 2
 	local standCF = CFrame.new(pos + Vector3.new(0, hrp.Size.Y / 2 + hip, 0)) * rot
 	local lyingCF = CFrame.new(pos + Vector3.new(0, math.min(halfWidth, 1.2), 0)) * rot * CFrame.Angles(0, 0, math.pi / 2)
+	if script:GetAttribute("BotDownGroundFitEnabled") ~= false then -- v1.1: rest the lowest visible part on the ground
+		local minY
+		local hb = m:FindFirstChild("Hitboxes")
+		for _, part in ipairs(m:GetDescendants()) do
+			if part:IsA("BasePart") and part ~= hrp and part.Transparency < 1 and not (hb and part:IsDescendantOf(hb)) then
+				local rel = hrp.CFrame:ToObjectSpace(part.CFrame)
+				local h = part.Size / 2
+				for _, c in ipairs({Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1),
+					Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1)}) do
+					local y = (lyingCF * rel * (h * c)).Y
+					if not minY or y < minY then minY = y end
+				end
+			end
+		end
+		if minY then
+			local lift = ground - minY
+			lyingCF = lyingCF + Vector3.new(0, lift, 0)
+			m:SetAttribute("BotDownLift", math.floor(lift * 10 + 0.5) / 10)
+		end
+	end
 	return standCF, lyingCF
 end
 
