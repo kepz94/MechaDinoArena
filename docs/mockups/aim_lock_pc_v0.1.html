@@ -1,0 +1,109 @@
+<title>PC Lock Rings</title>
+<meta name="claude:search" content="Clickable PC HUD mockup for Mecha Dino Arena showing the aim lock ring on the PC ability bar tiles. Drag the distance slider, switch a part to cooling, and compare two options for a Troodon or a Raptor loadout.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Montserrat:wght@700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef1ee;--ink:#15191a;--soft:#5b6661;--panel:#ffffff;--line:#d5dcd8;--red:#ff4d5e;--orange:#ff9b2e;--yellow:#ffc832;--tile:rgba(20,20,26,.7);--key:#b9bec8;--secs:#ffd9a8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1110;--ink:#e8ece9;--soft:#9aa7a1;--panel:#161c1a;--line:#27302d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1110;--ink:#e8ece9;--soft:#9aa7a1;--panel:#161c1a;--line:#27302d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:800 clamp(26px,3.2vw,40px)/1.1 Montserrat,sans-serif;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.monitor{background:#000;border-radius:14px;padding:10px;box-shadow:0 0 0 2px #2a2f33}
+.screen{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;container-type:size}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:absolute;left:50%;bottom:2.6cqh;transform:translateX(-50%);display:flex;align-items:center;gap:.6cqw}
+.tile{position:relative;width:5.2cqw;height:5.2cqw;border-radius:22%;background:var(--tile);box-shadow:0 0 0 .19cqw var(--sc,#fff);color:#fff;font-family:'Fredoka One',sans-serif}
+.tile .k{position:absolute;left:8%;top:5%;font-size:.8cqw;color:var(--key)}
+.tile .n{position:absolute;inset:36% 6% auto;text-align:center;font-size:.85cqw;line-height:1.05}
+.tile .s{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-size:.85cqw;color:var(--secs)}
+.tile .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);border-radius:0 0 22% 22%}
+.tile.dim{opacity:.75}
+.tile.ring::after{content:"";position:absolute;inset:0;border-radius:22%;box-shadow:0 0 0 .3cqw var(--red),0 0 1cqw rgba(255,77,94,.6)}
+.div{width:.15cqw;height:4.2cqw;background:rgba(255,255,255,.35);margin:0 .9cqw}
+.bracket{position:absolute;width:4.4cqw;height:4.4cqw;transform:translate(-50%,-50%);animation:pulse 1s ease-in-out infinite alternate}
+.bracket i{position:absolute;width:32%;height:32%;border:.3cqw solid var(--red)}
+.bracket i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.bracket i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.bracket i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.bracket i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.bracket{animation:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 14px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lbl{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.opt h3{font:800 17px Montserrat,sans-serif;margin:0 0 4px}
+.opt p{margin:0;color:var(--soft);font-size:14.5px}
+.state{font:600 13.5px Inter,sans-serif;background:var(--bg);border-radius:10px;padding:10px 12px}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+</style>
+
+<div class="band">
+  <h1>PC lock rings on the ability bar</h1>
+  <p class="lede">The phone already rings each part button whose part reaches the locked dino (AimLockHUD 1.3, only when ready since 1.4). This puts the same red ring on the PC ability bar tiles. Drag the distance, switch a part to cooling, and pick an option.</p>
+  <div class="grid">
+    <div class="monitor"><div class="screen" id="screen">
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc6ef"/><stop offset="1" stop-color="#d6ecf8"/></linearGradient></defs>
+        <rect width="1600" height="440" fill="url(#sky)"/>
+        <rect y="440" width="1600" height="460" fill="#4f9a4a"/>
+        <path d="M0 440 L1600 440" stroke="#3f7f3b" stroke-width="4"/>
+        <g id="enemy"><ellipse cx="0" cy="0" rx="60" ry="30" fill="#7a5bb8"/><circle cx="55" cy="-25" r="20" fill="#7a5bb8"/><rect x="-35" y="18" width="12" height="30" fill="#5d4590"/><rect x="20" y="18" width="12" height="30" fill="#5d4590"/></g>
+        <g transform="translate(560 760)"><ellipse cx="0" cy="0" rx="80" ry="40" fill="#2f7d3f"/><circle cx="0" cy="-52" r="26" fill="#2f7d3f"/></g>
+      </svg>
+      <div class="bracket" id="bracket"><i></i><i></i><i></i><i></i></div>
+      <div class="bar" id="bar"></div>
+    </div></div>
+    <div class="panel">
+      <div><div class="lbl">Dino</div><div class="seg" id="dino"></div></div>
+      <div><div class="lbl"><span>Distance to the enemy</span><span id="dv"></span></div><input type="range" id="dist" min="5" max="180" value="35" aria-label="Distance in studs"></div>
+      <div><div class="lbl">Part on R</div><div class="seg" id="cool"></div></div>
+      <div><div class="lbl">Option</div><div class="seg" id="opt"></div></div>
+      <div class="opt" id="optText"></div>
+      <div class="state" id="state"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LOAD={
+  Troodon:{main:{name:"ATTACK",reach:160,sc:"var(--yellow)"},jump:"LEAP",slots:{1:{id:"olantern",name:"LANTERN",reach:40},3:{id:"osleep",name:"SLEEP DART",reach:120},2:{name:"THRUSTERS",reach:0},4:null}},
+  Raptor:{main:{name:"ATTACK",reach:40,sc:"#fff"},jump:"LEAP",slots:{1:{id:"screech",name:"SHOCK CANNON",reach:50},3:{name:"ENERGY SHIELD",reach:0},2:{name:"THRUSTERS",reach:0},4:{name:"CLOAK FIELD",reach:0}}}
+};
+const KEYS={1:"R",3:"T",2:"C",4:"V"},ORDER=[1,3,2,4];
+const OPTS={A:{h:'A · Parts and ATTACK',rec:1,p:'Every reaching tile rings red: the part tiles and the ATTACK tile, the same as the phone (ATTACK glow + part rings).'},
+            B:{h:'B · Parts only',rec:0,p:'Only the part tiles ring. The ATTACK tile stays as it is; the bracket on the dino is the only sign for the main attack.'}};
+let dino="Troodon",cool=false,opt="A";
+function seg(el,items,get,set){el.innerHTML="";items.forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",get()===v);b.onclick=()=>{set(v);render()};el.appendChild(b)})}
+function tile(key,name,sc,ring,secs,frac){return `<div class="tile${secs?" dim":""}${ring?" ring":""}" style="--sc:${sc}">${frac?`<div class="cd" style="height:${frac*100}%"></div>`:""}<span class="k">${key}</span><span class="n">${name}</span>${secs?`<span class="s">${secs}</span>`:""}</div>`}
+function render(){
+  seg(document.getElementById("dino"),[["Troodon","Troodon"],["Raptor","Raptor"]],()=>dino,v=>dino=v);
+  seg(document.getElementById("cool"),[[false,"Ready"],[true,"Cooling"]],()=>cool,v=>cool=v);
+  seg(document.getElementById("opt"),Object.keys(OPTS).map(k=>[k,k+(OPTS[k].rec?" (recommended)":"")]),()=>opt,v=>opt=v);
+  const o=OPTS[opt];document.getElementById("optText").innerHTML=`<h3>${o.h}${o.rec?'<span class="rec">Recommended</span>':""}</h3><p>${o.p}</p>`;
+  const d=+document.getElementById("dist").value;document.getElementById("dv").textContent=d+" studs";
+  const L=LOAD[dino];
+  const reaches=[L.main.reach];ORDER.forEach(n=>{const s=L.slots[n];if(s&&s.reach&&!(n===1&&cool))reaches.push(s.reach)});
+  const max=Math.max(...reaches),locked=d<=max;
+  const lit=[];let html="";
+  ORDER.forEach(n=>{const s=L.slots[n];
+    if(!s){html+=tile(KEYS[n],"+","rgba(255,255,255,.5)",false);return}
+    const cd=n===1&&cool;const hit=locked&&s.reach>0&&!cd&&d<=s.reach;if(hit)lit.push(KEYS[n]);
+    html+=tile(KEYS[n],s.name,"var(--orange)",hit,cd?"2.4s":"",cd?.55:0)});
+  html+='<div class="div"></div>';
+  const mainHit=locked&&d<=L.main.reach;if(mainHit&&opt==="A")lit.unshift("ATTACK");
+  html+=tile("LMB",L.main.name,L.main.sc,mainHit&&opt==="A")+tile("Space",L.jump,"#fff",false);
+  document.getElementById("bar").innerHTML=html;
+  const t=Math.min(1,(d-5)/175),x=820+t*60,y=640-t*210,sz=1-.75*t;
+  document.getElementById("enemy").setAttribute("transform",`translate(${x} ${y}) scale(${sz})`);
+  const br=document.getElementById("bracket");br.hidden=!locked;br.style.left=(x/16)+"%";br.style.top=((y-10*sz)/9)+"%";br.style.width=br.style.height=(2+3*sz)+"cqw";
+  document.getElementById("state").textContent=locked?`Locked at ${d} studs. Ringed: ${lit.join(", ")||"none (only a tile that reaches rings)"}.`:`No lock: nothing ready reaches ${d} studs.`;
+}
+document.getElementById("dist").oninput=render;render();
+</script>
