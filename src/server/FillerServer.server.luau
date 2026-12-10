@@ -53,6 +53,19 @@ VERSION = "1.2" -- v1.2 safe guard: no fights on / right off the islet
 --   While os.clock() < safeUntil the bot is not a target for other bots and steps with no enemies (it walks, it does not
 --   swing) and its old target is dropped. Switch: script attribute FillerSafeGuardEnabled (default true, read per tick;
 --   false = 1.1). Diagnostic: script attribute FillerSafeBots (bots guarded this tick).
+VERSION = "1.3" -- v1.3 spread over the island
+-- v1.3 (Kepu 2026-12-09 20:02 "You're spawning us way too damn close together on the island. It's just a big dog pile, it should
+--   be evenly spaced"; picks "Spread bots, keep you near action" and bot respawn "Out on the island"): while script attribute
+--   FillerSpreadEnabled ~= false (default true, read per pick):
+--   * every roam spot (first fill, the spawn roam goal, each 25..45 s re-pick) is the best of FillerSpreadTries (24) random dry
+--     points (dryTop) in the box FillerSpreadMin (Vector3 -900, 0, -900) .. FillerSpreadMax (Vector3 1000, 0, 900) (the island's
+--     land, Studio map 2026-12-09), outside every safe zone: the one whose flat distance to the nearest other bot spot (each bot's
+--     roam spot and root) is largest, so the bots spread over the whole island instead of the 1.0 FillerRoamCentre /
+--     FillerRoamRadius circle;
+--   * a dead or lost bot comes back at a spot picked the same way that also keeps away from every player root, instead of the
+--     islet pad. A "more wanted" join still arrives on the islet (1.0).
+--   No dry point found -> the 1.2 pick. false = 1.2 exactly. Diagnostics: FillerSpreadGap (flat studs from the last pick to the
+--   nearest other spot, -1 = nothing else), FillerSpreadLast ("roam" / "respawn").
 script:SetAttribute("FillerServerVersion", VERSION)
 local DEFAULTS = {FillerEnabled = true, FillerFillTo = 8, FillerTick = 0.1, FillerLeaveViaPortal = true,
 	FillerRoamCentre = Vector3.new(640, 0, 640), FillerRoamRadius = 200, FillerPathBudget = 3, FillerBody = 2,
@@ -61,6 +74,11 @@ for k, v in pairs(DEFAULTS) do
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
 end
 local function get(k) local v = script:GetAttribute(k) if v == nil then return DEFAULTS[k] end return v end
+for k, v in pairs({FillerSpreadEnabled = true, FillerSpreadTries = 24, FillerSpreadMin = Vector3.new(-900, 0, -900),
+	FillerSpreadMax = Vector3.new(1000, 0, 900)}) do -- v1.3
+	DEFAULTS[k] = v
+	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
+end
 script:SetAttribute("FillerSpawned", 0)
 script:SetAttribute("FillerLeft", 0)
 
@@ -142,7 +160,9 @@ local function dryTop(x, z)
 	if r and r.Material ~= Enum.Material.Water and r.Position.Y > -0.8 and r.Position.Y < 20 then return r.Position end
 	return nil
 end
+local spreadPick = nil -- v1.3: set below (needs the bot list and the safe zones)
 local function roamSpot()
+	if spreadPick then local sp = spreadPick(false) if sp then return sp end end -- v1.3
 	local c = get("FillerRoamCentre")
 	if typeof(c) ~= "Vector3" then c = DEFAULTS.FillerRoamCentre end
 	local rad = tonumber(get("FillerRoamRadius")) or 200
@@ -249,6 +269,34 @@ local function islePos()
 	local face = trigger and flat(trigger.Position - p) or Vector3.new(1, 0, 1)
 	if face.Magnitude < 1e-3 then face = Vector3.new(1, 0, 1) end
 	return CFrame.lookAt(p, p + face.Unit)
+end
+spreadPick = function(withPlayers) -- v1.3 (header)
+	if get("FillerSpreadEnabled") == false then return nil end
+	local lo, hi = get("FillerSpreadMin"), get("FillerSpreadMax")
+	if typeof(lo) ~= "Vector3" then lo = DEFAULTS.FillerSpreadMin end
+	if typeof(hi) ~= "Vector3" then hi = DEFAULTS.FillerSpreadMax end
+	local others = {}
+	for _, r in ipairs(recs) do
+		if r.roam then table.insert(others, r.roam) end
+		if r.hrp and r.hrp.Parent then table.insert(others, r.hrp.Position) end
+	end
+	if withPlayers then
+		for _, p in ipairs(playerRoots()) do table.insert(others, p) end
+	end
+	local best, bestD
+	for _ = 1, math.max(1, math.floor(tonumber(get("FillerSpreadTries")) or 24)) do
+		local p = dryTop(lo.X + rng:NextNumber() * (hi.X - lo.X), lo.Z + rng:NextNumber() * (hi.Z - lo.Z))
+		if p and not inSafe(p) then
+			local d = math.huge
+			for _, o in ipairs(others) do d = math.min(d, (flat(o) - flat(p)).Magnitude) end
+			if not bestD or d > bestD then best, bestD = p, d end
+		end
+	end
+	if best then
+		set("FillerSpreadGap", bestD == math.huge and -1 or math.floor(bestD))
+		set("FillerSpreadLast", withPlayers and "respawn" or "roam")
+	end
+	return best
 end
 
 local function despawn(rec)
@@ -504,7 +552,8 @@ task.spawn(function()
 				end
 			elseif rec.respawnAt and os.clock() >= rec.respawnAt then
 				rec.respawnAt = nil
-				local cf = islePos() or CFrame.new(roamSpot())
+				local sp = spreadPick and spreadPick(true) -- v1.3: out on the island, away from everyone
+				local cf = (sp and CFrame.new(sp)) or islePos() or CFrame.new(roamSpot())
 				spawnRec(rec, cf, 1 + rng:NextNumber() * 2)
 			end
 		end

@@ -109,6 +109,13 @@ VERSION = "1.7" -- v1.7 tutorial lanes skip the islet
 VERSION = "1.8" -- v1.8 one portal (ARENA, centered)
 VERSION = "1.9" -- v1.9 island respawn + return to pad
 VERSION = "1.10" -- v1.10 HubQueueRequest "join" (the lobby PLAY button)
+VERSION = "1.11" -- v1.11 island respawn farther out
+-- v1.11 (Kepu 2026-12-09 20:02 "You're spawning us way too damn close together on the island. It's just a big dog pile, it should
+--   be evenly spaced"; pick "Spread bots, keep you near action"): while script attribute IslandRespawnSpreadEnabled ~= false
+--   (default true, read per spot search) the v1.9 island respawn picks its point IslandRespawnSpreadMin (150) ..
+--   IslandRespawnSpreadMax (250) studs (flat) from the random anchor dino instead of IslandRespawnMin..IslandRespawnMax (60..110).
+--   Every other v1.9 rule is the same (dry flat ground, no Trees / Rocks / MountainSteps / EdgeWalls within 18 studs, outside the
+--   SafeZones, every live dino >= IslandRespawnClear (45) away, IslandRespawnTries (40), no spot -> the islet pad). false = 1.10.
 -- v1.10 (First Steps v1.0, Kepu 2026-11-27 14:15 pick "A" on docs/mockups/first_steps_v0.1.html, the island lobby's PLAY button,
 --   FirstSteps 1.0): RemoteEvent HubQueueRequest also takes "join": the same as walking into the ARENA portal (joinQueue: the squad
 --   leader brings the squad, others get HubLastResult "notLeader"; already queued / in a trip -> nothing), only while the queue is on
@@ -401,6 +408,9 @@ for k, v in pairs({IslandRespawnEnabled = true, IslandRespawnWindow = 20, Island
 	IslandRespawnMax = 110, IslandRespawnClear = 45, IslandPadWindow = 2.5}) do
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
 end
+for k, v in pairs({IslandRespawnSpreadEnabled = true, IslandRespawnSpreadMin = 150, IslandRespawnSpreadMax = 250}) do -- v1.11
+	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
+end
 do
 	local function islandOn() return KIND == "hub" and script:GetAttribute("IslandRespawnEnabled") ~= false end
 	local function bumpI(k) script:SetAttribute(k, (script:GetAttribute(k) or 0) + 1) end
@@ -462,6 +472,10 @@ do
 		local live = liveDinos(p)
 		local mn, mx = tonumber(script:GetAttribute("IslandRespawnMin")) or 60, tonumber(script:GetAttribute("IslandRespawnMax")) or 110
 		local clearD = tonumber(script:GetAttribute("IslandRespawnClear")) or 45
+		if script:GetAttribute("IslandRespawnSpreadEnabled") ~= false then -- v1.11: farther from the anchor
+			mn = tonumber(script:GetAttribute("IslandRespawnSpreadMin")) or 150
+			mx = tonumber(script:GetAttribute("IslandRespawnSpreadMax")) or 250
+		end
 		if not groundBox then -- v1.9: Ground is a Folder of parts (Studio check 2026-11-26): one box over all of them, cached
 			local mn, mx = Vector3.one * 1e9, Vector3.one * -1e9
 			for _, d in ipairs(groundF:GetDescendants()) do
