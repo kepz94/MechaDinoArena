@@ -1,0 +1,225 @@
+<title>Part Lock Reach</title>
+<meta name="claude:search" content="Clickable phone HUD mockup for Mecha Dino Arena showing how the aim lock bracket and the part buttons could show each shot's own reach. Drag the distance slider and switch between today's behavior and three design options, for a Troodon or a Pachy loadout. Looks like the game's landscape phone screen with ATTACK, JUMP and part buttons.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* VOICE work: a design review of one HUD rule
+   IDEA the real phone HUD, driven by a distance slider, so each option is judged in play
+   PICTURE landscape iPhone frame with the arena, the target dino and the live buttons
+   COLOUR game palette: turf green, sky, HUD yellow #f2bd2c, lock red #ff4d5e, panel ink #14181d
+   TYPE Press Start 2P for HUD labels, Montserrat for the step card, Inter for the page
+   LAYOUT laptop: phone left, controls + verdict right; phone: phone, then controls, then options */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ee,#0d1110);--ink:light-dark(#15191a,#e8ece9);--soft:light-dark(#5b6661,#9aa7a1);--panel:light-dark(#ffffff,#161c1a);--line:light-dark(#d5dcd8,#27302d);--red:#ff4d5e;--hud:#f2bd2c;--hudInk:#14181d;--orange:#f0902a;--green:#2f7d3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:800 clamp(28px,3.4vw,42px)/1.08 Montserrat,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{position:relative;aspect-ratio:2.16/1;background:#000;border-radius:clamp(22px,4vw,44px);padding:clamp(8px,1.2vw,14px);box-shadow:0 0 0 2px #2a2f33}
+.screen{position:relative;width:100%;height:100%;border-radius:clamp(14px,3vw,32px);overflow:hidden;container-type:size}
+.screen svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;font-family:'Press Start 2P',monospace}
+.chip{position:absolute;background:rgba(20,24,29,.85);border-radius:999px}
+.hp{position:absolute;left:7.5cqw;top:17cqh;width:16cqw;height:2.2cqh;background:#2b3a2b;border-radius:9px;overflow:hidden}.hp i{display:block;height:100%;width:100%;background:#38c25a}
+.card{position:absolute;left:33cqw;top:3cqh;width:28cqw;background:rgba(20,24,29,.92);border-radius:1.2cqw;padding:1.4cqh 1.2cqw;border-left:.4cqw solid var(--hud);font-family:Montserrat,sans-serif;color:#fff}
+.card b{display:block;font-size:2.3cqw;font-weight:800;line-height:1.1}.card span{font-size:1.5cqw;opacity:.85}
+.btn{position:absolute;display:grid;place-items:center;text-align:center;color:#fff;transition:box-shadow .15s}
+.attack{right:4.5cqw;bottom:9cqh;width:13cqw;height:13cqw;border-radius:50%;background:var(--hud);color:var(--hudInk);font-size:1.5cqw;box-shadow:0 0 0 .45cqw #c9971d}
+.jump{right:8.8cqw;bottom:42cqh;width:7.5cqw;height:7.5cqw;border-radius:50%;background:#2b3036;font-size:1.05cqw;box-shadow:0 0 0 .3cqw #50565c}
+.part{width:8.6cqw;height:8.6cqw;border-radius:1.6cqw;background:#1b2026;box-shadow:0 0 0 .3cqw var(--orange);font-size:.82cqw;line-height:1.5;padding:.4cqw}
+.part small{display:block;font-size:.62cqw;opacity:.75;margin-top:.4cqw}
+.p1{right:30cqw;bottom:14cqh}.p2{right:19.5cqw;bottom:5cqh}
+.dots{position:absolute;right:6.3cqw;bottom:3.4cqh;display:flex;gap:.6cqw}.dots i{width:2.4cqw;height:2.4cqw;border-radius:50%;background:var(--hud)}
+.ring{box-shadow:0 0 0 .45cqw var(--red),0 0 1.6cqw rgba(255,77,94,.7)!important}
+.part.ring{box-shadow:0 0 0 .4cqw var(--red),0 0 1.4cqw rgba(255,77,94,.7)!important}
+.part small.hit{color:var(--red);opacity:1}
+.bracket{position:absolute;width:7cqw;height:7cqw;transform:translate(-50%,-50%);display:none;animation:pulse 1s ease-in-out infinite alternate}
+.bracket i{position:absolute;width:32%;height:32%;border:.45cqw solid var(--red)}
+.bracket i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.bracket i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.bracket i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.bracket i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.bracket.amber i{border-color:var(--hud)}
+.tags{position:absolute;transform:translateX(-50%);display:flex;gap:.5cqw;flex-wrap:nowrap}
+.tags b{font:700 1.1cqw/1 Montserrat,sans-serif;background:rgba(20,24,29,.9);color:#fff;padding:.5cqw .7cqw;border-radius:.6cqw;border:.2cqw solid var(--red);white-space:nowrap}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.bracket{animation:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.ctl{display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 14px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.l{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.ticks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft);margin-top:-4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--soft)}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.yes{color:#d6344a;font-weight:700}.no{color:var(--soft)}
+.verdict h2{font:800 20px/1.2 Montserrat,sans-serif;margin:0 0 6px}
+.verdict p{margin:0 0 8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:8px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.opt h3{margin:0 0 6px;font:700 17px/1.25 Montserrat,sans-serif}
+.opt p{margin:0;font-size:15px;color:var(--soft)}
+.opt.rec{border-color:var(--red)}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+</style>
+
+<div class="band">
+  <h1>Part buttons: show each shot's own lock</h1>
+  <p class="lede">Since 18:15 every shot snaps out to its own range, but the red bracket only follows your main attack. Drag the target out and compare how each option tells you which button will actually hit.</p>
+  <div class="grid">
+    <div>
+      <div class="phone" aria-label="Phone HUD preview">
+        <div class="screen" id="screen">
+          <svg class="scene" id="scene" viewBox="0 0 1000 463" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+          <div class="hud">
+            <div class="chip" style="left:3cqw;top:5cqh;width:4.6cqw;height:9.6cqh;border-radius:50%"></div>
+            <div class="chip" style="left:8.4cqw;top:5cqh;width:14cqw;height:9.6cqh"></div>
+            <div class="hp"><i></i></div>
+            <div class="card"><b>DEFEAT THE BOT</b><span>Finish it. Use anything.</span></div>
+            <div class="chip" style="right:9cqw;top:4cqh;width:8.4cqw;height:9cqh;border-radius:1cqw;background:rgba(20,24,29,.92);box-shadow:0 0 0 .25cqw var(--hud)"></div>
+            <div class="chip" style="right:3.4cqw;top:4cqh;width:4.6cqw;height:9cqh;border-radius:1cqw;background:var(--hud)"></div>
+            <div class="bracket" id="br"><i></i><i></i><i></i><i></i></div>
+            <div class="tags" id="tags"></div>
+            <div class="btn jump">JUMP</div>
+            <div class="btn part p1" id="b1"></div>
+            <div class="btn part p2" id="b2"></div>
+            <div class="btn attack" id="atk">ATTACK</div>
+            <div class="dots"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Mockup only. Ranges are the game's live numbers for these parts; the enemy and arena are drawn stand-ins.</p>
+      <div class="opts" id="optCards"></div>
+    </div>
+
+    <div class="ctl">
+      <div class="panel ctl">
+        <div><label class="l" for="dist">Enemy distance <span id="dv">60 studs</span></label>
+          <input id="dist" type="range" min="15" max="180" step="1" value="60">
+          <div class="ticks"><span>15</span><span>40</span><span>80</span><span>120</span><span>160</span><span>180</span></div></div>
+        <div><label class="l">Dino</label><div class="seg" id="dino"></div></div>
+        <div><label class="l">Option</label><div class="seg" id="opt"></div></div>
+      </div>
+      <div class="panel">
+        <table><thead><tr><th>Move</th><th>Reach</th><th>Hits now?</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div class="panel verdict" id="verdict"></div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+{
+const DINOS = {
+  troodon: {name: "Troodon", main: {label: "ATTACK (Glow Pod)", reach: 160, snaps: true},
+    b1: {tap: {label: "ARC LANTERN", reach: 40, snaps: true}, pull: {label: "FEATHER SHED", snaps: false}},
+    b2: {tap: {label: "MENDER DRONE", snaps: false}, pull: {label: "SAP WALL", snaps: false}}},
+  pachy: {name: "Pachy", main: {label: "ATTACK (Headbutt)", reach: 0, snaps: false},
+    b1: {tap: {label: "GRAPPLING HOOK", reach: 160, snaps: true}, pull: {label: "SERVO DASH", snaps: false}},
+    b2: {tap: {label: "INK SHOOTER", reach: 160, snaps: true}, pull: {label: "DOME VISOR", snaps: false}}}
+};
+const OPTS = {
+  today: {name: "Today (live)", short: "Today", text: "Bracket follows the main attack's reach; a dino with no snapping main shows it only inside 40 studs. Part buttons never light up, so a Pachy's Ink can snap at 150 studs with nothing on screen."},
+  A: {name: "A · Ring on each button that reaches", short: "A · Button rings", rec: true, text: "One bracket, out to your longest snapping move. Every button whose move reaches that target gets the red ring the ATTACK button already uses; a pull-down part that reaches turns its small label red. Reads at a glance, no new words on screen."},
+  B: {name: "B · Reach tags under the bracket", short: "B · Tags", text: "The bracket carries small name tags for every move that reaches. Precise, but it puts words over the fight and they get tiny on a phone."},
+  C: {name: "C · Bracket colour", short: "C · Colour", text: "Red bracket when your ATTACK reaches; yellow when only a part reaches. No button changes, but with two snapping parts you can't tell which one."}
+};
+let dino = "troodon", opt = "A", dist = 60;
+const $ = id => document.getElementById(id);
+function moves(d) {
+  const m = [];
+  if (d.main.snaps) m.push({key: "atk", label: d.main.label, reach: d.main.reach});
+  for (const b of ["b1", "b2"]) for (const k of ["tap", "pull"]) {
+    const p = d[b][k];
+    if (p.snaps) m.push({key: b + k, btn: b, kind: k, label: p.label, reach: p.reach});
+  }
+  return m;
+}
+function scene() {
+  const s = $("scene");
+  let posts = "";
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16;
+    const xl = 90 + t * 330, xr = 910 - t * 330, y = 455 - t * 300, h = 22 - t * 16;
+    posts += `<rect x="${xl - 3}" y="${y - h}" width="${6 - t * 4}" height="${h}" fill="#2f2a24"/><rect x="${xr - 3}" y="${y - h}" width="${6 - t * 4}" height="${h}" fill="#2f2a24"/>`;
+  }
+  s.innerHTML = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c9de"/><stop offset="1" stop-color="#e9eef0"/></linearGradient>
+  <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7f43"/><stop offset="1" stop-color="#2b6b34"/></linearGradient></defs>
+  <rect width="1000" height="463" fill="url(#sky)"/>
+  <polygon points="420,150 580,150 1000,463 0,463" fill="url(#turf)"/>${posts}
+  <g id="me" transform="translate(500 405)"><ellipse cx="0" cy="30" rx="46" ry="10" fill="#000" opacity=".22"/>
+  <path d="M-40 10 Q-10 -40 30 -20 L60 -50 L70 -44 L40 -10 Q30 20 0 24 Z" fill="#283238"/><path d="M-40 10 L-90 0 L-40 18Z" fill="#283238"/>
+  <rect x="-14" y="16" width="8" height="18" fill="#283238"/><rect x="8" y="16" width="8" height="18" fill="#283238"/><circle cx="62" cy="-46" r="3" fill="#7fe0ff"/></g>
+  <g id="foe"></g>`;
+}
+function place() {
+  // perspective: 15 studs -> near (y 330), 180 studs -> horizon (y 158)
+  const t = Math.min(1, Math.max(0, (dist - 15) / 165));
+  const y = 330 - (1 - Math.pow(1 - t, 1.6)) * 172, k = 1.15 - t * 0.95;
+  $("foe").innerHTML = `<g transform="translate(500 ${y}) scale(${k})"><ellipse cx="0" cy="22" rx="40" ry="8" fill="#000" opacity=".2"/>
+  <path d="M-36 6 Q-30 -34 6 -30 Q34 -30 40 -6 L58 -18 L64 -10 L44 6 Q30 22 0 20 Z" fill="#8a6d3b"/>
+  <path d="M-36 6 L-70 -4 L-34 16Z" fill="#8a6d3b"/><rect x="-16" y="14" width="9" height="14" fill="#6e5530"/><rect x="10" y="14" width="9" height="14" fill="#6e5530"/>
+  <rect x="-40" y="-62" width="80" height="14" rx="3" fill="#14181d"/><text x="0" y="-51.5" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="10" fill="#fff">PBOT_FANG</text></g>`;
+  return {x: 50, y: (y - 8 * k) / 463 * 100, k};
+}
+function render() {
+  const d = DINOS[dino], ms = moves(d);
+  const reaching = ms.filter(m => dist <= m.reach);
+  const pos = place();
+  // bracket reach per option
+  let shown = false, amber = false;
+  if (opt === "today") {
+    const cap = d.main.snaps ? d.main.reach : 40;
+    shown = ms.some(m => dist <= Math.min(m.reach, cap));
+  } else {
+    shown = reaching.length > 0;
+    if (opt === "C") amber = shown && !reaching.some(m => m.key === "atk");
+  }
+  const br = $("br");
+  br.style.display = shown ? "block" : "none";
+  br.classList.toggle("amber", amber);
+  br.style.left = pos.x + "%"; br.style.top = pos.y + "%";
+  br.style.width = br.style.height = (5 + pos.k * 4) + "cqw";
+  // tags (B)
+  const tags = $("tags");
+  tags.innerHTML = opt === "B" && shown ? reaching.map(m => `<b>${m.key === "atk" ? "ATTACK" : m.label}</b>`).join("") : "";
+  tags.style.left = pos.x + "%"; tags.style.top = `calc(${pos.y}% + ${(5 + pos.k * 4) / 2 + 1}cqw)`;
+  // buttons
+  for (const b of ["b1", "b2"]) {
+    const el = $(b), p = d[b];
+    const tapHit = (opt === "A") && p.tap.snaps && dist <= p.tap.reach;
+    const pullHit = (opt === "A") && p.pull.snaps && dist <= p.pull.reach;
+    el.innerHTML = `${p.tap.label}<small class="${pullHit ? "hit" : ""}">▼ ${p.pull.label}</small>`;
+    el.classList.toggle("ring", tapHit);
+  }
+  const atkHit = d.main.snaps && dist <= d.main.reach && opt !== "C" ? (opt === "today" ? shown : true) : (opt === "C" && d.main.snaps && dist <= d.main.reach);
+  $("atk").classList.toggle("ring", !!atkHit && shown);
+  // table
+  const all = [{label: d.main.label, reach: d.main.snaps ? d.main.reach : null}];
+  for (const b of ["b1", "b2"]) for (const k of ["tap", "pull"]) { const p = d[b][k]; all.push({label: (k === "pull" ? "▼ " : "") + p.label, reach: p.snaps ? p.reach : null}); }
+  $("rows").innerHTML = all.map(r => `<tr><td>${r.label}</td><td class="n">${r.reach == null ? "doesn't snap" : r.reach + " studs"}</td><td class="${r.reach != null && dist <= r.reach ? "yes" : "no"}">${r.reach == null ? "n/a" : dist <= r.reach ? "Snaps" : "Too far"}</td></tr>`).join("");
+  $("dv").textContent = dist + " studs";
+  // verdict
+  const shows = shown ? (amber ? "a yellow bracket" : "the red bracket") : "no bracket";
+  const truth = reaching.length ? reaching.map(m => m.key === "atk" ? "ATTACK" : m.label.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())).join(" and ") + " would snap" : "Nothing would snap";
+  const honest = (shown === reaching.length > 0);
+  $("verdict").innerHTML = `<h2>${OPTS[opt].name}</h2><p>At ${dist} studs the screen shows ${shows}. ${truth}.</p><p style="color:${honest ? "var(--green)" : "#d6344a"};font-weight:600">${honest ? "Screen matches what your buttons do." : "Screen and buttons disagree here."}</p>`;
+  for (const b of document.querySelectorAll("#opt button")) b.setAttribute("aria-pressed", b.dataset.k === opt);
+  for (const b of document.querySelectorAll("#dino button")) b.setAttribute("aria-pressed", b.dataset.k === dino);
+}
+$("opt").innerHTML = Object.entries(OPTS).map(([k, o]) => `<button type="button" data-k="${k}">${o.short}${o.rec ? " (rec.)" : ""}</button>`).join("");
+$("dino").innerHTML = Object.entries(DINOS).map(([k, o]) => `<button type="button" data-k="${k}">${o.name}</button>`).join("");
+$("optCards").innerHTML = Object.entries(OPTS).map(([k, o]) => `<div class="opt${o.rec ? " rec" : ""}"><h3>${o.name}${o.rec ? " (recommended)" : ""}</h3><p>${o.text}</p></div>`).join("");
+$("opt").addEventListener("click", e => { const k = e.target.closest("button")?.dataset.k; if (k) { opt = k; render(); } });
+$("dino").addEventListener("click", e => { const k = e.target.closest("button")?.dataset.k; if (k) { dino = k; render(); } });
+$("dist").addEventListener("input", e => { dist = +e.target.value; render(); });
+scene(); render();
+}
+</script>
