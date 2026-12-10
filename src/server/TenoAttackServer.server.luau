@@ -650,6 +650,136 @@ local function doScratch(player, char, st, t, stamp)
 	end)
 end
 
+-- v1.13 Teno Bruiser v1.0: the Claw Slam (MDA-624, ADR-017, plan docs/plans/TENO_BRUISER_v1.0.md Task 2; Kepu 2026-12-09
+--   "Let's Do A", "Rear-up claw slam"). While script attribute TenoClawSlamServerEnabled ~= false (default true, read per
+--   request) and the character's TenoClawSlamEnabled == true (TenoModelData 1.7), the "scratch" kind is the Claw Slam
+--   (doScratch below is wrapped; 1.12's body is unchanged and runs when either is off):
+--   * the cooldown is TenoClawSlamGap (0.66) s instead of the scratch gap (scratchGapOf is wrapped the same way);
+--   * accepted: TenoHoldSince 0, TenoClawSlamCount + 1, TenoClawSlamStart (root position), TenoClawSlamAt = t (last: poses / FX).
+--     TenoScratchAt is not written, so the 1.x scratch pose / streaks do not play;
+--   * a practice bot (PracticeBot) slides itself TenoClawSlamLunge x scale studs forward during the slam (from Windup for Time s,
+--     anchored lerp like the shove, landing height from botLiftAndLand, shortened at a wall); a player's own client drives its
+--     lunge (TenoAttackTest 1.6);
+--   * the impact at press + TenoClawSlamWindup + TenoClawSlamTime (0.36 s; at most that long after the request): nothing when
+--     the Teno is dead, stunned, pinned or in the menu by then (TenoClawSlamCancelled = reason). Else P = root + flat facing x
+--     TenoClawSlamAhead x scale; when the root moved more than TenoClawSlamLunge x scale + 4 studs along the press facing since
+--     the press, P = the press position + facing x (Lunge + Ahead) x scale instead (TenoClawSlamClamped + 1). Every target
+--     (the scratch rule: candidates(), Sap Wall, squad, mode) whose root is inside TenoClawSlamCone / 2 degrees of the facing
+--     and whose nearest hitbox point is within TenoClawSlamReach x scale of P takes TenoClawSlamDamage (damage(): Energy Shield,
+--     roar / daze / Stun Breaker, armor, Back Plating; KilledWith "clawslam") and a TenoClawSlamShove x scale shove (not when
+--     shielded). Writes TenoClawSlamHitAt, TenoClawSlamLand (Vector3 on the ground under P), TenoClawSlamHits,
+--     TenoClawSlamTargets ("|" names) and, for the tutorial and the pops, TenoScratchHits / TenoScratchTargets /
+--     TenoScratchHitAt the same way.
+--   Diagnostics: script TenoAttackClawSlams, TenoAttackClawHits.
+if script:GetAttribute("TenoClawSlamServerEnabled") == nil then script:SetAttribute("TenoClawSlamServerEnabled", true) end
+script:SetAttribute("TenoAttackServerVersion", "1.13")
+do
+	local doScratchV112, scratchGapV112 = doScratch, scratchGapOf
+	local function clawOn(char)
+		return script:GetAttribute("TenoClawSlamServerEnabled") ~= false and char:GetAttribute("TenoClawSlamEnabled") == true
+	end
+	local function cs(char, k, d) return num(char, "TenoClawSlam" .. k, d) end
+	scratchGapOf = function(char)
+		if clawOn(char) then return math.max(0, cs(char, "Gap", 0.66)) end
+		return scratchGapV112(char)
+	end
+	local function botSlide(char, root, fwd, dist, dur)
+		if dist <= 0 or root.Anchored then return end
+		local start = root.Position
+		setExclude({char})
+		local hit = workspace:Raycast(start, fwd * (dist + 2), rayParams)
+		if hit then dist = math.max(0, (hit.Position - start).Magnitude - 2) end
+		if dist <= 0.5 then return end
+		local land = start + fwd * dist
+		local _, landY = botLiftAndLand(start, land, land)
+		local landPos = Vector3.new(land.X, landY, land.Z)
+		local rot = root.CFrame - root.Position
+		root.Anchored = true
+		local t0 = os.clock()
+		while os.clock() - t0 < dur do
+			if not root.Parent then return end
+			local u = math.clamp((os.clock() - t0) / dur, 0, 1)
+			root.CFrame = CFrame.new(start:Lerp(landPos, 1 - (1 - u) * (1 - u))) * rot
+			task.wait()
+		end
+		if root.Parent then
+			root.CFrame = CFrame.new(landPos) * rot
+			root.Anchored = false
+		end
+	end
+	doScratch = function(player, char, st, t, stamp)
+		if not clawOn(char) then return doScratchV112(player, char, st, t, stamp) end
+		local root = rootOf(char)
+		if not root then return end
+		st.lastScratch = t
+		count("TenoAttackClawSlams")
+		char:SetAttribute("TenoHoldSince", 0)
+		char:SetAttribute("TenoClawSlamCount", (char:GetAttribute("TenoClawSlamCount") or 0) + 1)
+		local s = char:GetScale()
+		local fwd0 = flat(root.CFrame.LookVector)
+		fwd0 = fwd0.Magnitude > 1e-3 and fwd0.Unit or Vector3.zAxis
+		local start = root.Position
+		local windup = math.max(0, cs(char, "Windup", 0.22))
+		local slamT = math.max(0.02, cs(char, "Time", 0.14))
+		local lunge = math.max(0, cs(char, "Lunge", 4)) * s
+		local hitAt = windup + slamT
+		char:SetAttribute("TenoClawSlamStart", start)
+		char:SetAttribute("TenoClawSlamAt", t) -- last: poses + TenoFX
+		local base = math.min(stamp, t)
+		if char:GetAttribute("PracticeBot") == true then
+			task.delay(math.clamp(base + windup - t, 0, windup), function()
+				if char.Parent and root.Parent then botSlide(char, root, fwd0, lunge, slamT) end
+			end)
+		end
+		task.delay(math.clamp(base + hitAt - t, 0, hitAt), function()
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if not char.Parent or not root.Parent or not hum or hum.Health <= 0 then return end
+			local ti = now()
+			local why = (num(char, "StunnedUntil", 0) > ti and "stunned") or (char:GetAttribute("PinHeld") == true and "pinned")
+				or (select(2, pcall(function() return player:GetAttribute("InMenu") end)) == true and "menu") or nil
+			if why then
+				char:SetAttribute("TenoClawSlamCancelled", why)
+				return
+			end
+			local fwd = flat(root.CFrame.LookVector)
+			fwd = fwd.Magnitude > 1e-3 and fwd.Unit or fwd0
+			local ahead = math.max(0, cs(char, "Ahead", 4)) * s
+			local P = root.Position + fwd * ahead
+			if flat(root.Position - start):Dot(fwd0) > lunge + 4 then
+				P = start + fwd0 * (lunge + ahead)
+				char:SetAttribute("TenoClawSlamClamped", (char:GetAttribute("TenoClawSlamClamped") or 0) + 1)
+			end
+			local reach = math.max(0, cs(char, "Reach", 4)) * s
+			local half = math.rad(math.clamp(cs(char, "Cone", 120), 10, 359) / 2)
+			local shoveDist = math.max(0, cs(char, "Shove", 6)) * s
+			local dmg = cs(char, "Damage", 14)
+			local n, names = 0, {}
+			for _, m in ipairs(candidates(char)) do
+				local v = flat(rootOf(m).Position - root.Position)
+				local inCone = v.Magnitude < 1e-3 or math.acos(math.clamp(fwd:Dot(v.Unit), -1, 1)) <= half
+				if inCone and gap(m, P) <= reach and not sapBlocked(root, m) then
+					damage(char, player, m, dmg, "clawslam", ti)
+					if not shielded(m, ti) then shove(char, m, shoveDist, ti) end
+					n += 1
+					table.insert(names, m.Name)
+				end
+			end
+			setExclude({char})
+			local land = Vector3.new(P.X, groundY(P, root.Position.Y - 3 * s), P.Z)
+			count("TenoAttackClawHits", n)
+			count("TenoAttackHits", n)
+			local nm = table.concat(names, "|")
+			char:SetAttribute("TenoClawSlamLand", land)
+			char:SetAttribute("TenoClawSlamHits", n)
+			char:SetAttribute("TenoClawSlamTargets", nm)
+			char:SetAttribute("TenoScratchHits", n)
+			char:SetAttribute("TenoScratchTargets", nm)
+			char:SetAttribute("TenoScratchHitAt", ti)
+			char:SetAttribute("TenoClawSlamHitAt", ti) -- last: TenoFX
+		end)
+	end
+end
+
 -- v1.2: the soft aim (TenoSlamAim 1.0)
 local aimMod
 do
@@ -948,3 +1078,4 @@ script:SetAttribute("TenoAttackServerVersion", "1.11") -- v1.11 pre-match lock
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("TenoAttackServerVersion", "1.12") -- v1.12 bot shove / toss ground skips trees (see the header)
+script:SetAttribute("TenoAttackServerVersion", "1.13") -- v1.13 Teno Bruiser: the Claw Slam (see the v1.13 block)
