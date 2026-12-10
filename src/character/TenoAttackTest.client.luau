@@ -1,4 +1,4 @@
--- TenoAttackTest v1.5 (Mecha Dino Arena) — the Tenontosaurus' ATTACK input on the owner's client: tap = scratch, hold and
+-- TenoAttackTest v1.7 (Mecha Dino Arena) — the Tenontosaurus' ATTACK input on the owner's client: tap = scratch, hold and
 -- release = rear tail slam. MDA-172, plan docs/plans/TENO_KIT_v1.0.md Task 6 (server: TenoAttackServer 1.0), mockup
 -- docs/mockups/teno_attacks_options.html v0.2 (Kepu 2026-10-31: "Tap = scratch, hold = slam").
 -- Active while the character has TenoAttackEnabled = true (TenoModelData 1.1); does nothing on other dinos.
@@ -49,6 +49,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local VERSION = "1.4"
 VERSION = "1.5" -- v1.5 pre-match lock
 VERSION = "1.6" -- v1.6 island spawn lock
+VERSION = "1.7" -- v1.7 Teno Bruiser: the Claw Slam (see the v1.7 block)
 -- v1.6 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 2; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
 --   picks "Island PROTECTED timer", "Attacks only"): the pre-match lock check also says locked while the character
 --   attribute HubSafe is true (HubServer: on the islet or the 3 s PROTECTED guard after leaving it), so a press does
@@ -186,6 +187,121 @@ local function predictYaw(pref)
 	return ok and res.yaw or 0
 end
 
+-- v1.7 Teno Bruiser v1.0: the Claw Slam (MDA-625, ADR-017, plan docs/plans/TENO_BRUISER_v1.0.md Task 3; Kepu 2026-12-09 "Let's
+--   Do A"). While script attribute TenoClawSlamClientEnabled ~= false (default true, read per tap) and the character's
+--   TenoClawSlamEnabled == true (TenoModelData 1.7), a tap (released before TenoSlamHoldMin; the hold / tail slam is unchanged):
+--   * within TenoClawSlamGap (0.66) s of the last one -> TenoInputResult "cooldown", nothing else;
+--   * else TenoLocalState "claw", TenoLocalAt = now (the pose / FX clock), FireServer("scratch", now) (TenoAttackServer 1.13
+--     makes it the Claw Slam), TenoInputResult "claw";
+--   * the lunge: from TenoClawSlamWindup (0.22) s for TenoClawSlamTime (0.14) s the root's CFrame moves along the flat facing
+--     at the tap, eased in (1 - (1 - u)^2), TenoClawSlamLunge x scale (8) studs in all. Each Heartbeat step first checks the
+--     way: a sphere cast (radius 1.5 x scale, CanCollide parts only, not this dino / effects / grass) over the step + 1 stud,
+--     and every other dino (players' characters, Workspace.DinoIsland.Bots) whose root is within 3 x scale + the step ahead
+--     (inside 60 degrees of the facing); either stops the lunge there. Death, a stun, a pin or the menu stops it too and ends
+--     the local pose (TenoLocalState "none", TenoInputResult "cancel:<reason>").
+--   * a server refusal of the request (TenoAttackServerResult not ok) ends the "claw" state like the scratch's.
+--   Diagnostics (character): TenoClawSlamLungeDist (studs moved by the last lunge), TenoClawSlamLungeStop ("done" / "wall" /
+--   "dino" / reason).
+if script:GetAttribute("TenoClawSlamClientEnabled") == nil then script:SetAttribute("TenoClawSlamClientEnabled", true) end
+char:SetAttribute("TenoAttackTestVersion", "1.7")
+local lunge = nil -- {at, fwd, dist, w, d, moved}
+local function clawSlamOn()
+	return script:GetAttribute("TenoClawSlamClientEnabled") ~= false and char:GetAttribute("TenoClawSlamEnabled") == true
+end
+local function clawSlamTap(t)
+	local gapC = tonumber(char:GetAttribute("TenoClawSlamGap")) or 0.66
+	if t - lastScratch < gapC then
+		setState("none", t)
+		show("TenoInputResult", "cooldown")
+		return
+	end
+	lastScratch = t
+	setState("claw", t)
+	lastSent = t
+	fire("scratch", t)
+	show("TenoInputResult", "claw")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if root then
+		local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		f = f.Magnitude > 1e-3 and f.Unit or Vector3.zAxis
+		lunge = {at = t, fwd = f, dist = math.max(0, tonumber(char:GetAttribute("TenoClawSlamLunge")) or 4) * char:GetScale(),
+			w = math.max(0, tonumber(char:GetAttribute("TenoClawSlamWindup")) or 0.22),
+			d = math.max(0.02, tonumber(char:GetAttribute("TenoClawSlamTime")) or 0.14), moved = 0}
+	end
+end
+local lungeParams = RaycastParams.new()
+lungeParams.FilterType = Enum.RaycastFilterType.Exclude
+lungeParams.RespectCanCollide = true
+local function endLunge(why)
+	if not lunge then return end
+	char:SetAttribute("TenoClawSlamLungeDist", math.floor(lunge.moved * 10 + 0.5) / 10)
+	char:SetAttribute("TenoClawSlamLungeStop", why)
+	lunge = nil
+end
+local function dinoAhead(root, f, within)
+	local models = {}
+	for _, pl in ipairs(Players:GetPlayers()) do if pl.Character and pl.Character ~= char then table.insert(models, pl.Character) end end
+	local isl = workspace:FindFirstChild("DinoIsland")
+	local bots = isl and isl:FindFirstChild("Bots")
+	for _, b in ipairs(bots and bots:GetChildren() or {}) do table.insert(models, b) end
+	for _, m in ipairs(models) do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if r and m:GetAttribute("DummyState") ~= "ko" then
+			local v = Vector3.new(r.Position.X - root.Position.X, 0, r.Position.Z - root.Position.Z)
+			if v.Magnitude <= within and (v.Magnitude < 1e-3 or f:Dot(v.Unit) >= math.cos(math.rad(60))) then return true end
+		end
+	end
+	return false
+end
+RunService.Heartbeat:Connect(function()
+	if not lunge then return end
+	local st = char:GetAttribute("TenoLocalState")
+	local r = blocked()
+	if r and r ~= "locked" then
+		if st == "claw" then
+			setState("none", now())
+			show("TenoInputResult", "cancel:" .. r)
+		end
+		endLunge(r)
+		return
+	end
+	local e = now() - lunge.at
+	if e < lunge.w then return end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then endLunge("noRoot") return end
+	local u = math.clamp((e - lunge.w) / lunge.d, 0, 1)
+	local want = lunge.dist * (1 - (1 - u) * (1 - u))
+	local step = want - lunge.moved
+	if step > 1e-3 then
+		local s = char:GetScale()
+		local ex = {char}
+		for _, n in ipairs({"DinoFX_Local", "DinoFX", "TenoFX"}) do
+			local fx = workspace:FindFirstChild(n)
+			if fx then table.insert(ex, fx) end
+		end
+		local isl = workspace:FindFirstChild("DinoIsland")
+		local grass = isl and isl:FindFirstChild("TallGrass")
+		if grass then table.insert(ex, grass) end
+		lungeParams.FilterDescendantsInstances = ex
+		if dinoAhead(root, lunge.fwd, 3 * s + step) then endLunge("dino") return end
+		local hit = workspace:Spherecast(root.Position, 1.5 * s, lunge.fwd * (step + 1), lungeParams)
+		if hit then endLunge("wall") return end
+		root.CFrame = root.CFrame + lunge.fwd * step
+		lunge.moved = want
+	end
+	if u >= 1 then endLunge("done") end
+end)
+char:GetAttributeChangedSignal("TenoAttackServerResultAt"):Connect(function()
+	local r = char:GetAttribute("TenoAttackServerResult")
+	local at = tonumber(char:GetAttribute("TenoAttackServerResultAt")) or 0
+	if r == "ok" or r == "emptyScratch" or at < lastSent - 0.05 then return end
+	if char:GetAttribute("TenoLocalState") == "claw" then
+		setState("none", now())
+		show("TenoInputResult", "denied:" .. tostring(r))
+		endLunge("denied")
+	end
+end)
+
 local function onRelease()
 	local p = press
 	if not p then return end
@@ -200,6 +316,10 @@ local function onRelease()
 		lastSent = t
 		fire("slam", t, held, pref)
 		show("TenoInputResult", "slam")
+		return
+	end
+	if clawSlamOn() then -- v1.7 Teno Bruiser: the tap is the Claw Slam (see the v1.7 block)
+		clawSlamTap(t)
 		return
 	end
 	local gapNow = tonumber(get("TenoScratchGap")) or 0.5 -- v1.3: Front Claws III

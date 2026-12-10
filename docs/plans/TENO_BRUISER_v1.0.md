@@ -13,7 +13,7 @@
 
 ## Global Constraints
 - Version tags:
-  - TenoModelData 1.7, TenoAttackServer 1.13, TenoAttackTest 1.6, TenoPose 1.x+1, IdleAnimation (next), TenoFX (next).
+  - TenoModelData 1.7, TenoAttackServer 1.13, TenoAttackTest 1.7 (1.6 was already taken by the island spawn lock; corrected at build), TenoPose 1.x+1, IdleAnimation (next), TenoFX (next).
   - Copy: Tutorial.client (next), TutorialRules (next), KillFeedServer (next).
   - Every header carries "Teno Bruiser v1.0".
 - Additive only. Each script gets a new `-- vX.Y` block plus guarded hooks. Nothing existing is removed.
@@ -58,7 +58,7 @@ The geometry gives about 16 studs of reach from where the tap started: 8 of lung
 |---|---|---|
 | src/shared/Models/TenoModelData.luau | extend (1.7 block) | the numbers above |
 | src/server/TenoAttackServer.server.luau | extend (1.13) | server authority: checks, the hit at the landing, damage, shove, stamps, the bot lunge |
-| src/character/TenoAttackTest.client.luau | extend (1.6) | the tap goes to the Claw Slam; local state and gap; the player lunge |
+| src/character/TenoAttackTest.client.luau | extend (1.7) | the tap goes to the Claw Slam; local state and gap; the player lunge |
 | src/character/IdleAnimation/TenoPose.luau + init.server.luau | extend | the "claw" pose phase and who plays it |
 | src/client/TenoFX.client.luau | extend | streaks, gouges, dust, ring, pops |
 | src/client/Tutorial.client.luau, src/shared/TutorialRules.luau, src/server/KillFeedServer.server.luau | extend | copy: "Claw Slam" |
@@ -122,7 +122,7 @@ The geometry gives about 16 studs of reach from where the tap started: 8 of lung
 - Switch off = today's scratch: hit at 0.17 s, about 11 studs.
 
 ### Task 3: Client tap and lunge · Mode: Wired (Studio, PC and the iPhone emulation)
-**Files:** Modify `src/character/TenoAttackTest.client.luau` (1.6).
+**Files:** Modify `src/character/TenoAttackTest.client.luau` (1.7).
 **Interfaces:**
 - Consumes: Task 1 attributes; Task 2 results.
 - Produces: TenoLocalState "claw", TenoLocalAt, TenoClawSlamLungeDist (diagnostic); switch TenoClawSlamClientEnabled.

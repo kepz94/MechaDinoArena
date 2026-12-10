@@ -663,7 +663,9 @@ end
 --   * the impact at press + TenoClawSlamWindup + TenoClawSlamTime (0.36 s; at most that long after the request): nothing when
 --     the Teno is dead, stunned, pinned or in the menu by then (TenoClawSlamCancelled = reason). Else P = root + flat facing x
 --     TenoClawSlamAhead x scale; when the root moved more than TenoClawSlamLunge x scale + 4 studs along the press facing since
---     the press, P = the press position + facing x (Lunge + Ahead) x scale instead (TenoClawSlamClamped + 1). Every target
+--     the press, P = the press position + facing x (Lunge + Ahead) x scale instead (TenoClawSlamClamped + 1). P is then put
+--     TenoClawSlamHitHeight (2.5) x scale over the ground under it (the claws land on the ground; found in Studio 2026-12-09: at
+--     root height P sat ~9 studs over a bot's hitboxes). Every target
 --     (the scratch rule: candidates(), Sap Wall, squad, mode) whose root is inside TenoClawSlamCone / 2 degrees of the facing
 --     and whose nearest hitbox point is within TenoClawSlamReach x scale of P takes TenoClawSlamDamage (damage(): Energy Shield,
 --     roar / daze / Stun Breaker, armor, Back Plating; KilledWith "clawslam") and a TenoClawSlamShove x scale shove (not when
@@ -749,6 +751,9 @@ do
 				P = start + fwd0 * (lunge + ahead)
 				char:SetAttribute("TenoClawSlamClamped", (char:GetAttribute("TenoClawSlamClamped") or 0) + 1)
 			end
+			setExclude({char})
+			local landY = groundY(P, root.Position.Y - 3 * s)
+			P = Vector3.new(P.X, landY + math.max(0, cs(char, "HitHeight", 2.5)) * s, P.Z) -- the claws land on the ground
 			local reach = math.max(0, cs(char, "Reach", 4)) * s
 			local half = math.rad(math.clamp(cs(char, "Cone", 120), 10, 359) / 2)
 			local shoveDist = math.max(0, cs(char, "Shove", 6)) * s
@@ -764,8 +769,7 @@ do
 					table.insert(names, m.Name)
 				end
 			end
-			setExclude({char})
-			local land = Vector3.new(P.X, groundY(P, root.Position.Y - 3 * s), P.Z)
+			local land = Vector3.new(P.X, landY, P.Z)
 			count("TenoAttackClawHits", n)
 			count("TenoAttackHits", n)
 			local nm = table.concat(names, "|")

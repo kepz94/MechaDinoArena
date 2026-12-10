@@ -339,7 +339,7 @@ return {
 		TenoClawSlamEnabled = true,
 		TenoClawSlamGap = 0.66,
 		TenoClawSlamLunge = 4,
-		TenoClawSlamReach = 4,
+		TenoClawSlamReach = 5.25,
 		TenoClawSlamRecover = 0.3,
 		TenoClawSlamShove = 6,
 		TenoClawSlamTime = 0.14,

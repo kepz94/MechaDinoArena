@@ -57,8 +57,10 @@ if "--v14" not in sys.argv and "--v15" not in sys.argv: VERSION = "1.6"  # v1.6 
 if VERSION == "1.6" and "--v16" not in sys.argv: VERSION = "1.7"  # v1.7 Teno Bruiser (MDA-623); --v16 = 1.6
 BAL_V17 = {"TenoClawSlamEnabled": "true", "DinoMaxHealth": "110", "MoveRunSpeed": "76", "TenoClawSlamDamage": "14",
            "TenoClawSlamWindup": "0.22", "TenoClawSlamTime": "0.14", "TenoClawSlamRecover": "0.3", "TenoClawSlamGap": "0.66",
-           "TenoClawSlamLunge": "4", "TenoClawSlamAhead": "4", "TenoClawSlamReach": "4", "TenoClawSlamCone": "120",
-           "TenoClawSlamShove": "6"}  # v1.7: on top of BAL_V16 (plan docs/plans/TENO_BRUISER_v1.0.md, ADR-017)
+           "TenoClawSlamLunge": "4", "TenoClawSlamAhead": "4", "TenoClawSlamReach": "5.25", "TenoClawSlamCone": "120",
+           "TenoClawSlamShove": "6"}  # v1.7: on top of BAL_V16 (plan docs/plans/TENO_BRUISER_v1.0.md, ADR-017); Reach 5.25 (plan 4):
+# Studio 2026-12-09 sweep on a held bot: today's scratch hits roots up to 25 studs from the Teno root, the Claw Slam with Reach 4 up
+# to 27, with 5.25 up to 30 = today + 5, the "11 -> 16" gain shown in the mockup
 BAL_V16 = {"MoveWalkSpeed": "38"}  # v1.6: on top of BAL_V15
 BAL_V15 = {"MoveRunSpeed": "66", "TenoScratchDamage": "12", "TenoSlamDamage": "25", "JumpLaunchPower": "64",
            "JumpCooldown": "0.25"}  # v1.5 (MDA-361, MDA-364)
