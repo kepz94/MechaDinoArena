@@ -198,3 +198,9 @@ The angles are Blender degrees; map them to the Motor6D axes and tune in Studio 
 - **Placeholders:** none.
 - **Names:** the TenoClawSlam* names are the same in every task.
 - **Fence:** no task touches the tail slam, the leap, the parts, AimLock or the health servers.
+
+## Red-team (Kepu 2026-12-09, all four recommended answers)
+- **Hit timing:** keep 0.36 s, readable over fast. The timing numbers stay tunable attributes, so tune after play.
+- **Lunge on the client:** OK as planned. It stops at walls and dinos, and the server caps the distance (TenoClawSlamClamped).
+- **Health 110:** just 110, no armor. This is an accepted risk (the Teno dies more often in melee); retune after playtests.
+- **Joint mapping:** an in-game capture next to the clip goes to Kepu before publish (Task 7).
