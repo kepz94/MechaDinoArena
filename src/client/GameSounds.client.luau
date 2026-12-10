@@ -188,6 +188,14 @@ VERSION = "1.20" -- v1.20 the Herrera's buttons on their beats (round 19 picks)
 VERSION = "1.21" -- v1.21 the Troodon's buttons on their beats (round 20 picks)
 VERSION = "1.22" -- v1.22 no point lines in Team Deathmatch
 VERSION = "1.23" -- v1.23 Free for All
+VERSION = "1.24" -- v1.24 Teno Fault Line + Saw Claw sounds (Teno Parts v2.0)
+-- v1.24 (Teno Parts v2.0 build 1, MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; TenoMovesServer 1.24): Teno parts on their
+--   beats like 1.10, reusing the Teno's own clips (no new audio): tnfaultlift (tnstomprear's clip, 0.5) on TenoFaultStartedAt,
+--   tnfaultsmash (tnstompsmash's, 0.9) on TenoFaultAt, tnfaultrumble (tnmortarboom's, 0.7) at TenoFaultAt + reach / speed at the end
+--   of the line (TenoFaultFrom + TenoFaultDir x TenoFaultReach; ability range); tnsawwind (tngrabwind's, 0.6) on TenoSawStartedAt,
+--   tnsawthrow (tngrabthrow's, 0.8) on TenoSawReleasedAt, tnsawhit (tngrabsnap's, 0.8) on TenoSawHitAt at TenoSawHitPos, tnsawcatch
+--   (tnshieldblock's, 0.7) on TenoSawCaughtAt when TenoSawEnd is "caught". Switch: script attribute GameSoundsTenoV2Enabled (default
+--   true, read at each stamp; GameSoundsTenoBeatsEnabled off silences them too).
 -- v1.23 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)): the v1.22 quiet rules also hold while HpMode == "ffa" (switch GameSoundsTdmQuietEnabled);
 --   at the results with HpWinner "ffa": win when your id is in the top 3 of HpFfaPlaces, else lose (switch
 --   GameSoundsFfaResultEnabled, default true, read per results).
@@ -405,6 +413,13 @@ for e, v in pairs({
 	tnbellowinhale = {"119435326057632", 0.5}, tnbellowshriek = {"107982074709205", 0.8}, tnchallenge = {"139212929992682", 0.8},
 	tnleaplaunch = {"110603309882911", 0.7}, tnleapland = {"129593000710169", 0.8}, tnshieldup = {"77299946481525", 0.7},
 	tnshieldloop = {"127604914238828", 0.4}, tnshieldblock = {"104230393846785", 0.8}, tnshielddown = {"110028649285192", 0.6}}) do
+	table.insert(EVENTS, e)
+	IDS[e], VOL[e] = v[1], v[2]
+	TENO_PART[e] = true
+end
+for e, v in pairs({tnfaultlift = {"105601397792894", 0.5}, tnfaultsmash = {"131108377319807", 0.9}, -- v1.24
+	tnfaultrumble = {"114145194421823", 0.7}, tnsawwind = {"77520438511156", 0.6}, tnsawthrow = {"132641824036451", 0.8},
+	tnsawhit = {"131540155210065", 0.8}, tnsawcatch = {"104230393846785", 0.7}}) do
 	table.insert(EVENTS, e)
 	IDS[e], VOL[e] = v[1], v[2]
 	TENO_PART[e] = true
@@ -839,6 +854,23 @@ local function hookTeno(m)
 		partAt("tnbellowshriek", m, t + num("GameSoundsTenoShriekAt", 0.40))
 	end)
 	on("TenoChallengeStartedAt", function(t) partAt("tnchallenge", m, t) end) -- Challenge Call
+	local function v2() return script:GetAttribute("GameSoundsTenoV2Enabled") ~= false end -- v1.24: Fault Line + Saw Claw
+	on("TenoFaultStartedAt", function(t) if v2() then partAt("tnfaultlift", m, t) end end)
+	on("TenoFaultAt", function(t)
+		if not v2() then return end
+		partAt("tnfaultsmash", m, t)
+		local S, D, R = m:GetAttribute("TenoFaultFrom"), m:GetAttribute("TenoFaultDir"), n("TenoFaultReach", 0)
+		if typeof(S) == "Vector3" and typeof(D) == "Vector3" and R > 0 then
+			partAt("tnfaultrumble", S + D * R, t + R / math.max(1, n("TenoFaultSpeed", 100)))
+		end
+	end)
+	on("TenoSawStartedAt", function(t) if v2() then partAt("tnsawwind", m, t) end end)
+	on("TenoSawReleasedAt", function(t) if v2() then partAt("tnsawthrow", m, t) end end)
+	on("TenoSawHitAt", function(t)
+		local p = m:GetAttribute("TenoSawHitPos")
+		if v2() and typeof(p) == "Vector3" then partAt("tnsawhit", p, t) end
+	end)
+	on("TenoSawCaughtAt", function(t) if v2() and m:GetAttribute("TenoSawEnd") == "caught" then partAt("tnsawcatch", m, t) end end)
 	on("JumpStartedAt", function(t) -- Hydraulic Leap on JUMP: the lift-off after the crouch
 		if m:GetAttribute("TenoLeapOnJump") == true and m:GetAttribute("TenoLeapEnabled") == true then
 			partAt("tnleaplaunch", m, t + n("JumpWindup", 0.12))

@@ -805,3 +805,329 @@ end
 Players.PlayerAdded:Connect(onPlayer7)
 for _, p in ipairs(Players:GetPlayers()) do onPlayer7(p) end
 if BC then BC.watch(script, onPlayer7) end -- v1.8 filler bots
+
+-- v1.9 Teno Parts v2.0 build 1: Fault Line + Saw Claw effects (MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7, ADR-018; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html, Kepu 2026-12-10 12:57 "beef up all the VFX"). Reads TenoMovesServer 1.24's stamps; all
+--   parts are local, anchored, Neon unless named (Slate rock, Metal saw), in Workspace.DinoFX_Local.TenoMovesFX:
+--   * Fault Line: TenoFaultStartedAt -> the TPart_tfault "heat" strips glow in over 0.4 s (fade out 0.6 s after TenoFaultAt).
+--     TenoFaultAt (From S, Dir D, Reach R, Speed) -> the stamp: a 12-stud flash, rings 8 (gold) and 16 (white), dust, 10 rock
+--     chunks, 14 embers; then N = round(R / 2.9) slabs along the line, slab k at S + D x (k + 0.5) x R / N when the front reaches
+--     it (front speed TenoFaultSpeed, minus the stamp's lag): on each side an inner slab (1.7 off the line, 4.4 tall, 2.2 wide,
+--     leaning out 0.25 rad) and an outer slab (5.2 off, 5.2 tall, 2.6 wide, leaning 0.45 rad) burst up in 0.12 s (Back), hold,
+--     sink 0.45 s from 0.65 s; under it a molten seam (orange 1.6 wide + gold core 0.6) fading over 0.9 s, a 3.5 ring, 2 chunks,
+--     3 embers and a dust puff; a gold glow ball races the front from S to the reach; a walled wave ends with a chunk burst.
+--     TenoFaultHitAt -> a hit burst at TenoFaultHitPos (flash 7, vertical + ground ring, 6 chunks, 8 embers).
+--   * Saw Claw: TenoSawStartedAt -> a hot glow grows on the forearm saw until the release, with sparks.
+--     TenoSawReleasedAt -> the TPart_tsaw "saw" / "hot" pieces are hidden locally (LocalTransparencyModifier 1) and a flying
+--     saw (Metal disc 4.2 across, orange rim, 8 teeth, a 5.5 glow ball) runs the server's path each frame: out P0 -> TenoSawFar
+--     (easeOut, side curve 3, lift 0.6) over 0.5 s, the hang at TenoSawTurn until TenoSawTurnAt (else P(1) for 0.2 s), back to the
+--     Teno's ArmR_hand (k^2, the other side's curve) over 0.5 s; spinning 40 rad/s, tilted 0.35 rad; a hot trail (orange 1.2 +
+--     white core 0.4, 0.25 s) and, near the ground, sparks + a scorch strip every 0.05 s. A throw flash + ring at the release; at
+--     TenoSawCaughtAt (or 0.6 s after the back pass) a catch burst at the hand and the pieces come back.
+--     TenoSawHitAt -> at TenoSawHitPos a spark fountain (16 embers), a flash 7, a vertical ring and 3 white slash marks.
+--   Switch: script attribute TenoMovesFXV2Enabled (default true, read at each event; false = 1.8). Bots through BotChars.
+player:SetAttribute("TenoMovesFXVersion", "1.9")
+if script:GetAttribute("TenoMovesFXV2Enabled") == nil then script:SetAttribute("TenoMovesFXV2Enabled", true) end
+do
+	local function on9() return on() and script:GetAttribute("TenoMovesFXV2Enabled") ~= false end
+	local UP = Vector3.yAxis
+	local ORANGE, HOT, CORE, WHITE = Color3.fromRGB(255, 106, 26), Color3.fromRGB(255, 138, 43), Color3.fromRGB(255, 208, 138), Color3.new(1, 1, 1)
+	local ROCK, STEEL, DARK = Color3.fromRGB(122, 116, 106), Color3.fromRGB(176, 184, 194), Color3.fromRGB(43, 47, 53)
+	local QUAD, OUT, IN = Enum.EasingStyle.Quad, Enum.EasingDirection.Out, Enum.EasingDirection.In
+	local ray9 = RaycastParams.new()
+	ray9.FilterType = Enum.RaycastFilterType.Exclude
+	local function ground9(pos)
+		local ex = {fx()}
+		for _, pl in ipairs(Players:GetPlayers()) do if pl.Character then table.insert(ex, pl.Character) end end
+		local isl = workspace:FindFirstChild("DinoIsland")
+		for _, n in ipairs({"Bots", "TallGrass"}) do local f = isl and isl:FindFirstChild(n) if f then table.insert(ex, f) end end
+		local d = workspace:FindFirstChild("DinoFX")
+		if d then table.insert(ex, d) end
+		ray9.FilterDescendantsInstances = ex
+		local g = workspace:Raycast(pos + Vector3.new(0, 20, 0), Vector3.new(0, -80, 0), ray9)
+		return g and g.Position or pos
+	end
+	local function tw(p, t, goal, style, dir) TweenService:Create(p, TweenInfo.new(t, style or QUAD, dir or OUT), goal):Play() end
+	local function kill(p, t) task.delay(t, function() p:Destroy() end) end
+	local function chunks9(pos, n, speed, size)
+		for i = 1, n do
+			local a = i * 2.4 + math.random() * 0.8
+			local sp = speed * (0.6 + math.random() * 0.6)
+			local s = size * (0.6 + math.random() * 0.8)
+			local p = part("TenoChunk", Enum.PartType.Block, Vector3.one * s, CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), ROCK, 0)
+			p.Material = Enum.Material.Slate
+			local out = Vector3.new(math.cos(a), 0, math.sin(a)) * sp
+			local top = pos + out * 0.5 + UP * sp * 0.6
+			local land = ground9(pos + out)
+			tw(p, 0.25, {CFrame = CFrame.new(top) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)})
+			task.delay(0.25, function() if p.Parent then tw(p, 0.35, {CFrame = CFrame.new(land + UP * s / 2) * CFrame.Angles(math.random() * 6, 0, 0)}, QUAD, IN) end end)
+			task.delay(0.6, function() if p.Parent then tw(p, 0.5, {Transparency = 1, Size = Vector3.one * s * 0.3}) end end)
+			kill(p, 1.15)
+		end
+	end
+	local function embers9(pos, n, speed, color)
+		for i = 1, n do
+			local a = i * 2.399 + math.random()
+			local sp = speed * (0.5 + math.random() * 0.8)
+			local p = part("TenoEmber", Enum.PartType.Block, Vector3.one * 0.4, CFrame.new(pos), color or ORANGE, 0)
+			local to = pos + Vector3.new(math.cos(a) * sp * 0.6, 2 + math.random() * 4, math.sin(a) * sp * 0.6)
+			tw(p, 0.55, {CFrame = CFrame.new(to) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Size = Vector3.one * 0.12, Transparency = 1})
+			kill(p, 0.6)
+		end
+	end
+	local function vring(pos, normal, radius, color)
+		local n = normal.Magnitude > 1e-3 and normal.Unit or UP
+		local cf = CFrame.lookAt(pos, pos + n) * CFrame.Angles(0, math.rad(90), 0)
+		local r = part("TenoVRing", Enum.PartType.Cylinder, Vector3.new(0.3, 2, 2), cf, color, 0.1)
+		tw(r, 0.45, {Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1})
+		kill(r, 0.5)
+	end
+	local function hitBurst(pos, normal)
+		flash(pos, 7)
+		vring(pos, normal, 5, CORE)
+		ring(pos, 6, CORE)
+		chunks9(pos, 6, 10, 0.9)
+		embers9(pos, 8, 9)
+	end
+	local function seg(a, b, w, color, life, transp)
+		local d = (b - a).Magnitude
+		if d < 0.05 then return end
+		local p = part("TenoTrail", Enum.PartType.Block, Vector3.new(w, w, d), CFrame.lookAt((a + b) / 2, b), color, transp or 0.1)
+		tw(p, life, {Transparency = 1, Size = Vector3.new(w * 0.3, w * 0.3, d)})
+		kill(p, life + 0.05)
+	end
+	local function localHide(char, id, roleSet, hide)
+		local m = char:FindFirstChild("TPart_" .. id)
+		if not m then return end
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and roleSet[d:GetAttribute("TPartRole")] then d.LocalTransparencyModifier = hide and 1 or 0 end
+		end
+	end
+
+	-- Fault Line ------------------------------------------------------------------------------------------------------------
+	local function slab(S, D, k, len, side)
+		local g = ground9(S)
+		for _, sd in ipairs({1, -1}) do
+			for row, r in ipairs({{1.7, 4.4, 2.2, 0.25}, {5.2, 5.2, 2.6, 0.45}}) do
+				local off, h, w, lean = r[1] + ((k * 7 + row) % 4) * 0.12, r[2] * (1 - 0.15 * (k % 3) / 2), r[3], r[4]
+				local base = ground9(g + side * sd * off)
+				local cf = CFrame.lookAt(base, base + D) * CFrame.Angles(0, 0, -sd * lean)
+				local p = part("TenoSlab", Enum.PartType.Block, Vector3.new(w, h, 1.8), cf * CFrame.new(0, -h / 2, 0), ROCK, 0)
+				p.Material = Enum.Material.Slate
+				tw(p, 0.12, {CFrame = cf * CFrame.new(0, h / 2 - 0.4, 0)}, Enum.EasingStyle.Back, OUT)
+				task.delay(0.65, function() if p.Parent then tw(p, 0.45, {CFrame = cf * CFrame.new(0, -h / 2, 0), Transparency = 0.4}, QUAD, IN) end end)
+				kill(p, 1.15)
+			end
+		end
+		local cf = CFrame.lookAt(g, g + D) + UP * 0.08
+		local seam = part("TenoSeam", Enum.PartType.Block, Vector3.new(1.6, 0.12, len + 0.4), cf, ORANGE, 0)
+		local core = part("TenoSeamCore", Enum.PartType.Block, Vector3.new(0.6, 0.16, len + 0.4), cf + UP * 0.02, CORE, 0)
+		tw(seam, 0.9, {Transparency = 1})
+		tw(core, 0.5, {Transparency = 1})
+		kill(seam, 0.95)
+		kill(core, 0.55)
+		ring(g, 3.5, CORE)
+		chunks9(g + UP * 0.5, 2, 8, 0.8)
+		embers9(g + UP * 0.5, 3, 6)
+		puff(g, 3, Color3.fromRGB(205, 196, 176))
+	end
+	local function onFault(char)
+		if not on9() or not fresh(char, "TenoFaultAt") then return end
+		local S, D, R = char:GetAttribute("TenoFaultFrom"), char:GetAttribute("TenoFaultDir"), num(char, "TenoFaultReach", 0)
+		if typeof(S) ~= "Vector3" or typeof(D) ~= "Vector3" or D.Magnitude < 0.5 then return end
+		D = Vector3.new(D.X, 0, D.Z).Unit
+		local speed = math.max(1, num(char, "TenoFaultSpeed", 100))
+		local lag = math.max(0, serverNow() - num(char, "TenoFaultAt", serverNow()))
+		local side = D:Cross(UP).Unit
+		count("faultLine")
+		flash(S + UP * 2, 12)
+		ring(S, 8, CORE)
+		task.delay(0.05, function() ring(S, 16, WHITE) end)
+		dust(S, 10)
+		chunks9(S + UP, 10, 16, 1.2)
+		embers9(S + UP, 14, 12)
+		if R > 0.5 then
+			local N = math.max(1, math.floor(R / 2.9 + 0.5))
+			for k = 0, N - 1 do
+				local dz = (k + 0.5) * R / N
+				task.delay(math.max(0, dz / speed - lag), function() slab(S + D * dz, D, k, R / N, side) end)
+			end
+			local front = part("TenoFaultFront", Enum.PartType.Ball, Vector3.one * 3.2, CFrame.new(S + UP), CORE, 0.1)
+			local tf = math.max(0.05, R / speed - lag)
+			tw(front, tf, {CFrame = CFrame.new(S + D * R + UP)}, Enum.EasingStyle.Linear)
+			task.delay(tf, function()
+				if front.Parent then tw(front, 0.25, {Size = Vector3.one * 6, Transparency = 1}) end
+				if char:GetAttribute("TenoFaultWalled") == true then chunks9(S + D * R + UP, 10, 12, 1.1) dust(S + D * R, 6) end
+			end)
+			kill(front, tf + 0.3)
+		end
+		task.delay(0.6, function()
+			local m = char:FindFirstChild("TPart_tfault")
+			if not m then return end
+			for _, h in ipairs(m:GetDescendants()) do
+				if h:IsA("BasePart") and h:GetAttribute("TPartRole") == "heat" then tw(h, 0.6, {Transparency = 1}) end
+			end
+		end)
+	end
+	local function onFaultStart(char)
+		if not on9() or not fresh(char, "TenoFaultStartedAt") then return end
+		local m = char:FindFirstChild("TPart_tfault")
+		if not m then return end
+		for _, h in ipairs(m:GetDescendants()) do
+			if h:IsA("BasePart") and h:GetAttribute("TPartRole") == "heat" then tw(h, 0.4, {Transparency = 0}) end
+		end
+	end
+
+	-- Saw Claw --------------------------------------------------------------------------------------------------------------
+	local SAW_OUT, SAW_HANG, SAW_BACK, SAW_CURVE = 0.5, 0.2, 0.5, 3
+	local SAW_ROLES = {saw = true, hot = true}
+	local function handOf(char)
+		local h = char:FindFirstChild("ArmR_hand", true)
+		if h and h:IsA("BasePart") then return h.Position end
+		local r = char:FindFirstChild("HumanoidRootPart")
+		return r and r.Position + UP * 3 or nil
+	end
+	local function sawPos(char, P0, P1, side, tr, t)
+		local caught = char:GetAttribute("TenoSawCaughtAt")
+		if typeof(caught) == "number" and caught >= tr and t >= caught then return nil, true end
+		local turnAt = char:GetAttribute("TenoSawTurnAt")
+		if not (typeof(turnAt) == "number" and turnAt >= tr) then turnAt = nil end
+		local k = (t - tr) / SAW_OUT
+		if not turnAt and k < 1 then
+			local u = 1 - (1 - math.max(0, k)) ^ 2
+			return P0:Lerp(P1, u) + side * SAW_CURVE * math.sin(math.pi * u) + UP * 0.6 * math.sin(math.pi * u), false
+		end
+		local turn = turnAt and char:GetAttribute("TenoSawTurn")
+		if typeof(turn) ~= "Vector3" then turn = P1 end
+		local hangEnd = turnAt or (tr + SAW_OUT + SAW_HANG)
+		if t < hangEnd then return turn + UP * 0.15 * math.sin(t * 30), false end
+		local kb = (t - hangEnd) / SAW_BACK
+		local H = handOf(char) or turn
+		if kb >= 1 then return H, kb > 1.6 end
+		return turn:Lerp(H, kb * kb) - side * SAW_CURVE * math.sin(math.pi * kb), false
+	end
+	local function onSawStart(char)
+		if not on9() or not fresh(char, "TenoSawStartedAt") then return end
+		local t0 = num(char, "TenoSawStartedAt", serverNow())
+		local g = part("TenoSawCharge", Enum.PartType.Ball, Vector3.one * 1.5, CFrame.new(0, -1000, 0), HOT, 0.5)
+		local lastSpark = 0
+		follow(g, function(p)
+			local t = serverNow() - t0
+			local fore = char.Parent and char:FindFirstChild("ArmR_fore", true)
+			if t > 0.4 or not fore then return false end
+			local c = fore.Position + fore.CFrame.ZVector * -0.42 * char:GetScale()
+			p.CFrame = CFrame.new(c)
+			p.Size = Vector3.one * (1.5 + 3.5 * math.min(1, t / 0.38) + 0.3 * math.sin(t * 60))
+			if t - lastSpark > 0.08 then lastSpark = t embers9(c, 3, 4) end
+			return true
+		end)
+	end
+	local function onSaw(char)
+		if not on9() or not fresh(char, "TenoSawReleasedAt") then return end
+		local P0, P1, D = char:GetAttribute("TenoSawFrom"), char:GetAttribute("TenoSawFar"), char:GetAttribute("TenoSawDir")
+		if typeof(P0) ~= "Vector3" or typeof(P1) ~= "Vector3" or typeof(D) ~= "Vector3" or D.Magnitude < 0.5 then return end
+		D = Vector3.new(D.X, 0, D.Z).Unit
+		local side = D:Cross(UP).Unit
+		local tr = num(char, "TenoSawReleasedAt", serverNow())
+		count("sawClaw")
+		localHide(char, "tsaw", SAW_ROLES, true)
+		flash(P0, 7)
+		vring(P0, D, 4, HOT)
+		embers9(P0, 10, 8)
+		local disc = part("TenoSawDisc", Enum.PartType.Cylinder, Vector3.new(0.35, 4.2, 4.2), CFrame.new(P0), STEEL, 0)
+		disc.Material = Enum.Material.Metal
+		local rim = part("TenoSawRim", Enum.PartType.Cylinder, Vector3.new(0.2, 4.7, 4.7), CFrame.new(P0), HOT, 0)
+		local glow = part("TenoSawGlow", Enum.PartType.Ball, Vector3.one * 5.5, CFrame.new(P0), HOT, 0.7)
+		local teeth = {}
+		for i = 1, 8 do
+			local tth = part("TenoSawTooth", Enum.PartType.Block, Vector3.new(0.5, 0.7, 0.7), CFrame.new(P0), DARK, 0)
+			tth.Material = Enum.Material.Metal
+			teeth[i] = tth
+		end
+		local spin, lastT, lastFx, lastPos = 0, os.clock(), 0, P0
+		local conn
+		local function finish(at)
+			if conn then conn:Disconnect() end
+			disc:Destroy() rim:Destroy() glow:Destroy()
+			for _, tth in ipairs(teeth) do tth:Destroy() end
+			localHide(char, "tsaw", SAW_ROLES, false)
+			if at then flash(at, 6) vring(at, D, 3, HOT) embers9(at, 10, 8) end
+		end
+		conn = RunService.RenderStepped:Connect(function()
+			if not char.Parent or not on9() then finish(nil) return end
+			local now = os.clock()
+			local dt = now - lastT
+			lastT = now
+			local t = serverNow()
+			local pos, done = sawPos(char, P0, P1, side, tr, t)
+			if done or not pos then finish(handOf(char)) return end
+			spin += dt * 40
+			local cf = CFrame.lookAt(pos, pos + D) * CFrame.Angles(0, 0, 0.35) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(spin, 0, 0)
+			disc.CFrame, rim.CFrame = cf, cf
+			glow.CFrame = CFrame.new(pos)
+			glow.Size = Vector3.one * (5.5 + 0.6 * math.sin(t * 70))
+			for i, tth in ipairs(teeth) do
+				local a = i * math.pi / 4
+				tth.CFrame = cf * CFrame.new(0, 2.25 * math.cos(a), 2.25 * math.sin(a)) * CFrame.Angles(a + 0.6, 0, 0)
+			end
+			if (pos - lastPos).Magnitude > 0.4 then
+				seg(lastPos, pos, 1.2, HOT, 0.25, 0.2)
+				seg(lastPos, pos, 0.4, WHITE, 0.2, 0)
+				lastPos = pos
+			end
+			if t - lastFx > 0.05 then
+				lastFx = t
+				local g = ground9(pos)
+				if (pos - g).Magnitude < 9 then
+					embers9(g + UP * 0.2, 3, 5)
+					local sc = part("TenoScorch", Enum.PartType.Block, Vector3.new(0.7, 0.06, 1.6), CFrame.lookAt(g, g + D) + UP * 0.05, Color3.fromRGB(40, 30, 24), 0.2)
+					sc.Material = Enum.Material.SmoothPlastic
+					local hs = part("TenoScorchHot", Enum.PartType.Block, Vector3.new(0.4, 0.08, 1.4), sc.CFrame + UP * 0.02, ORANGE, 0)
+					tw(sc, 1.5, {Transparency = 1})
+					tw(hs, 0.6, {Transparency = 1})
+					kill(sc, 1.55)
+					kill(hs, 0.65)
+				end
+			end
+		end)
+	end
+	local function onSawHit(char)
+		if not on9() or not fresh(char, "TenoSawHitAt") then return end
+		local p = char:GetAttribute("TenoSawHitPos")
+		if typeof(p) ~= "Vector3" then return end
+		local D = char:GetAttribute("TenoSawDir")
+		D = typeof(D) == "Vector3" and D or UP
+		count("sawHit")
+		flash(p, 7)
+		vring(p, D, 4.5, HOT)
+		embers9(p, 16, 12, CORE)
+		for j = 0, 2 do
+			local a = p + Vector3.new(0, 1.2 - j * 0.6, 0) - D:Cross(UP).Unit * 2.4
+			local b = p + Vector3.new(0, 0.5 - j * 0.6, 0) + D:Cross(UP).Unit * 2.4
+			seg(a, b, 0.25, WHITE, 0.35, 0)
+		end
+	end
+	local function onFaultHit(char)
+		if not on9() or not fresh(char, "TenoFaultHitAt") then return end
+		local p = char:GetAttribute("TenoFaultHitPos")
+		if typeof(p) ~= "Vector3" then return end
+		count("faultHit")
+		hitBurst(p, UP)
+	end
+
+	local function watch9(char)
+		char:GetAttributeChangedSignal("TenoFaultStartedAt"):Connect(function() onFaultStart(char) end)
+		char:GetAttributeChangedSignal("TenoFaultAt"):Connect(function() onFault(char) end)
+		char:GetAttributeChangedSignal("TenoFaultHitAt"):Connect(function() onFaultHit(char) end)
+		char:GetAttributeChangedSignal("TenoSawStartedAt"):Connect(function() onSawStart(char) end)
+		char:GetAttributeChangedSignal("TenoSawReleasedAt"):Connect(function() onSaw(char) end)
+		char:GetAttributeChangedSignal("TenoSawHitAt"):Connect(function() onSawHit(char) end)
+	end
+	local function onPlayer9(p)
+		p.CharacterAdded:Connect(watch9)
+		if p.Character then watch9(p.Character) end
+	end
+	Players.PlayerAdded:Connect(onPlayer9)
+	for _, p in ipairs(Players:GetPlayers()) do onPlayer9(p) end
+	if BC then BC.watch(script, onPlayer9) end
+end

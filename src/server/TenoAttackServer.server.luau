@@ -816,6 +816,10 @@ do
 				if inCone and gap(m, P) <= reach and not sapBlocked(root, m) then
 					damage(char, player, m, dmg, "clawslam", ti)
 					if not shielded(m, ti) then shove(char, m, shoveDist, ti) end
+					if not shielded(m, ti) and script:GetAttribute("TenoClawSlamFrontClawsEnabled") ~= false then -- v1.14: Front Claws slow
+						local fcs = s2(char, "TenoClawSlow", 0)
+						if fcs > 0 then slow(m, 1 - math.clamp(fcs, 0, 0.95), ti + math.max(0, s2(char, "TenoClawSlowTime", 0))) end
+					end
 					n += 1
 					table.insert(names, m.Name)
 				end
@@ -1134,3 +1138,10 @@ script:SetAttribute("TenoAttackServerVersion", "1.11") -- v1.11 pre-match lock
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("TenoAttackServerVersion", "1.12") -- v1.12 bot shove / toss ground skips trees (see the header)
 script:SetAttribute("TenoAttackServerVersion", "1.13") -- v1.13 Teno Bruiser: the Claw Slam (see the v1.13 block)
+script:SetAttribute("TenoAttackServerVersion", "1.14") -- v1.14 Front Claws slow on the Claw Slam
+-- v1.14 (MDA-638, plan docs/plans/TENO_PARTS_v2.0.md Task 9, ADR-018; Kepu 2026-12-10 13:10 "Slow only"): each Claw Slam hit that is
+--   not shielded also gets the Front Claws slow: slow(target, 1 - TenoClawSlow, impact + TenoClawSlowTime) when TenoClawSlow > 0
+--   (the Front Claws stat row, 0.3 / 1.5 s; stat rows are maxed for everyone since SkillTree 1.18). TenoClawBonus is not added:
+--   the Claw Slam stays TenoClawSlamDamage (14). Switch: script attribute TenoClawSlamFrontClawsEnabled (default true, read per
+--   hit; false = 1.13).
+if script:GetAttribute("TenoClawSlamFrontClawsEnabled") == nil then script:SetAttribute("TenoClawSlamFrontClawsEnabled", true) end

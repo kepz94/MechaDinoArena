@@ -1,4 +1,4 @@
--- TenoPose v1.14 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
+-- TenoPose v1.15 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
 -- and rear tail slam, for IdleAnimation 1.37. MDA-172, plan docs/plans/TENO_KIT_v1.0.md Tasks 4 + 7, mockup
 -- docs/mockups/teno_attacks_options.html v0.2 (Kepu 2026-10-31: slam D "a rear slam it lifts and slams its tail in that
 -- back", jump "I want the second leap"). Every angle below is the mockup's (degrees {pitch, yaw, roll}).
@@ -1158,6 +1158,77 @@ do
 			return mix(DN9, ZERO, smooth((t - W - S - 0.06) / math.max(0.01, R - 0.06)))
 		end
 		return anglesV113(phase, t, hold, s, now)
+	end
+end
+
+
+-- v1.15 Teno Parts v2.0 build 1: Fault Line + Saw Claw poses (MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7, ADR-018; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html, the same angles and keys as its STAMP_UP / STAMP_DN (Kepu 2026-12-10 13:10 "Low forefoot
+--   stamp": no rear-up) and SAW_WIND / SAW_THROW / SAW_CATCH (Kepu 13:04 "3rd Move: C Saw Claw")). Times t from the press:
+--   * "tfault" (TenoFaultStartedAt, TenoMovesServer 1.24): 0 -> STAMP_UP at 0.32 (smooth), -> STAMP_DN at 0.45 (easeIn; the server's
+--     FAULT_HIT), -> STAMP_DN + bounce at 0.53 (ease), -> STAMP_DN at 0.67 (smooth), -> 0 at 1.5 (smooth); ends at 1.5.
+--   * "tsaw" (TenoSawStartedAt): 0 -> SAW_WIND at 0.28 (smooth), -> SAW_THROW at 0.38 (easeIn; the server's SAW_RELEASE),
+--     -> SAW_THROW + follow-through at 0.73 (smooth), -> 0 at 0.98 (smooth), held at 0 to C - 0.2, -> SAW_CATCH at C
+--     (smooth), -> SAW_CATCH + recoil at C + 0.06 (ease), -> 0 at C + 0.5 (smooth); C = 1.58 (release 0.38 + out 0.5 + hang 0.2 +
+--     back 0.5); ends at C + 0.5.
+--   The newest of these and the other phases plays (an attack or ability started after it plays instead, and the reverse).
+--   Switch: model attribute TenoPoseV2Enabled (nil = true; false = 1.14).
+TenoPose.Defaults.TenoPoseV2Enabled = true
+local STAMP_UP = {RootJoint = {12, 0, 0}, Neck = {-6, 0, 0}, Head = {-4, 0, 0}, ArmR = {62, 0, 8}, ArmL = {62, 0, -8}, LegL = {-6, 0, 0},
+	LegR = {-6, 0, 0}, KneeL = {4, 0, 0}, KneeR = {4, 0, 0}, Tail1 = {-4, 0, 0}}
+local STAMP_DN = {RootJoint = {-12, 0, 0}, Neck = {-10, 0, 0}, Head = {6, 0, 0}, ArmR = {-34, 0, -4}, ArmL = {-34, 0, 4}, LegL = {14, 0, 0},
+	LegR = {8, 0, 0}, KneeL = {-16, 0, 0}, KneeR = {-18, 0, 0}, AnkleL = {6, 0, 0}, AnkleR = {8, 0, 0}, Tail1 = {8, 0, 0}, Tail2 = {6, 0, 0}}
+local STAMP_BOUNCE = over(STAMP_DN, {RootJoint = {5, 0, 0}, KneeL = {-8, 0, 0}, KneeR = {-8, 0, 0}})
+local SAW_WIND = {RootJoint = {4, 0, 0}, Neck = {-6, 14, 0}, Head = {0, 8, 0}, ArmR = {-40, 0, 46}, ArmL = {6, 0, 0}, LegL = {10, 0, 0},
+	LegR = {-6, 0, 0}, KneeL = {-14, 0, 0}}
+local SAW_THROW = {RootJoint = {-6, 0, 0}, Neck = {-10, -10, 0}, Head = {-4, -6, 0}, ArmR = {72, 0, -24}, ArmL = {-8, 0, 0}, LegL = {-4, 0, 0},
+	LegR = {18, 0, 0}, KneeR = {-18, 0, 0}}
+local SAW_FOLLOW = over(SAW_THROW, {ArmR = {-20, 0, 0}})
+local SAW_CATCH = {RootJoint = {4, 0, 0}, Neck = {-4, 4, 0}, ArmR = {46, 0, 18}, ArmL = {0, 0, 0}}
+local SAW_RECOIL = over(SAW_CATCH, {ArmR = {-16, 0, 0}, RootJoint = {-4, 0, 0}})
+TenoPose.TABLES.STAMP_UP, TenoPose.TABLES.STAMP_DN, TenoPose.TABLES.SAW_WIND = STAMP_UP, STAMP_DN, SAW_WIND
+TenoPose.TABLES.SAW_THROW, TenoPose.TABLES.SAW_CATCH = SAW_THROW, SAW_CATCH
+local SAW_C = 1.58
+local V2_END = {tfault = 1.5, tsaw = SAW_C + 0.5}
+local V2_KEYS = {tfault = "TenoFaultStartedAt", tsaw = "TenoSawStartedAt"}
+do
+	local phaseV114 = TenoPose.phase
+	function TenoPose.phase(model, isOwner, serverNow)
+		local ph, t, hold, src = phaseV114(model, isOwner, serverNow)
+		if src == "off" or model:GetAttribute("TenoPoseV2Enabled") == false or model:GetAttribute("TenoAbilityPoseEnabled") == false then
+			return ph, t, hold, src
+		end
+		local best, bestT
+		for id, k in pairs(V2_KEYS) do
+			local at = num(model:GetAttribute(k))
+			if at and at > 0 and serverNow >= at and serverNow - at < V2_END[id] and (not bestT or serverNow - at < bestT) then
+				best, bestT = id, serverNow - at
+			end
+		end
+		if not best then return ph, t, hold, src end
+		if ph and t < bestT then return ph, t, hold, src end -- a newer phase plays
+		return best, bestT, 0, "ability"
+	end
+	local anglesV114 = TenoPose.attackAngles
+	function TenoPose.attackAngles(phase, t, hold, s, now)
+		if phase == "tfault" then
+			if t < 0.32 then return mix(ZERO, STAMP_UP, smooth(t / 0.32)) end
+			if t < 0.45 then return mix(STAMP_UP, STAMP_DN, easeIn((t - 0.32) / 0.13)) end
+			if t < 0.53 then return mix(STAMP_DN, STAMP_BOUNCE, ease((t - 0.45) / 0.08)) end
+			if t < 0.67 then return mix(STAMP_BOUNCE, STAMP_DN, smooth((t - 0.53) / 0.14)) end
+			return mix(STAMP_DN, ZERO, smooth((t - 0.67) / 0.83))
+		elseif phase == "tsaw" then
+			local C = SAW_C
+			if t < 0.28 then return mix(ZERO, SAW_WIND, smooth(t / 0.28)) end
+			if t < 0.38 then return mix(SAW_WIND, SAW_THROW, easeIn((t - 0.28) / 0.1)) end
+			if t < 0.73 then return mix(SAW_THROW, SAW_FOLLOW, smooth((t - 0.38) / 0.35)) end
+			if t < 0.98 then return mix(SAW_FOLLOW, ZERO, smooth((t - 0.73) / 0.25)) end
+			if t < C - 0.2 then return ZERO end
+			if t < C then return mix(ZERO, SAW_CATCH, smooth((t - C + 0.2) / 0.2)) end
+			if t < C + 0.06 then return mix(SAW_CATCH, SAW_RECOIL, ease((t - C) / 0.06)) end
+			return mix(SAW_RECOIL, ZERO, smooth((t - C - 0.06) / 0.44))
+		end
+		return anglesV114(phase, t, hold, s, now)
 	end
 end
 

@@ -414,6 +414,12 @@ VERSION = "1.55" -- v1.55 Micro Missiles button
 -- v1.55 (Raptor Kit v1.0 pass 3, MicroMissileServer 1.0): TIMED_PARTS.mmissile = {"Micro", "DinoMicroMissileRequest", "MICRO MISSILES"},
 --   a normal press (the server picks the target). Switch: script attribute MechaButtonsMicroEnabled (default true, read at start;
 --   false = 1.54).
+VERSION = "1.56" -- v1.56 Teno Fault Line + Saw Claw buttons (Teno Parts v2.0)
+-- v1.56 (Teno Parts v2.0 build 1, MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; SkillTree 2.1, TenoMovesServer 1.24):
+--   TIMED_PARTS.tfault = {"TenoFault", "DinoTenoFaultRequest", "FAULT LINE"}, TIMED_PARTS.tsaw = {"TenoSaw", "DinoTenoSawRequest",
+--   "SAW CLAW"}; a press fires (stamp, aimLook(cam)) (the body facing, else the camera look, as the Reaper Hook). Cooldown rings read
+--   TenoFaultReadyAt / TenoSawReadyAt as every timed part. Switch: script attribute MechaButtonsTenoV2Enabled (default true, read at
+--   start; false = 1.55).
 -- v1.54 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 3; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
 --   picks "Island PROTECTED timer", "Attacks only"): while the character attribute HubSafe is true (islet + 3 s guard)
 --   a press / aim / tactical start of a slot holding an ATTACK or CONTROL part (HubLockRules.ATTACK_PARTS) is dropped
@@ -661,6 +667,12 @@ end
 local SCOPE_BTN = DILO_BTN and script:GetAttribute("MechaButtonsScopeEnabled") ~= false -- v1.47
 if script:GetAttribute("MechaButtonsCruiseEnabled") ~= false then TIMED_PARTS.cmissile = {"Cruise", "DinoCruiseMissileRequest", "CRUISE MISSILE"} end -- v1.49
 if script:GetAttribute("MechaButtonsMicroEnabled") ~= false then TIMED_PARTS.mmissile = {"Micro", "DinoMicroMissileRequest", "MICRO MISSILES"} end -- v1.55
+if script:GetAttribute("MechaButtonsTenoV2Enabled") == nil then script:SetAttribute("MechaButtonsTenoV2Enabled", true) end -- v1.56
+local TENO_V2_BTN = script:GetAttribute("MechaButtonsTenoV2Enabled") ~= false
+if TENO_V2_BTN then
+	TIMED_PARTS.tfault = {"TenoFault", "DinoTenoFaultRequest", "FAULT LINE"}
+	TIMED_PARTS.tsaw = {"TenoSaw", "DinoTenoSawRequest", "SAW CLAW"}
+end
 if SCOPE_BTN then TIMED_PARTS.dscope = {"DiloPartScope", "DinoDiloScopeRequest", "SNIPER SCOPE"} end -- v1.47
 if script:GetAttribute("MechaButtonsTrooEnabled") == nil then script:SetAttribute("MechaButtonsTrooEnabled", true) end -- v1.39
 local TROO_BTN = script:GetAttribute("MechaButtonsTrooEnabled") ~= false
@@ -1645,6 +1657,12 @@ local function press(n, input)
 		local r = ReplicatedStorage:FindFirstChild("DinoQuillRequest")
 		local cam = workspace.CurrentCamera
 		if r and cam then r:FireServer(workspace:GetServerTimeNow(), aimLook(cam)) end -- v1.42
+		return
+	end
+	if TENO_V2_BTN and (id == "tfault" or id == "tsaw") then -- v1.56: along the aim (TenoMovesServer 1.24)
+		local r = ReplicatedStorage:FindFirstChild(TIMED_PARTS[id][2])
+		local cam = workspace.CurrentCamera
+		if r and cam then r:FireServer(workspace:GetServerTimeNow(), aimLook(cam)) end
 		return
 	end
 	if TENO_BTN and id == "tmortar" then -- v1.26: the mortar aims along the camera look (TenoMovesServer 1.0 auto-targets)

@@ -69,6 +69,17 @@ local VERSION = "1.1"
 VERSION = "1.2" -- v1.2 shield pylons
 VERSION = "1.3" -- v1.3 the redesigned looks (TenoPartsLooksV2)
 VERSION = "1.4" -- v1.4 TenoGrabClampX for the Pincer Tail
+VERSION = "1.5" -- v1.5 Fault Line + Saw Claw looks (Teno Parts v2.0)
+-- v1.5 (Teno Parts v2.0 build 1, MDA-635, plan docs/plans/TENO_PARTS_v2.0.md Task 6, ADR-018; mockup docs/mockups/teno_parts_anim_v0.6.html):
+--   two more parts in PARTS (so apply() and the Lab cards cover them): tfault (TenoFaultEnabled) "Fault Claws": on each ArmL / ArmR
+--   _hand a dark cuff {0.6, 0.2, 0.55} at {0.02, 0.1, 0}, a hidden heat strip {0.5, 0.05, 0.45} on top (role "heat", TenoMovesFX 1.9
+--   glows it for the stamp) and three steel claws {0.34, 0.1, 0.1} at the front (x 0.36, y -0.12, z -0.17 / 0 / 0.17, tipped 20
+--   degrees down, role "claw"); tsaw (TenoSawEnabled) "Forearm Saw": on ArmR_fore, outside the arm (local -Z), a dark mount
+--   {0.3, 0.5, 0.22} at {0.05, -0.15, -0.28}, a steel disc 1.25 across x 0.07 at {0.05, -0.15, -0.42} (axis = local Z, role "saw"), a
+--   dark hub 0.4 x 0.12 (role "saw"), an orange Neon rim 1.34 x 0.03 behind the disc (role "hot") and 10 dark teeth {0.14, 0.14,
+--   0.06} round the edge (role "saw"); TenoMovesFX hides the "saw" / "hot" pieces while the saw is thrown. TenoPartsLooksV2 has no
+--   look for them, so buildV2 falls back to buildPart (scale-1 numbers x the character's scale). Switch: script attribute
+--   TenoPartsV2Enabled (default true, read at start; false = 1.4).
 local GRIP_X = -3.7
 if script:GetAttribute("TenoPartsGrabClampEnabled") == nil then script:SetAttribute("TenoPartsGrabClampEnabled", true) end
 local function hex(h) return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256) end
@@ -84,6 +95,11 @@ local PARTS = {
 	{id = "tbellow", flag = "TenoBellowEnabled"}, {id = "tchallenge", flag = "TenoChallengeEnabled"},
 	{id = "tleap", flag = "TenoLeapEnabled"}, {id = "tmud", flag = "TenoMudEnabled"},
 }
+if script:GetAttribute("TenoPartsV2Enabled") == nil then script:SetAttribute("TenoPartsV2Enabled", true) end -- v1.5
+if script:GetAttribute("TenoPartsV2Enabled") ~= false then
+	table.insert(PARTS, {id = "tfault", flag = "TenoFaultEnabled"})
+	table.insert(PARTS, {id = "tsaw", flag = "TenoSawEnabled"})
+end
 
 script:SetAttribute("TenoPartsServerVersion", VERSION)
 if script:GetAttribute("TenoPartsServerEnabled") == nil then script:SetAttribute("TenoPartsServerEnabled", true) end
@@ -194,6 +210,35 @@ do
 		end
 		return out
 	end
+end
+
+-- v1.5: Fault Claws + Forearm Saw (see the v1.5 note)
+BUILD.tfault = function()
+	local out = {}
+	for _, sd in ipairs({"L", "R"}) do
+		local a = "Arm" .. sd .. "_hand"
+		table.insert(out, {a, {0.6, 0.2, 0.55}, {0.02, 0.1, 0}, {0, 0, 0}, "dark", "plate"})
+		table.insert(out, {a, {0.5, 0.05, 0.45}, {0.02, 0.22, 0}, {0, 0, 0}, "heat", "heat"})
+		for _, z in ipairs({-0.17, 0, 0.17}) do
+			table.insert(out, {a, {0.34, 0.1, 0.1}, {0.36, -0.12, z}, {-20, 0, 0}, "steel", "claw"})
+		end
+	end
+	return out
+end
+BUILD.tsaw = function()
+	local a = "ArmR_fore"
+	local out = {
+		{a, {0.3, 0.5, 0.22}, {0.05, -0.15, -0.28}, {0, 0, 0}, "dark", "mount"},
+		{a, {1.25, 0.07, 1.25}, {0.05, -0.15, -0.42}, {0, 0, 90}, "steel", "saw", "cyl"},
+		{a, {0.4, 0.12, 0.4}, {0.05, -0.15, -0.47}, {0, 0, 90}, "dark", "saw", "cyl"},
+		{a, {1.34, 0.03, 1.34}, {0.05, -0.15, -0.37}, {0, 0, 90}, "heat", "hot", "cyl"},
+	}
+	for i = 0, 9 do
+		local ang = i * 36
+		local r = math.rad(ang)
+		table.insert(out, {a, {0.14, 0.14, 0.06}, {0.05 + math.cos(r) * 0.66, -0.15 + math.sin(r) * 0.66, -0.42}, {ang + 45, 0, 0}, "dark", "saw"})
+	end
+	return out
 end
 
 -- ---------- build / remove ----------

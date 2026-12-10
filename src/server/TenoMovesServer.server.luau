@@ -1915,6 +1915,8 @@ script:SetAttribute("TenoMovesServerVersion", "1.23") -- v1.23 AimLock (one 30 d
 --     "sawclaw"; Energy Shield blocks). Writes TenoSawFrom (P0), TenoSawFar (P1), TenoSawDir, TenoSawReleasedAt (last of the
 --     release: poses / FX run the same path), TenoSawTurn (T), TenoSawTurnAt, TenoSawHitsOut, TenoSawHitsBack, TenoSawTargets,
 --     TenoSawCaughtAt (the end; TenoSawEnd "caught" / "dead"). The Teno dying ends the flight ("dead").
+--   * Each hit also writes TenoFaultHitPos (the target's root) + TenoFaultHitAt, or TenoSawHitPos (the saw) + TenoSawHitAt (last),
+--     for the client hit bursts (TenoMovesFX 1.9).
 --   Switches: script attributes TenoMoves_tfaultEnabled, TenoMoves_tsawEnabled (on(); default on). Diagnostics: script
 --   TenoMovesFaults, TenoMovesSaws (counts).
 script:SetAttribute("TenoMovesServerVersion", "1.24") -- v1.24 Fault Line + Saw Claw (Teno Parts v2.0)
@@ -2018,6 +2020,8 @@ do
 								addName(names, m)
 								damage(char, player, m, dmg, "faultline", tn)
 								slow(m, smul, tn + stime, tn)
+								char:SetAttribute("TenoFaultHitPos", mr.Position)
+								char:SetAttribute("TenoFaultHitAt", tn) -- last: the hit burst (FX)
 							end
 						end
 					end
@@ -2073,6 +2077,8 @@ do
 						n += 1
 						addName(names, m)
 						damage(char, player, m, dmg, "sawclaw", tn)
+						char:SetAttribute("TenoSawHitPos", pos)
+						char:SetAttribute("TenoSawHitAt", tn) -- last: the hit sparks (FX)
 					end
 				end
 				return n

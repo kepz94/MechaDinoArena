@@ -710,6 +710,16 @@ function M.useNow(b, id, info, R, rng, tier)
 	return fire(b, id, p, info or {}, R, rng or Random.new(), tier or R.tierOf("Elite"))
 end
 
+-- v1.8 (Teno Parts v2.0 build 1, MDA-637, plan docs/plans/TENO_PARTS_v2.0.md Task 8; SkillTree 2.1, TenoMovesServer 1.24): two Teno
+--   parts for bots: tfault (Fault Line, "ranged" line, dirPoint, 0-40 studs, cd 12) and tsaw (Saw Claw, "ranged", dirPoint, 0-50
+--   studs, cd 9). The retired tstomp / tbellow / tchallenge rows stay; SkillTree 2.1 makes them no part (isPart false), so no bot
+--   rolls them. Drill Burrow (tdrill) comes with build 2. Switch: M.TENO_V2 (true; false = 1.7 table).
+M.TENO_V2 = true
+if M.TENO_V2 and not M.PARTS.tfault then
+	M.PARTS.tfault = {remote = "DinoTenoFaultRequest", server = "TenoMovesServer", kind = "ranged", args = "dirPoint", minR = 0, maxR = 40, cd = 12}
+	M.PARTS.tsaw = {remote = "DinoTenoSawRequest", server = "TenoMovesServer", kind = "ranged", args = "dirPoint", minR = 0, maxR = 50, cd = 9}
+end
+
 function M.init(d)
 	deps = d or {}
 end

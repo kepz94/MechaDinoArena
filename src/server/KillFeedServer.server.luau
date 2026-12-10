@@ -50,6 +50,11 @@ local HOW = {bite = "Bite", pounce = "Pounce", headbutt = "Headbutt", slash = "S
 --   KillFeedClawSlamLabelEnabled (default true, read at start; false = the fallback).
 if script:GetAttribute("KillFeedClawSlamLabelEnabled") == nil then script:SetAttribute("KillFeedClawSlamLabelEnabled", true) end
 if script:GetAttribute("KillFeedClawSlamLabelEnabled") ~= false then HOW.clawslam = "Claw Slam" end
+VERSION = "1.5" -- v1.5 "Fault Line" / "Saw Claw" (Teno Parts v2.0)
+-- v1.5 (Teno Parts v2.0 build 1, MDA-633; TenoMovesServer 1.24): KilledWith "faultline" -> "Fault Line", "sawclaw" -> "Saw Claw".
+--   Switch: script attribute KillFeedTenoV2LabelsEnabled (default true, read at start; false = the fallback "Faultline" / "Sawclaw").
+if script:GetAttribute("KillFeedTenoV2LabelsEnabled") == nil then script:SetAttribute("KillFeedTenoV2LabelsEnabled", true) end
+if script:GetAttribute("KillFeedTenoV2LabelsEnabled") ~= false then HOW.faultline, HOW.sawclaw = "Fault Line", "Saw Claw" end
 
 script:SetAttribute("KillFeedServerVersion", VERSION)
 if script:GetAttribute("KillFeedEnabled") == nil then script:SetAttribute("KillFeedEnabled", true) end
