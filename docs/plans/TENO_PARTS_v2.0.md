@@ -1,8 +1,8 @@
-# Mecha Dino Arena v2.0 parts — Teno Parts Rework (DRAFT, pre red-team)
+# Mecha Dino Arena v2.0 parts — Teno Parts Rework (red-teamed 2026-12-10, ready to file)
 
 **Goal:** make the Teno's mecha kit more mobile and more attacking (Kepu 2026-12-09 20:35 "way too passive ... a little more mobile and have more attacking options").
 **Chosen direction:** swap out Stomp Shockwave, Herd Bellow and Challenge Call (points refunded) for Fault Line (B Rock Wave), Saw Claw (C) and Drill Burrow (A Nose Dive). Keep Tail Grab & Fling, Boulder Mortar, Hydraulic Leap, Shield Armor. Front Claws is re-pointed to the Claw Slam.
-Mockup: docs/mockups/teno_parts_anim_v0.5.html (artifact 8fpaHmSjHJmBDQztFPGaeu). Picks: Kepu 2026-12-10 13:04.
+Mockup: docs/mockups/teno_parts_anim_v0.6.html (artifact 8fpaHmSjHJmBDQztFPGaeu). Picks: Kepu 2026-12-10 13:04.
 **Architecture:** the same pattern as Raptor Kit v1.0. SkillTree retires the 3 parts (RAPTOR_SCENT_GONE pattern: dino "none", no LIVE_MECH) and adds 3 button parts (RAPTOR_MICRO pattern: unlocked whole, one number set). SkillEffects publishes TenoFault* / TenoSaw* / TenoDrill*. TenoMovesServer gets 3 new request handlers. The looks go through TenoKitV2Server / TenoKitLooksV2. The client poses, FX and sounds key off the server's *StartedAt / *At stamps, as every Teno part does now.
 
 ## Global Constraints
@@ -38,9 +38,9 @@ Mockup: docs/mockups/teno_parts_anim_v0.5.html (artifact 8fpaHmSjHJmBDQztFPGaeu)
 Retire side effects (automatic once dino = "none"): seesPath false, isPart false, unlockSteps 0, sanitizeLoadout drops the slots, Lab / pregame / tutorial lists and PracticeKit bots skip them (the Scent Sense precedent, SkillTree 1.97).
 
 ## Numbers (from the v0.3-v0.5 pick pages)
-- **Fault Line (tfault, attack):** claws stamp, a rock wave runs 40 studs straight ahead at 100 studs/s; 15 damage + slowed 40% for 2 s to every enemy on it (width 6 studs). Recharge 12 s.
+- **Fault Line (tfault, attack):** a low forefoot stamp (no rear-up; Kepu 13:10), a rock wave runs 40 studs straight ahead at 100 studs/s; 15 damage + slowed 40% for 2 s to every enemy on it (width 6 studs). Recharge 12 s.
 - **Saw Claw (tsaw, attack):** a buzz saw thrown 50 studs along the aim, curves back to the Teno; 10 damage going out, 10 coming back (each enemy at most once per pass). Recharge 9 s.
-- **Drill Burrow (tdrill, speed):** pieces lock (0.35 s), hop and dive (0.5 s); underground up to 4 s, immune, hidden; tap again to surface: 10 damage + knock-up within 10 studs. An enemy Teno's tail slam on it pops it out stunned 1 s. Recharge 14 s. Speed: see open question 1.
+- **Drill Burrow (tdrill, speed):** pieces lock (0.35 s), hop and dive (0.5 s); underground up to 4 s, immune, hidden; tap again to surface: 10 damage + knock-up within 10 studs. An enemy Teno's tail slam on it pops it out stunned 1 s. Recharge 14 s. Underground: 1.5x run (MoveRunSpeed x 1.5 = 114 studs/s), at most 2.6 s (~300 studs), steered with the stick like running (Kepu 13:10).
 
 ## Tasks (build order)
 1. **SkillTree 2.1** (Logic): retire 3, add 3, effects, texts; spec tests.
@@ -51,4 +51,13 @@ Retire side effects (automatic once dino = "none"): seesPath false, isPart false
 6. **Looks** (Wired): 3 part models + Lab cards.
 7. **Client: buttons, poses, FX, sounds** (Wired): v0.5 parity, checked on the iPhone 17 Pro emulation and PC.
 8. **Bots** (Wired): PracticeKit entries.
-9. **Front Claws re-point** (Wired): see open question 3.
+9. **Front Claws re-point** (Wired): the Claw Slam gains the 30% slow for 1.5 s on hit (TenoClawSlow / TenoClawSlowTime); damage stays 14 (TenoClawBonus not applied to the Claw Slam); Front Claws texts stop saying Scratch (Kepu 13:10 "Slow only").
+
+## Red-team (2026-12-10) and Kepu's calls
+1. Drill range: run 76 made 1.5x for 4 s = 456 studs. Call: 1.5x run for 2.6 s (~300 studs).
+2. Steering: stick-steered underground.
+3. Rock Wave body motion repeated the Claw Slam rear-up. Call: low forefoot stamp (mockup v0.6).
+4. Front Claws re-point would buff every Claw Slam 14 -> 17. Call: slow only.
+5. Scope: two builds. Build 1 = Tasks 1-4, 6-9 for Fault Line + Saw Claw and the swap-out with refunds; Build 2 = Task 5 + the drill's parts of Tasks 6-8. (Stated default, not objected.)
+6. Burrow immunity holes (damage written straight to DummyHealth / Humanoid.Health skips a ForceField). Mitigation: the PachyStatsServer Last Stand pattern (ForceField + DummyHealth refund) + acceptance per damage source.
+Defaults stated, not objected: a burrowed Teno counts on a hardpoint (like a cloaked dino); bots lose a burrowed Teno (Hidden true); Fault Line and the saw stop at walls; refunds cover bought (saved) parts only, once per account.
