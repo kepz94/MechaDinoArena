@@ -174,6 +174,15 @@ VERSION = "1.18" -- v1.18 every stat row maxed for everyone
 VERSION = "1.19" -- v1.19 unlock-only progression
 VERSION = "1.20" -- v1.20 unlocked parts at full power
 VERSION = "1.21" -- v1.21 player SkillUnlockFull
+VERSION = "1.22" -- v1.22 Teno Parts v2.0 refund
+-- v1.22 (MDA-631, plan docs/plans/TENO_PARTS_v2.0.md Task 2, ADR-018; Kepu "Refund the points"): SkillTree 2.1 retires the Teno's
+--   Stomp Shockwave, Herd Bellow and Challenge Call. Load (v2 saves): unless the save carries tenoV2Refund = true, while script
+--   attribute SkillTenoV2RefundEnabled ~= false (default true) and SkillTree.TENO_PARTS_V2: pts = SkillTree.tenoV2Refund(the SAVED
+--   Teno record's raw steps, read before cleanRecord, partPrice()) = price for each of tstomp / tbellow / tchallenge saved at
+--   step >= 1 (given parts are never saved, so never refunded); pspend = max(0, pspend - pts); the flag is set (saved as
+--   value.tenoV2Refund = true, so it runs once per account) and the record is marked dirty. Player attributes:
+--   SkillTenoV2Refunded = pts (0 when none or already done), SkillLastPoints "refund +pts" when pts > 0. cleanRecord drops the
+--   retired steps from the record as it does for any part the dino no longer has (Scent Sense, 1.97). Switch off -> 1.21.
 -- v1.21 (Kepu 2026-12-07 17:21 "Publish then do the fix" = the Lab text for full-power parts): publish() also sets player attribute
 --   SkillUnlockFull (true while unlock-only, SkillTree.UNLOCK_FULL and SkillUnlockFullEnabled are all on), so the Lab (2.7) knows
 --   owned parts run at their full numbers. Nothing else changes.
@@ -509,6 +518,7 @@ local function save(player, d)
 	else value.uxp, value.bonus = d.rawUxp, d.rawBonus end
 	value.unlock = d.unlock or 0 -- v1.17
 	value.pspend = d.pspend or 0 -- v1.19
+	if d.tenoV2Refund then value.tenoV2Refund = true end -- v1.22
 	if type(d.saved) == "table" then -- v1.12: each dino's saved loadout rides in its record
 		for key, sv in pairs(d.saved) do
 			if value.dinos[key] then value.dinos[key].saved = sv end
@@ -568,6 +578,16 @@ local function load(player)
 				end
 			end
 			player:SetAttribute("SkillSaveState", "loaded")
+			d.tenoV2Refund = value.tenoV2Refund == true -- v1.22
+			player:SetAttribute("SkillTenoV2Refunded", 0)
+			if not d.tenoV2Refund and script:GetAttribute("SkillTenoV2RefundEnabled") ~= false and ST.TENO_PARTS_V2 and ST.tenoV2Refund then
+				local rawTeno = value.dinos.Teno
+				local pts = ST.tenoV2Refund(type(rawTeno) == "table" and rawTeno.steps or nil, partPrice())
+				d.pspend = math.max(0, (d.pspend or 0) - pts)
+				d.tenoV2Refund, d.dirty = true, true
+				player:SetAttribute("SkillTenoV2Refunded", pts)
+				if pts > 0 then player:SetAttribute("SkillLastPoints", "refund +" .. pts) end
+			end
 		else
 			player:SetAttribute("SkillSaveState", "new")
 		end

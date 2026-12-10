@@ -1,4 +1,4 @@
--- SkillTree v1.99 (1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
+-- SkillTree v2.1 (2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
 -- checks and what a build does. MDA-11, plan docs/plans/SKILLTREES_v1.0.md Task 1, ADR "Skill trees own XP and replace
 -- class stat points". Pure: no Instance access. Used by SkillServer 1.0 / SkillEffects 1.0 (server) and, through the copy
 -- SkillServer puts in ReplicatedStorage.SkillShared, by SkillScreen 1.0 (client).
@@ -3764,6 +3764,92 @@ do
 			P.traps.steps[1] = P.traps.steps[1]:gsub("dazed for 1 s", "knocked down for 2 s")
 		end
 	end
+end
+
+
+-- v2.1 (Teno Parts v2.0 build 1, MDA-630 / MDA-638, plan docs/plans/TENO_PARTS_v2.0.md Tasks 1 + 9, ADR-018; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html; Kepu 2026-12-10 13:04 picks "Fault Line: B Rock Wave / 3rd Move: C Saw Claw / Drill
+--   Burrow: A Nose Dive", 13:10 red-team calls, 16:32 "Start build 1"): with SkillTree.TENO_PARTS_V2 (true):
+--   * Stomp Shockwave, Herd Bellow and Challenge Call (tstomp / tbellow / tchallenge) are shown to nobody, as Scent Sense (1.97):
+--     dino and OWNER "none", LIVE_MECH nil. So seesPath / isPart false, unlockSteps gives 0, loadouts drop them, the Lab /
+--     pregame / tutorial lists and PracticeKit bots skip them, their effects are 0. Path data, effects code, TenoMovesServer
+--     handlers and looks stay (unused). Points spent on them come back once (SkillServer 1.21, SkillTree.tenoV2Refund).
+--   * New Teno button parts, unlocked whole (1.96; steps 2-4 change nothing), dino / OWNER "Teno", appended to PATH_ORDER:
+--     tfault "Fault Line" (attack), tsaw "Saw Claw" (attack), tdrill "Drill Burrow" (speed). Fault Line and Saw Claw are
+--     LIVE_MECH + BUTTONS. Drill Burrow is "soon" (not buyable, no LIVE_MECH) until SkillTree.TENO_DRILL_LIVE (false; build 2).
+--   * effects (Teno, any step >= 1; 0 otherwise): faultDamage 15, faultLength 40, faultWidth 6, faultSpeed 100, faultSlowMul
+--     0.6 (off 1), faultSlowTime 2, faultCooldown 12; sawDamage 10, sawRange 50, sawCooldown 9; drillRunMul 1.5 (off 1),
+--     drillTime 2.6, drillDamage 10, drillRadius 10, drillKnockUp 1, drillPopStun 1, drillCooldown 14 (drill only when
+--     TENO_DRILL_LIVE).
+--   * Front Claws texts name the Claw Slam (Kepu 13:10 "Slow only": TenoAttackServer 1.14 puts its slow on the Claw Slam;
+--     damage stays 14).
+--   TENO_PARTS_V2 = false -> 2.0 exactly.
+SkillTree.TENO_PARTS_V2 = true
+SkillTree.TENO_DRILL_LIVE = false
+SkillTree.TENO_V2_RETIRED = {"tstomp", "tbellow", "tchallenge"}
+if SkillTree.TENO_PARTS_V2 and SkillTree.PATHS.tgrab and not SkillTree.PATHS.tfault then
+	for _, id in ipairs(SkillTree.TENO_V2_RETIRED) do
+		if SkillTree.PATHS[id] then
+			SkillTree.PATHS[id].dino = "none"
+			SkillTree.OWNER[id] = "none"
+			SkillTree.LIVE_MECH[id] = nil
+		end
+	end
+	local NO_UP = "No upgrade (parts are unlocked whole)"
+	local function part(id, name, areaId, text, live)
+		local p = path(id, name, true, false, {text, NO_UP, NO_UP, NO_UP})
+		p.area = areaId
+		p.dino = "Teno"
+		SkillTree.OWNER[id] = "Teno"
+		SkillTree.BUTTONS[id] = true
+		if live then SkillTree.LIVE_MECH[id] = true else p.soon = true end
+		for _, a in ipairs(SkillTree.AREAS) do
+			if a.id == areaId then table.insert(a.paths, p) end
+		end
+		SkillTree.PATHS[id] = p
+		table.insert(SkillTree.PATH_ORDER, id)
+	end
+	part("tfault", "Fault Line", "attack",
+		"Button: stamp your forefeet. A rock wave runs 40 studs straight ahead: 15 damage and slowed 40% for 2 s to every enemy on it. Recharges in 12 s", true)
+	part("tsaw", "Saw Claw", "attack",
+		"Button: throw your forearm saw 50 studs. It flies back to you, hitting on the way out and on the way back: 10 + 10 damage. Recharges in 9 s", true)
+	part("tdrill", "Drill Burrow", "speed",
+		"Button: lock your drill and dive underground. Travel at 1.5x run for up to 2.6 s, immune to damage. Tap again to burst up: 10 damage and a knock-up within 10 studs. An enemy Teno's tail slam knocks you out, stunned 1 s. Recharges in 14 s",
+		SkillTree.TENO_DRILL_LIVE)
+	local fc = SkillTree.PATHS.frontclaws
+	if fc and type(fc.steps) == "table" then
+		fc.steps = {"No change: the Claw Slam replaced the scratch (14 damage)", "No change: the Claw Slam replaced the scratch",
+			"No change: the Claw Slam replaced the scratch", "A Claw Slam hit slows the target 30% for 1.5 s"}
+	end
+end
+do
+	local effectsPre21 = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = effectsPre21(steps, dino)
+		if type(e) ~= "table" or not SkillTree.TENO_PARTS_V2 or not SkillTree.PATHS.tfault then return e end
+		local s = dino == "Teno" and SkillTree.sanitize(steps, dino) or {}
+		local f, w = (s.tfault or 0) >= 1, (s.tsaw or 0) >= 1
+		local d = SkillTree.TENO_DRILL_LIVE and (s.tdrill or 0) >= 1
+		e.faultDamage, e.faultLength, e.faultWidth = f and 15 or 0, f and 40 or 0, f and 6 or 0
+		e.faultSpeed, e.faultSlowMul, e.faultSlowTime = f and 100 or 0, f and 0.6 or 1, f and 2 or 0
+		e.faultCooldown = f and 12 or 0
+		e.sawDamage, e.sawRange, e.sawCooldown = w and 10 or 0, w and 50 or 0, w and 9 or 0
+		e.drillRunMul, e.drillTime, e.drillDamage = d and 1.5 or 1, d and 2.6 or 0, d and 10 or 0
+		e.drillRadius, e.drillKnockUp, e.drillPopStun = d and 10 or 0, d and 1 or 0, d and 1 or 0
+		e.drillCooldown = d and 14 or 0
+		return e
+	end
+end
+-- tenoV2Refund(saved) -> points to give back for the retired Teno parts in a SAVED Teno steps table (SkillServer 1.21 runs it
+--   once per account): price (SkillTree.PART_PRICE or 10) for each of tstomp / tbellow / tchallenge saved at step >= 1. Pure.
+function SkillTree.tenoV2Refund(saved, price)
+	if not SkillTree.TENO_PARTS_V2 or type(saved) ~= "table" then return 0 end
+	price = tonumber(price) or tonumber(SkillTree.PART_PRICE) or 10
+	local n = 0
+	for _, id in ipairs(SkillTree.TENO_V2_RETIRED) do
+		if (tonumber(saved[id]) or 0) >= 1 then n += 1 end
+	end
+	return n * price
 end
 
 return SkillTree

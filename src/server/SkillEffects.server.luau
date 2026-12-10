@@ -470,6 +470,14 @@ if script:GetAttribute("SkillEffectsStompDrainEnabled") ~= false then
 		if def[1] == "tstomp" then table.insert(def[3], {"LatchDrain", "stompLatchDrain", 0}) end
 	end
 end
+if script:GetAttribute("SkillEffectsTenoV2Enabled") == nil then script:SetAttribute("SkillEffectsTenoV2Enabled", true) end -- v1.66
+if script:GetAttribute("SkillEffectsTenoV2Enabled") ~= false then -- v1.66: Teno Parts v2.0 (see the v1.66 note)
+	table.insert(TPARTS, {"tfault", "TenoFault", {{"Damage", "faultDamage", 0}, {"Length", "faultLength", 0}, {"Width", "faultWidth", 0},
+		{"Speed", "faultSpeed", 0}, {"SlowMul", "faultSlowMul", 1}, {"SlowTime", "faultSlowTime", 0}, {"Cooldown", "faultCooldown", 0}}})
+	table.insert(TPARTS, {"tsaw", "TenoSaw", {{"Damage", "sawDamage", 0}, {"Range", "sawRange", 0}, {"Cooldown", "sawCooldown", 0}}})
+	table.insert(TPARTS, {"tdrill", "TenoDrill", {{"RunMul", "drillRunMul", 1}, {"Time", "drillTime", 0}, {"Damage", "drillDamage", 0},
+		{"Radius", "drillRadius", 0}, {"KnockUp", "drillKnockUp", 0}, {"PopStun", "drillPopStun", 0}, {"Cooldown", "drillCooldown", 0}}})
+end
 if script:GetAttribute("SkillEffectsHerreraEnabled") == nil then script:SetAttribute("SkillEffectsHerreraEnabled", true) end -- v1.26
 local HERRERA_ON = script:GetAttribute("SkillEffectsHerreraEnabled") ~= false
 if script:GetAttribute("SkillEffectsHerreraPartsEnabled") == nil then script:SetAttribute("SkillEffectsHerreraPartsEnabled", true) end -- v1.27
@@ -1816,6 +1824,13 @@ VERSION = "1.65" -- v1.65 Raptor Micro Missiles attributes (Raptor Kit v1.0 pass
 --   slotted) and MicroCount / MicroDamage / MicroRange / MicroCooldown from mmCount / mmDamage / mmRange / mmCooldown (0 when off).
 --   Switch: script attribute SkillEffectsRaptorMicroEnabled (default true, read at each write; false = 1.64, nothing written).
 if script:GetAttribute("SkillEffectsRaptorMicroEnabled") == nil then script:SetAttribute("SkillEffectsRaptorMicroEnabled", true) end
+VERSION = "1.66" -- v1.66 Teno Parts v2.0 attributes (MDA-632)
+-- v1.66 (MDA-632, plan docs/plans/TENO_PARTS_v2.0.md Task 3, SkillTree 2.1): three more TPARTS rows (same rule as v1.33: Species
+--   "Teno", bought AND slotted -> values + <Prefix>Enabled true, else the off values and false): TenoFault (Damage, Length, Width,
+--   Speed, SlowMul (off 1), SlowTime, Cooldown), TenoSaw (Damage, Range, Cooldown), TenoDrill (RunMul (off 1), Time, Damage,
+--   Radius, KnockUp, PopStun, Cooldown). The retired parts' rows stay; their SkillPath_ is 0 under SkillTree 2.1, so they write
+--   Enabled false. Read by TenoMovesServer 1.23, MechaButtons, TenoKitV2Server. Switch: script attribute
+--   SkillEffectsTenoV2Enabled (default true, read at start; false = 1.65).
 script:SetAttribute("SkillEffectsVersion", VERSION)
 if script:GetAttribute("SkillEffectsBotPassEnabled") == nil then script:SetAttribute("SkillEffectsBotPassEnabled", true) end
 do
