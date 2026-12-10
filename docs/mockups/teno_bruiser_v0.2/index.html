@@ -1,0 +1,140 @@
+<title>Teno Bruiser Rework</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* same page language as Teno Kit v1.0: night ground, part cards with the Blender clip left, text right */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c;--grn:#62ff9a;--red:#ff5a6a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+h3{font:400 24px/1.1 "Lilita One",sans-serif;margin:26px 0 10px;letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 18px;max-width:78ch}
+.lede b{color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:10px;z-index:5}
+.tabs button{font:400 20px/1 "Lilita One",sans-serif;letter-spacing:.01em;padding:12px 18px;border-radius:12px;border:2px solid var(--edge);background:var(--panel);color:var(--dim);cursor:pointer;min-height:48px}
+.tabs button[aria-pressed=true]{border-color:var(--yel);color:var(--bg);background:var(--yel)}
+.tabs small{font:800 12px Nunito,sans-serif;margin-left:6px}
+.sum{color:var(--dim);margin:6px 0 0;max-width:80ch}
+.sum b{color:var(--ink)}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);margin-top:16px}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font:400 26px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:6px 0 0}
+.t{margin:0;font-size:15px}
+.t.dim{color:var(--dim)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:4px 0 0}
+.stats span:nth-child(odd){color:var(--dim)}
+.up{color:var(--grn)}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:2px solid var(--edge);border-radius:16px;padding:16px 18px}
+.bars{display:grid;grid-template-columns:96px 1fr 62px;gap:6px 10px;align-items:center;font-size:14px}
+.bar{height:12px;background:#0b111b;border-radius:6px;overflow:hidden;border:1px solid var(--edge)}
+.bar i{display:block;height:100%;background:#5d6f88}
+.bar.me i{background:var(--yel)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--edge);text-align:left;vertical-align:top}
+th{font:800 12px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+td.new{color:var(--grn)}
+.pill{display:inline-block;font:800 11px Nunito,sans-serif;padding:1px 7px;border-radius:999px;margin-left:6px;border:1px solid currentColor}
+.scroll{overflow-x:auto}
+.ask{margin-top:24px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Teno Bruiser Rework</h1>
+  <p class="lede">The Teno is too passive: the most health in the game, the slowest run, and a scratch you can't see from your own camera that only reaches 11 studs. Every option below drops it to <b>110 health</b>, makes it faster, and gives it a base attack you can see and land, plus attacking parts in place of passive ones. The clips are the real Teno and Raptor models at in-game size. Each one starts from roughly the game camera behind the Teno at real speed, then shows the move slowed down.</p>
+
+  <article class="card" style="--c:#ff5a6a">
+    <div class="vid"><video src="TenoBruiser_now_v0.2.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Today's scratch"></video></div>
+    <div class="body">
+      <div class="head"><h2>Today: Scratch</h2><span class="tag">the problem</span></div>
+      <p class="t dim">From the game camera the claw is hidden behind the Teno's own body. The whole swing is 0.47 s and lands at 0.17 s. At 14 studs it misses; the Teno has to walk in before it connects.</p>
+      <div class="stats"><span>Damage</span><span>12</span><span>Reach</span><span>~11 studs (5.5 x 2 from the claw)</span><span>Timing</span><span>0.12 up · 0.10 down · 0.25 back</span><span>Health / run</span><span>150 / 66</span></div>
+    </div>
+  </article>
+
+  <h3>Pick a direction</h3>
+  <div class="tabs" id="tabs" role="group" aria-label="Options"></div>
+  <p class="sum" id="sum"></p>
+  <div id="opt"></div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel"><h2 style="font-size:22px;margin-bottom:10px">Health and run speed</h2><div class="bars" id="bars"></div></div>
+    <div class="panel"><h2 style="font-size:22px;margin-bottom:10px">Base kit</h2><div class="scroll"><table id="kit"></table></div></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h2 style="font-size:22px;margin-bottom:10px">The 7 mecha parts</h2><div class="scroll"><table id="parts"></table></div></div>
+
+  <div class="ask">
+    <strong>Which one?</strong>
+    <p>Reply A, B or C, or mix them (for example "A's attack with B's Bull Rush"). Tell me any number you want changed. After you pick, I write the build plan and tickets; nothing changes in game until you say build.</p>
+  </div>
+  <p class="meta">Teno Bruiser Rework v0.2 · Mecha Dino Arena · 9 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps · the Teno and Raptor are the Studio models (the parts are left off to show the base kit) · today's numbers from TenoModelData 1.6 / TenoPose / SkillTree</p>
+</div>
+
+<script>
+{
+const NOWPARTS = {
+ tgrab:["Tail Grab & Fling","Grab the nearest dino within 12 studs with your tail and fling it 45 studs ahead: 8 damage, stunned 1 s. Grabs up to pachy size, crashes into others for 8. 16 s"],
+ tmortar:["Boulder Mortar","Lob 2 boulders where your crosshair points (15-180 studs): 12 damage in 14 studs, slowed 30% 2 s, rubble patch 4 s. 14 s"],
+ tstomp:["Stomp Shockwave","Rear up and stomp: 20-stud shockwave, 6 damage, stunned 1 s. 15 s"],
+ tbellow:["Herd Bellow","You and squadmates within 40 studs take 50% less damage and run 50% faster for 6 s, stuns cleared. 30 s"],
+ tchallenge:["Challenge Call","Enemies within 45 studs are marked 7 s: 40% less damage, slowed 20%, bots go for you. 20 s"],
+ tleap:["Hydraulic Leap","Every jump is a 55-stud leap; landing tail slam 10 damage in 12 studs, stunned 0.5 s. 2 charges"],
+ tmud:["Shield Armor","Purple shield 12 s blocks your next 4 hits; each blocked hit slows enemies 40%. Bursts at the end. 20 s"]};
+const ROSTER = [["Herrera",40,90],["Troodon",55,86],["Dilo",70,78],["Therizino",80,78],["Pachy",90,56]];
+const O = {
+ A:{name:"A · Brawler",rec:true,c:"#ffc93c",hp:110,run:76,
+  sum:"<b>Closes the gap and keeps swinging.</b> Every ATTACK tap lunges 8 studs and rakes both claws down, with a big slash you can see over the Teno's back. Two passive parts become a charge and a spin attack.",
+  cards:[
+   {vid:"A",c:"#ffc93c",name:"Rake & Lunge",tag:"ATTACK tap",does:"Rears a little, lunges 8 studs forward and rakes both claws down. A white two-claw slash fans out in front of the head so you can see it from the game camera. In the clip, two taps on a raptor 14 studs away both land.",
+    stats:[["Damage","12 → <span class=up>14</span>"],["Reach","11 → <span class=up>16 studs</span>, 120° in front"],["Lunge","<span class=up>8 studs</span> with each tap"],["Timing","0.18 wind-up · 0.15 rake (hit 0.26 s) · 0.30 back = 0.63 s"]]},
+   {vid:"stampede",c:"#62ff9a",name:"Stampede",tag:"part · replaces Herd Bellow",does:"Crouches, then charges 45 studs straight ahead in 1 s. Anything in the way takes 10 and is knocked aside. The Teno's way in and out of a fight.",
+    stats:[["Distance","45 studs in 1 s"],["Hit","10 damage, knocked aside"],["Cooldown","12 s"]]},
+   {vid:"sweep",c:"#ff5a6a",name:"Tail Sweep",tag:"part · replaces Challenge Call",does:"A full spin with the tail held out. Everything within 16 studs takes 14 and is knocked back 12 studs. Clears raptors off your flanks.",
+    stats:[["Damage","14 in 16 studs, all round"],["Knockback","12 studs"],["Cooldown","10 s"]]}],
+  kit:[["ATTACK tap","Scratch, 12, ~11 studs, 0.47 s","Rake & Lunge, 14, 16 studs, lunge 8, 0.63 s"],["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","76"],["Health","150","110"]],
+  parts:{tbellow:["Stampede","Charge 45 studs ahead in 1 s; dinos in the way take 10 and are knocked aside. 12 s"],tchallenge:["Tail Sweep","Spin the tail all round: 14 damage in 16 studs, 12-stud knockback. 10 s"]}},
+ B:{name:"B · Tail Fighter",rec:false,c:"#7fe9ff",hp:110,run:72,
+  sum:"<b>The tail becomes the main weapon.</b> ATTACK whips the Teno round so the tail sweeps through the front: huge, easy to see, hard to dodge, but slower. One passive part becomes a stunning dash.",
+  cards:[
+   {vid:"B",c:"#7fe9ff",name:"Tail Lash",tag:"ATTACK tap",does:"Cocks left, then whips round clockwise so the tail sweeps through the front arc and finishes the turn. Biggest reach of the three, but the Teno faces away for part of the swing.",
+    stats:[["Damage","12 → 11"],["Reach","11 → <span class=up>20 studs</span>, 160° front arc"],["Timing","0.22 wind-up · 0.18 whip (hit 0.31 s) · 0.30 finish = 0.70 s"]]},
+   {vid:"rush",c:"#ffd34d",name:"Bull Rush",tag:"part · replaces Challenge Call",does:"Crouches, then dashes 25 studs. The first dino it hits takes 8 and is stunned 0.75 s. Short, sharp engage.",
+    stats:[["Distance","25 studs in 0.4 s"],["Hit","8 damage, STUNNED 0.75 s"],["Cooldown","9 s"]]}],
+  kit:[["ATTACK tap","Scratch, 12, ~11 studs, 0.47 s","Tail Lash, 11, 20 studs, 160°, 0.70 s"],["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","72"],["Health","150","110"]],
+  parts:{tchallenge:["Bull Rush","Dash 25 studs; the first dino hit takes 8 and is stunned 0.75 s. 9 s"]}},
+ C:{name:"C · Tune only",rec:false,c:"#b98cff",hp:110,run:74,
+  sum:"<b>Same kit, better numbers.</b> The scratch is a bit slower so you can read it, steps 4 studs, reaches 15 and leaves a rake trail. Parts keep their jobs; the two passive ones add damage.",
+  cards:[
+   {vid:"C",c:"#b98cff",name:"Scratch (tuned)",tag:"ATTACK tap",does:"Today's one-claw scratch, slower and bigger: the arm comes higher, steps 4 studs in and leaves a white rake trail in front.",
+    stats:[["Damage","12"],["Reach","11 → <span class=up>15 studs</span>, 100°"],["Step","<span class=up>4 studs</span>"],["Timing","0.16 up · 0.12 down (hit 0.22 s) · 0.30 back = 0.58 s"]]}],
+  kit:[["ATTACK tap","Scratch, 12, ~11 studs, 0.47 s","Scratch, 12, 15 studs, step 4, 0.58 s"],["ATTACK hold","Rear tail slam, 3 charges","Same"],["JUMP","Rear-up leap","Same"],["Run speed","66","74"],["Health","150","110"]],
+  parts:{tbellow:["Herd Bellow","Same, plus your next 3 scratches deal +50% damage"],tchallenge:["Challenge Call","Same, plus marked enemies take +25% damage from you"]}}
+};
+let cur = "A";
+function card(x){return `<article class="card" style="--c:${x.c}"><div class="vid"><video src="TenoBruiser_${x.vid}_v0.2.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="${x.name}"></video></div><div class="body"><div class="head"><h2>${x.name}</h2><span class="tag">${x.tag}</span></div><p class="t dim">${x.does}</p><div class="stats">${x.stats.map(s=>`<span>${s[0]}</span><span>${s[1]}</span>`).join("")}</div></div></article>`}
+function render(){
+ const o = O[cur];
+ document.getElementById("tabs").innerHTML = Object.keys(O).map(k=>`<button aria-pressed="${k===cur}" data-k="${k}">${O[k].name}${O[k].rec?"<small>RECOMMENDED</small>":""}</button>`).join("");
+ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{cur=b.dataset.k;render()});
+ document.getElementById("sum").innerHTML = o.sum;
+ document.getElementById("opt").innerHTML = o.cards.map(card).join("");
+ const rows=[...ROSTER,["Teno today",150,66],["Teno "+cur,o.hp,o.run]];
+ document.getElementById("bars").innerHTML = rows.map(r=>`<span>${r[0]}</span><div class="bar${r[0].startsWith("Teno")?" me":""}"><i style="width:${r[1]/150*100}%"></i></div><span>${r[1]} HP</span>`).join("")+`<span style="grid-column:1/-1;height:6px"></span>`+rows.map(r=>`<span>${r[0]}</span><div class="bar${r[0].startsWith("Teno")?" me":""}"><i style="width:${r[2]/90*100}%"></i></div><span>run ${r[2]}</span>`).join("");
+ document.getElementById("kit").innerHTML = "<tr><th></th><th>Today</th><th>"+o.name+"</th></tr>"+o.kit.map(k=>`<tr><td>${k[0]}</td><td>${k[1]}</td><td class="${k[2]==="Same"?"":"new"}">${k[2]}</td></tr>`).join("");
+ document.getElementById("parts").innerHTML = "<tr><th>Part</th><th>Today</th><th>"+o.name+"</th></tr>"+Object.keys(NOWPARTS).map(id=>{const n=NOWPARTS[id],c=o.parts[id];return `<tr><td>${n[0]}</td><td>${n[1]}</td><td class="${c?"new":""}">${c?`<b>${c[0]}</b><span class="pill">changed</span><br>${c[1]}`:"Same"}</td></tr>`}).join("");
+}
+render();
+}
+</script>
