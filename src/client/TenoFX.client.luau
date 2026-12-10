@@ -1,4 +1,4 @@
--- TenoFX v1.3 (Mecha Dino Arena) — the Tenontosaurus' scratch, tail-slam and leap effects on this client (LocalScript,
+-- TenoFX v1.5 (Mecha Dino Arena) — the Tenontosaurus' scratch, tail-slam and leap effects on this client (LocalScript,
 -- StarterPlayerScripts). MDA-172, plan docs/plans/TENO_KIT_v1.0.md Task 8, mockup docs/mockups/teno_attacks_options.html
 -- v0.2 (Kepu 2026-10-31: "way more animated with more effects to really sell the power of the slam"). Every size below is
 -- the mockup's (studs at scale 2) x (character scale / 2). Runs for every player character with TenoAttackEnabled (yours and
@@ -56,6 +56,7 @@ local RunService = game:GetService("RunService")
 local VERSION = "1.2"
 VERSION = "1.3" -- v1.3 rake marks + scratching arm
 VERSION = "1.4" -- v1.4 filler bots: bots drawn too (BotChars)
+VERSION = "1.5" -- v1.5 Teno Bruiser: the Claw Slam effects (see the v1.5 block at the end)
 if script:GetAttribute("TenoFXRakeMarksEnabled") == nil then script:SetAttribute("TenoFXRakeMarksEnabled", true) end -- v1.3
 if script:GetAttribute("TenoFXRakeSurfaceEnabled") == nil then script:SetAttribute("TenoFXRakeSurfaceEnabled", true) end -- v1.3
 local RAKE, RAKE_TIME = Color3.fromHex("FF3B2F"), 0.45 -- v1.3
@@ -515,6 +516,7 @@ local function glowStep(char, owner)
 	end
 end
 
+local clawOwnsScratchHit = nil -- v1.5: set by the v1.5 block (the scratch hit pops skip a Claw Slam hit)
 local watched = setmetatable({}, {__mode = "k"})
 local function watch(char, pl)
 	if watched[char] then return end
@@ -553,6 +555,7 @@ local function watch(char, pl)
 	end
 	c(char:GetAttributeChangedSignal("TenoScratchHitAt"), function()
 		if not on() or not isTeno() then return end
+		if clawOwnsScratchHit and clawOwnsScratchHit(char) then return end -- v1.5: the Claw Slam draws its own hit
 		local d = math.floor((tonumber(char:GetAttribute("TenoScratchDamage")) or 8) + 0.5)
 		pops(char:GetAttribute("TenoScratchTargets"), "-" .. d, false)
 		if rakeOn() then rakeMarks(char, char:GetAttribute("TenoScratchTargets")) end -- v1.3
@@ -588,3 +591,178 @@ end
 Players.PlayerAdded:Connect(onPlayer)
 for _, pl in ipairs(Players:GetPlayers()) do onPlayer(pl) end
 if BC then BC.watch(script, onPlayer) end -- v1.4 filler bots
+
+-- v1.5 Teno Bruiser v1.0: the Claw Slam effects (MDA-627, ADR-017, plan docs/plans/TENO_BRUISER_v1.0.md Task 5; mockup
+--   docs/mockups/teno_bruiser_v0.2 clip A2, scripts/b_A2.py; sizes are the clip's studs at scale 2 x k, k = scale / 2).
+--   While script attribute TenoClawSlamFxEnabled ~= false (default true, read each event), TenoFXEnabled ~= false and the
+--   character's TenoClawSlamEnabled == true:
+--   * clock: your own teno TenoLocalState "claw" at TenoLocalAt (TenoAttackTest 1.7); others and bots TenoClawSlamAt
+--     (TenoAttackServer 1.13). W / S = TenoClawSlamWindup (0.22) / TenoClawSlamTime (0.14).
+--   * streaks: a Trail on each of the 6 claw parts (ArmL_hoof1..3, ArmR_hoof1..3; made once per character, this client
+--     only), on from W x 0.55 to W + S + 0.04 s after the clock: the middle claw FFF5E0 0.5 x k wide, the side claws F9B248
+--     0.35 x k; lifetime 0.15 s, fading out, facing the camera.
+--   * impact: your own teno at W + S on the local clock (still "claw" at the same TenoLocalAt), at the ground under
+--     root + flat facing x TenoClawSlamAhead (4) x scale; others' at TenoClawSlamHitAt, at TenoClawSlamLand (the server's
+--     ground point). 2 x 3 gouges (3A2A1C, 0.26 x 0.06 x 4.2 x k, at +-1.7 x k sideways, +-0.6 x k apart, 6 degrees
+--     outward, on the ground; solid 1.3 s, fade 0.6 s) with a Neon FFCC73 strip on each (0.12 x k wide, 0.6 s), a thin
+--     FFD980 ring 0.5 -> 7 x k over 0.5 s, 10 dust puffs, 8 sparks; camera shake 0.35 (yours: always; others: within
+--     SHAKE_RANGE).
+--   * pops: "-N" (N = TenoClawSlamDamage) over each TenoClawSlamTargets name at TenoClawSlamHitAt ("BLOCKED" behind an Energy
+--     Shield). The scratch hit pops / rake marks skip a hit that belongs to a Claw Slam (TenoClawSlamAt > TenoScratchAt; the
+--     server writes TenoScratchHitAt for the tutorial too).
+--   Off (the switch false or TenoClawSlamEnabled not true): nothing here; 1.4 unchanged.
+--   Diagnostics: TenoFXLast "claw" / "clawhit" (+ TenoFXEvents).
+if script:GetAttribute("TenoClawSlamFxEnabled") == nil then script:SetAttribute("TenoClawSlamFxEnabled", true) end
+script:SetAttribute("TenoFXVersion", VERSION)
+do
+	local CL_MID, CL_SIDE = Color3.fromHex("FFF5E0"), Color3.fromHex("F9B248")
+	local GOUGE, GOUGE_GLOW, CL_RING = Color3.fromHex("3A2A1C"), Color3.fromHex("FFCC73"), Color3.fromHex("FFD980")
+	local function clawOn(char)
+		return on() and script:GetAttribute("TenoClawSlamFxEnabled") ~= false and char:GetAttribute("TenoClawSlamEnabled") == true
+	end
+	local function an(char, k, d) local v = tonumber(char:GetAttribute(k)) return v and math.max(0, v) or d end
+	clawOwnsScratchHit = function(char)
+		if not clawOn(char) then return false end
+		return (tonumber(char:GetAttribute("TenoClawSlamAt")) or 0) > (tonumber(char:GetAttribute("TenoScratchAt")) or 0)
+	end
+	local trails = setmetatable({}, {__mode = "k"}) -- [char] = {Trail...}
+	local function trailsOf(char)
+		local list = trails[char]
+		if list and #list > 0 and list[1].Parent then return list end
+		list = {}
+		local root = char:FindFirstChild("HumanoidRootPart")
+		local k = scaleK(char)
+		for _, side in ipairs({"L", "R"}) do
+			for i = 1, 3 do
+				local hoof = char:FindFirstChild("Arm" .. side .. "_hoof" .. i, true)
+				if hoof and hoof:IsA("BasePart") then
+					local w = (i == 2 and 0.5 or 0.35) * k
+					local across = root and hoof.CFrame:VectorToObjectSpace(root.CFrame.RightVector) or Vector3.xAxis
+					local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+					a0.Name, a1.Name = "TenoClawTrail0", "TenoClawTrail1"
+					a0.Position, a1.Position = -across * w / 2, across * w / 2
+					a0.Parent, a1.Parent = hoof, hoof
+					local tr = Instance.new("Trail")
+					tr.Name = "TenoClawTrail"
+					tr.Attachment0, tr.Attachment1 = a0, a1
+					tr.Color = ColorSequence.new(i == 2 and CL_MID or CL_SIDE)
+					tr.Transparency = NumberSequence.new(0, 1)
+					tr.Lifetime = 0.15
+					tr.LightEmission, tr.LightInfluence = 1, 0
+					tr.FaceCamera = true
+					tr.Enabled = false
+					tr.Parent = hoof
+					table.insert(list, tr)
+				end
+			end
+		end
+		trails[char] = list
+		return list
+	end
+	local function setTrails(char, v)
+		for _, tr in ipairs(trailsOf(char)) do
+			if tr.Parent then
+				tr.Enabled = v
+				if v then pcall(function() tr:Clear() end) end
+			end
+		end
+	end
+	local function streaks(char, at, valid) -- at: the clock's start (server time)
+		local W, S = an(char, "TenoClawSlamWindup", 0.22), an(char, "TenoClawSlamTime", 0.14)
+		local t0, t1 = at + W * 0.55, at + W + S + 0.04
+		task.delay(math.max(0, t0 - now()), function()
+			if not char.Parent or not valid() or now() > t1 then return end
+			setTrails(char, true)
+			task.delay(math.max(0, t1 - now()), function() if char.Parent then setTrails(char, false) end end)
+		end)
+		note("claw")
+	end
+	local function strip(at, fwd, w, len, color, life, material, y)
+		local p = part(Enum.PartType.Block, Vector3.new(w, 0.06, len), color, 1, material)
+		p.CFrame = CFrame.lookAt(at + Vector3.new(0, y, 0), at + Vector3.new(0, y, 0) + fwd)
+		add({kind = "crack", p = p, life = life}) -- solid, then fades over the last 30 %
+	end
+	local function impact(char, point, owner)
+		local root = char:FindFirstChild("HumanoidRootPart")
+		if not root or not clawOn(char) then return end
+		local k = scaleK(char)
+		local fwd = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		fwd = fwd.Magnitude > 1e-3 and fwd.Unit or Vector3.zAxis
+		local right = Vector3.new(-fwd.Z, 0, fwd.X)
+		for _, side in ipairs({1, -1}) do
+			local yaw = CFrame.Angles(0, math.rad(6) * side, 0)
+			local dir = (yaw:VectorToWorldSpace(fwd)) -- 6 degrees outward
+			for _, dx in ipairs({-0.6, 0, 0.6}) do
+				local at = groundAt(point + right * ((1.7 * side + dx) * k))
+				strip(at, dir, 0.26 * k, 4.2 * k, GOUGE, 1.9, Enum.Material.SmoothPlastic, 0.03)
+				strip(at, dir, 0.12 * k, 4.2 * k, GOUGE_GLOW, 0.6, Enum.Material.Neon, 0.06)
+			end
+		end
+		local segs = {}
+		for i = 1, RING_SEGS do segs[i] = part(Enum.PartType.Block, Vector3.new(1, 0.12, 1), CL_RING, 0.1, Enum.Material.Neon) end
+		add({kind = "ring", segs = segs, pos = point + Vector3.new(0, 0.1 * k, 0), r0 = 0.5 * k, r1 = 7 * k, life = 0.5})
+		dust(point, 10, 6, 2, 1.0, k)
+		for _ = 1, 8 do
+			local sz = 0.25 * k
+			local p = part(Enum.PartType.Block, Vector3.new(sz, sz, sz), GOUGE_GLOW, 0, Enum.Material.Neon)
+			p.Position = point + right * ((math.random() * 4 - 2) * k) + Vector3.new(0, 0.4 * k, 0)
+			add({kind = "rock", p = p, life = 0.5, floor = point.Y + 0.1 * k, g = 60 * k,
+				v = (right * (math.random() * 12 - 6) + fwd * (2 + math.random() * 7) + Vector3.new(0, 4 + math.random() * 6, 0)) * k,
+				spin = Vector3.new(math.random() * 10, math.random() * 10, 0)})
+		end
+		if owner then shake = math.max(shake, 0.35) else shakeAt(point, 0.35) end
+		note("clawhit")
+	end
+	local cwatched = setmetatable({}, {__mode = "k"})
+	local function cwatch(char, pl)
+		if not char or cwatched[char] then return end
+		cwatched[char] = true
+		local owner = pl == player
+		local conns = {}
+		local function c(sig, fn) table.insert(conns, sig:Connect(fn)) end
+		if owner then
+			c(char:GetAttributeChangedSignal("TenoLocalState"), function()
+				if not clawOn(char) or char:GetAttribute("TenoLocalState") ~= "claw" then return end
+				local at = tonumber(char:GetAttribute("TenoLocalAt"))
+				if not at then return end
+				local function same() return char:GetAttribute("TenoLocalState") == "claw" and char:GetAttribute("TenoLocalAt") == at end
+				streaks(char, at, same)
+				local hitIn = an(char, "TenoClawSlamWindup", 0.22) + an(char, "TenoClawSlamTime", 0.14)
+				task.delay(math.max(0, at + hitIn - now()), function()
+					if not char.Parent or not same() then return end
+					local root = char:FindFirstChild("HumanoidRootPart")
+					if not root then return end
+					local fwd = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+					fwd = fwd.Magnitude > 1e-3 and fwd.Unit or Vector3.zAxis
+					impact(char, groundAt(root.Position + fwd * an(char, "TenoClawSlamAhead", 4) * char:GetScale()), true)
+				end)
+			end)
+		else
+			c(char:GetAttributeChangedSignal("TenoClawSlamAt"), function()
+				if not clawOn(char) then return end
+				local at = tonumber(char:GetAttribute("TenoClawSlamAt")) or 0
+				streaks(char, at, function() return char:GetAttribute("TenoClawSlamAt") == at end)
+			end)
+		end
+		c(char:GetAttributeChangedSignal("TenoClawSlamHitAt"), function()
+			if not clawOn(char) then return end
+			if not owner then
+				local land = char:GetAttribute("TenoClawSlamLand")
+				if typeof(land) == "Vector3" then impact(char, land, false) end
+			end
+			local d = math.floor(an(char, "TenoClawSlamDamage", 14) + 0.5)
+			pops(char:GetAttribute("TenoClawSlamTargets"), "-" .. d, false)
+		end)
+		char.AncestryChanged:Connect(function(_, parent)
+			if parent then return end
+			for _, cn in ipairs(conns) do cn:Disconnect() end
+		end)
+	end
+	local function cPlayer(pl)
+		if pl.CharacterAdded then pl.CharacterAdded:Connect(function(ch) cwatch(ch, pl) end) end
+		if pl.Character then cwatch(pl.Character, pl) end
+	end
+	Players.PlayerAdded:Connect(cPlayer)
+	for _, pl in ipairs(Players:GetPlayers()) do cPlayer(pl) end
+	if BC then BC.watch(script, cPlayer) end
+end

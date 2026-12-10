@@ -659,7 +659,7 @@ end
 --     TenoScratchAt is not written, so the 1.x scratch pose / streaks do not play;
 --   * a practice bot (PracticeBot) slides itself TenoClawSlamLunge x scale studs forward during the slam (from Windup for Time s,
 --     anchored lerp like the shove, landing height from botLiftAndLand, shortened at a wall); a player's own client drives its
---     lunge (TenoAttackTest 1.6);
+--     lunge (TenoAttackTest 1.7);
 --   * the impact at press + TenoClawSlamWindup + TenoClawSlamTime (0.36 s; at most that long after the request): nothing when
 --     the Teno is dead, stunned, pinned or in the menu by then (TenoClawSlamCancelled = reason). Else P = root + flat facing x
 --     TenoClawSlamAhead x scale; when the root moved more than TenoClawSlamLunge x scale + 4 studs along the press facing since
@@ -672,7 +672,14 @@ end
 --     shielded). Writes TenoClawSlamHitAt, TenoClawSlamLand (Vector3 on the ground under P), TenoClawSlamHits,
 --     TenoClawSlamTargets ("|" names) and, for the tutorial and the pops, TenoScratchHits / TenoScratchTargets /
 --     TenoScratchHitAt the same way.
+--   Lag fill (found in Studio 2026-12-09: the owner's lunge replicated after the impact, so P sat ~8 studs short and a bot at
+--   20-29 studs was missed): for a player's Teno (not PracticeBot), P also moves forward along the press facing by
+--   max(0, expected lunge - the root's progress since the press), the expected lunge being the client's own stops (a 1.5 x
+--   scale sphere cast over Lunge x scale + 1 from TenoClawSlamStart, any dino root within 3 x scale + the way inside 60
+--   degrees). Writes TenoClawSlamLagFilled (studs added). Switch: script attribute TenoClawSlamLagFillEnabled (default
+--   true, read per impact; false = no fill).
 --   Diagnostics: script TenoAttackClawSlams, TenoAttackClawHits.
+if script:GetAttribute("TenoClawSlamLagFillEnabled") == nil then script:SetAttribute("TenoClawSlamLagFillEnabled", true) end
 if script:GetAttribute("TenoClawSlamServerEnabled") == nil then script:SetAttribute("TenoClawSlamServerEnabled", true) end
 script:SetAttribute("TenoAttackServerVersion", "1.13")
 do
@@ -684,6 +691,43 @@ do
 	scratchGapOf = function(char)
 		if clawOn(char) then return math.max(0, cs(char, "Gap", 0.66)) end
 		return scratchGapV112(char)
+	end
+	-- lag fill: the owner's lunge reaches the server about a ping later than the impact, so P starts from where the client's
+	-- lunge would be by then (the same stops as TenoAttackTest 1.7: a 1.5 x scale sphere along the press facing over the lunge
+	-- + 1 stud, CanCollide parts only, not this dino / effects / tall grass; any dino root within 3 x scale + the way, inside
+	-- 60 degrees of the facing).
+	local lagParams = RaycastParams.new()
+	lagParams.FilterType = Enum.RaycastFilterType.Exclude
+	lagParams.RespectCanCollide = true
+	local function lagFillOn() return script:GetAttribute("TenoClawSlamLagFillEnabled") ~= false end
+	local function expectedLunge(char, start, fwd0, lunge, s)
+		if lunge <= 0 then return 0 end
+		local ex = {char}
+		for _, n in ipairs({"DinoFX_Local", "DinoFX", "TenoFX"}) do
+			local f = workspace:FindFirstChild(n)
+			if f then table.insert(ex, f) end
+		end
+		local isl = workspace:FindFirstChild("DinoIsland")
+		local grass = isl and isl:FindFirstChild("TallGrass")
+		if grass then table.insert(ex, grass) end
+		lagParams.FilterDescendantsInstances = ex
+		local d = lunge
+		local hit = workspace:Spherecast(start, 1.5 * s, fwd0 * (lunge + 1), lagParams)
+		if hit then d = math.max(0, hit.Distance - 1) end
+		local models = {}
+		for _, pl in ipairs(Players:GetPlayers()) do if pl.Character and pl.Character ~= char then table.insert(models, pl.Character) end end
+		local bots = isl and isl:FindFirstChild("Bots")
+		for _, b in ipairs(bots and bots:GetChildren() or {}) do table.insert(models, b) end
+		for _, m in ipairs(models) do
+			local r = rootOf(m)
+			if r and m:GetAttribute("DummyState") ~= "ko" then
+				local v = flat(r.Position - start)
+				if v.Magnitude > 1e-3 and fwd0:Dot(v.Unit) >= math.cos(math.rad(60)) then
+					d = math.min(d, math.max(0, v.Magnitude - 3 * s))
+				end
+			end
+		end
+		return d
 	end
 	local function botSlide(char, root, fwd, dist, dur)
 		if dist <= 0 or root.Anchored then return end
@@ -747,6 +791,13 @@ do
 			fwd = fwd.Magnitude > 1e-3 and fwd.Unit or fwd0
 			local ahead = math.max(0, cs(char, "Ahead", 4)) * s
 			local P = root.Position + fwd * ahead
+			if lagFillOn() and char:GetAttribute("PracticeBot") ~= true then -- v1.13 lag fill (see the header)
+				local prog = flat(root.Position - start):Dot(fwd0)
+				local want = expectedLunge(char, start, fwd0, lunge, s)
+				local add = math.max(0, want - math.max(0, prog))
+				P += fwd0 * add
+				char:SetAttribute("TenoClawSlamLagFilled", math.floor(add * 100 + 0.5) / 100)
+			end
 			if flat(root.Position - start):Dot(fwd0) > lunge + 4 then
 				P = start + fwd0 * (lunge + ahead)
 				char:SetAttribute("TenoClawSlamClamped", (char:GetAttribute("TenoClawSlamClamped") or 0) + 1)

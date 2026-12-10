@@ -1,4 +1,4 @@
--- TenoPose v1.13 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
+-- TenoPose v1.14 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
 -- and rear tail slam, for IdleAnimation 1.37. MDA-172, plan docs/plans/TENO_KIT_v1.0.md Tasks 4 + 7, mockup
 -- docs/mockups/teno_attacks_options.html v0.2 (Kepu 2026-10-31: slam D "a rear slam it lifts and slams its tail in that
 -- back", jump "I want the second leap"). Every angle below is the mockup's (degrees {pitch, yaw, roll}).
@@ -165,6 +165,7 @@ TenoPose.Version = "1.10" -- v1.10 local landing slam, the look's clamp point
 TenoPose.Version = "1.11" -- v1.11 Scorpion Strike grab
 TenoPose.Version = "1.12" -- v1.12 animation pass: mortar, stomp, bellow, challenge, shield, leap
 TenoPose.Version = "1.13" -- v1.13 left / right scratch
+TenoPose.Version = "1.14" -- v1.14 Teno Bruiser: the Claw Slam pose (see the v1.14 block at the end)
 TenoPose.Defaults = {
 	TenoPoseEnabled = true,
 	TenoLeapAirBlend = 0.34,   -- s from launch to the full air pose (mockup TA 0.62 / 1.8)
@@ -1100,6 +1101,63 @@ do
 			return toCF(a), w
 		end
 		return leapV111(phase, x, s)
+	end
+end
+
+-- v1.14 Teno Bruiser v1.0: the Claw Slam pose (MDA-626, ADR-017, plan docs/plans/TENO_BRUISER_v1.0.md Task 4; Kepu 2026-12-09
+--   "Rear-up claw slam", mockup docs/mockups/teno_bruiser_v0.2 clip A2, the same angles as scripts/b_A2.py slam(): Blender
+--   "Torso.0" = RootJoint[1], "ArmR.2" = ArmR[3], "Shin" = Knee, "Foot" = Ankle, as in b_now.py for SCRATCH_UP). Phase "claw":
+--   0 -> CLAW_UP at W (TenoClawSlamWindup, 0.22 s), -> CLAW_DOWN at W + S (TenoClawSlamTime, 0.14 s; the claws land),
+--   0.9 x CLAW_DOWN at W + S + 0.06, -> 0 at W + S + R (TenoClawSlamRecover, 0.30 s); smoothstep between keys (the mockup's kf).
+--   Which clock (phase()):
+--   * owner: TenoLocalState "claw" (TenoAttackTest 1.7) and 0 <= now - TenoLocalAt < W + S + R;
+--   * others: 0 <= now - TenoClawSlamAt < W + S + R (TenoAttackServer 1.13) and TenoClawSlamAt >= TenoHoldSince, TenoSlamAt
+--     and TenoScratchAt (a newer hold / tail slam / old scratch plays instead);
+--   * either way an ability move (tgrab / tmortar / tstomp / tleap / ...) that started after the claw plays instead.
+--   IdleAnimation plays whatever phase TenoPose.phase returns (1.37+), so it needs no change.
+--   Switch: model attribute TenoPoseClawEnabled (nil = true; false = no claw pose, 1.13).
+TenoPose.Defaults.TenoPoseClawEnabled = true
+local CLAW_UP = {RootJoint = {40, 0, 0}, Neck = {-12, 0, 0}, Head = {-10, 0, 0}, ArmR = {150, 0, 18}, ArmL = {150, 0, -18},
+	LegL = {-22, 0, 0}, LegR = {-22, 0, 0}, KneeL = {12, 0, 0}, KneeR = {12, 0, 0}, AnkleL = {10, 0, 0}, AnkleR = {10, 0, 0},
+	Tail1 = {-8, 0, 0}, Tail2 = {-6, 0, 0}, Tail3 = {-4, 0, 0}}
+local CLAW_DOWN = {RootJoint = {-16, 0, 0}, Neck = {-6, 0, 0}, Head = {6, 0, 0}, ArmR = {-45, 0, -6}, ArmL = {-45, 0, 6},
+	LegL = {20, 0, 0}, LegR = {-4, 0, 0}, KneeL = {-18, 0, 0}, KneeR = {-26, 0, 0}, AnkleL = {6, 0, 0}, AnkleR = {14, 0, 0},
+	Tail1 = {8, 0, 0}, Tail2 = {6, 0, 0}, Tail3 = {4, 0, 0}}
+TenoPose.TABLES.CLAW_UP, TenoPose.TABLES.CLAW_DOWN = CLAW_UP, CLAW_DOWN
+local curClaw = {W = 0.22, S = 0.14, R = 0.3}
+do
+	local phaseV113 = TenoPose.phase
+	function TenoPose.phase(model, isOwner, serverNow)
+		local ph, t, hold, src = phaseV113(model, isOwner, serverNow)
+		if src == "off" or model:GetAttribute("TenoPoseClawEnabled") == false then return ph, t, hold, src end
+		local function a(k, d) local v = num(model:GetAttribute(k)) return v and math.max(0, v) or d end
+		curClaw.W, curClaw.S, curClaw.R = a("TenoClawSlamWindup", 0.22), a("TenoClawSlamTime", 0.14), a("TenoClawSlamRecover", 0.3)
+		local len = curClaw.W + curClaw.S + curClaw.R
+		local ct = nil
+		if isOwner then
+			local at = num(model:GetAttribute("TenoLocalAt"))
+			if model:GetAttribute("TenoLocalState") == "claw" and at then ct = serverNow - at end
+		else
+			local ca = num(model:GetAttribute("TenoClawSlamAt")) or 0
+			local newer = ca >= (num(model:GetAttribute("TenoHoldSince")) or 0) and ca >= (num(model:GetAttribute("TenoSlamAt")) or 0)
+				and ca >= (num(model:GetAttribute("TenoScratchAt")) or 0)
+			if ca > 0 and newer then ct = serverNow - ca end
+		end
+		if not ct or ct < 0 or ct >= len then return ph, t, hold, src end
+		if ph and src == "ability" and t < ct then return ph, t, hold, src end -- an ability started after the claw
+		return "claw", ct, 0, isOwner and "local" or "server"
+	end
+	local anglesV113 = TenoPose.attackAngles
+	function TenoPose.attackAngles(phase, t, hold, s, now)
+		if phase == "claw" then
+			local W, S, R = curClaw.W, curClaw.S, curClaw.R
+			local DN9 = mix(ZERO, CLAW_DOWN, 0.9)
+			if t < W then return mix(ZERO, CLAW_UP, smooth(t / math.max(0.01, W))) end
+			if t < W + S then return mix(CLAW_UP, CLAW_DOWN, smooth((t - W) / math.max(0.01, S))) end
+			if t < W + S + 0.06 then return mix(CLAW_DOWN, DN9, smooth((t - W - S) / 0.06)) end
+			return mix(DN9, ZERO, smooth((t - W - S - 0.06) / math.max(0.01, R - 0.06)))
+		end
+		return anglesV113(phase, t, hold, s, now)
 	end
 end
 

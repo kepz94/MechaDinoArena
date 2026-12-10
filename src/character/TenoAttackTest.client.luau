@@ -285,7 +285,12 @@ RunService.Heartbeat:Connect(function()
 		lungeParams.FilterDescendantsInstances = ex
 		if dinoAhead(root, lunge.fwd, 3 * s + step) then endLunge("dino") return end
 		local hit = workspace:Spherecast(root.Position, 1.5 * s, lunge.fwd * (step + 1), lungeParams)
-		if hit then endLunge("wall") return end
+		if hit then -- a dino's body (a model with a Humanoid) is "dino", anything else "wall" (Studio 2026-12-09: a bot's snout read "wall")
+			local m = hit.Instance:FindFirstAncestorOfClass("Model")
+			while m and not m:FindFirstChildOfClass("Humanoid") do m = m:FindFirstAncestorOfClass("Model") end
+			endLunge(m and "dino" or "wall")
+			return
+		end
 		root.CFrame = root.CFrame + lunge.fwd * step
 		lunge.moved = want
 	end
