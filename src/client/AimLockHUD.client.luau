@@ -325,7 +325,9 @@ local function mainReady(char)
 	end
 	return true
 end
+local pcSlotReady = nil -- v1.5: set below (PC ability bar readiness)
 local function labelReady(n, which)
+	if pcSlotReady then local r = pcSlotReady(which == "Main" and n or n + 2) if r ~= nil then return r end end -- v1.5
 	local b = partBtn(n)
 	local l = b and b:FindFirstChild(which)
 	if not (l and l:IsA("TextLabel")) then return true end
@@ -346,6 +348,79 @@ local function applyReady(char, plan)
 	for n = 1, 4 do if plan.slots[n] and plan.slots[n] > plan.max then plan.max = plan.slots[n] end end
 	local s = table.concat(ready, ",")
 	if script:GetAttribute("AimLockHUDReady") ~= s then script:SetAttribute("AimLockHUDReady", s) end
+end
+-- v1.5 (MDA-622; Kepu 2026-12-09 19:07 "Do it for pc too"; "A" on mockup docs/mockups/aim_lock_pc_v0.1 "A · Parts and
+--   ATTACK"): while script attribute AimLockHUDPcRingsEnabled ~= false (default true, read per tick) and the PC ability bar is
+--   up (PlayerGui.AbilityBar enabled with its "Bar", character AbilityBarState == "on"; AbilityBar draws on non-touch only):
+--   * slot tiles Bar.Slot_1..Slot_4 (keys R / C / T / V): a red ring (a Frame "AimLockRing_<tile>" laid over the tile inside
+--     Bar, UICorner 0.22, red UIStroke 4, ZIndex tile + 1) while that slot's part reaches the target (1.3 reach plan);
+--   * the main attack tile (Raptor "Pounce", Dilo "DiloAttack", Troodon "TrooAttack"): the same ring while the main attack
+--     reaches the target (the phone's ATTACK glow; same mainOk);
+--   * ready (the 1.4 rule on PC; MechaButtons draws no buttons on PC, so 1.4 counted every PC part ready): a slot part counts
+--     only while its tile state (character AbilityBar_Slot_<n>) is "ready"; the main attack keeps 1.4's mainReady.
+--   No bar (touch, bar off, SKILLS screen open) = 1.4 exactly. false = 1.4 exactly. Diagnostic: script AimLockHUDPcRings
+--   ("ATTACK,R,T" style list of ringed tiles).
+if script:GetAttribute("AimLockHUDPcRingsEnabled") == nil then script:SetAttribute("AimLockHUDPcRingsEnabled", true) end
+script:SetAttribute("AimLockHUDVersion", "1.5")
+local PC_KEYS = {"R", "C", "T", "V"} -- AbilityBar SLOT_KEYS (slot n)
+local MAIN_TILE = {Raptor = "Pounce", Dilo = "DiloAttack", Troodon = "TrooAttack"} -- AbilityBar SPECIES_MOVES tile ids
+local function pcBar(char)
+	if script:GetAttribute("AimLockHUDPcRingsEnabled") == false or not char then return nil end
+	if char:GetAttribute("AbilityBarState") ~= "on" then return nil end
+	local g = player.PlayerGui:FindFirstChild("AbilityBar")
+	if not (g and g:IsA("ScreenGui") and g.Enabled) then return nil end
+	return g:FindFirstChild("Bar")
+end
+pcSlotReady = function(slot)
+	local char = player.Character
+	if not pcBar(char) then return nil end
+	return char:GetAttribute("AbilityBar_Slot_" .. slot) == "ready"
+end
+local pcRings = {} -- [tile name] = the ring Frame
+local function setPcRing(bar, name, on)
+	local t = bar and bar:FindFirstChild(name)
+	local r = pcRings[name]
+	if on and t and t:IsA("GuiObject") and t.Visible then
+		if not (r and r.Parent == bar) then
+			if r then r:Destroy() end
+			r = Instance.new("Frame")
+			r.Name = "AimLockRing_" .. name
+			r.BackgroundTransparency = 1
+			r.Active = false
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.22, 0)
+			c.Parent = r
+			local st = Instance.new("UIStroke")
+			st.Color = RED
+			st.Thickness = 4
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			st.Parent = r
+			r.Parent = bar
+			pcRings[name] = r
+		end
+		r.AnchorPoint, r.Position, r.Size, r.ZIndex = t.AnchorPoint, t.Position, t.Size, t.ZIndex + 1
+		r.Visible = true
+		return true
+	elseif r then
+		r.Visible = false
+	end
+	return false
+end
+local function clearPcRings()
+	for _, r in pairs(pcRings) do r.Visible = false end
+	if script:GetAttribute("AimLockHUDPcRings") ~= "" then script:SetAttribute("AimLockHUDPcRings", "") end
+end
+local function paintPc(char, plan, d, mainOk)
+	local bar = pcBar(char)
+	if not bar then clearPcRings() return end
+	local lit = {}
+	local mt = MAIN_TILE[char:GetAttribute("Species")]
+	if mt and mainOf(char) and setPcRing(bar, mt, mainOk) then table.insert(lit, "ATTACK") end
+	for n = 1, 4 do
+		if setPcRing(bar, "Slot_" .. n, plan.slots[n] ~= nil and d <= plan.slots[n]) then table.insert(lit, PC_KEYS[n]) end
+	end
+	local s = table.concat(lit, ",")
+	if script:GetAttribute("AimLockHUDPcRings") ~= s then script:SetAttribute("AimLockHUDPcRings", s) end
 end
 
 local acc = 0
@@ -372,6 +447,7 @@ RunService.RenderStepped:Connect(function(dt)
 		targetRef.Value = nil -- v1.1
 		glow(char, false)
 		clearRings() -- v1.3
+		clearPcRings() -- v1.5
 		setState("off")
 		return
 	end
@@ -397,8 +473,10 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local s = table.concat(lit, ",")
 		if script:GetAttribute("AimLockHUDRings") ~= s then script:SetAttribute("AimLockHUDRings", s) end
+		paintPc(char, plan, d, mainOk) -- v1.5
 	else
 		clearRings()
+		clearPcRings() -- v1.5
 	end
 	local tr = target and AL.rootOf(target)
 	if tr then
