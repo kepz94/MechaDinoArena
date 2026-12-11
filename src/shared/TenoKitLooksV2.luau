@@ -1,4 +1,4 @@
--- TenoKitLooksV2 v1.0 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/teno_kit_v1.0/scripts:
+-- TenoKitLooksV2 v1.1 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/teno_kit_v1.0/scripts:
 -- t0_scene.py + d_teno.py, exported by tools/teno_kit/t_export.py to teno_kit_spec.json, converted by tools/teno_kit/conv.py
 -- to this module). Kepu 2026-12-07 19:12 "Next" -> mockup docs/mockups/teno_kit_v1.0 (Teno Kit v1.0, artifact
 -- FKo7FxS8teST5hdLwx2WsS) -> 21:05 "Build". Do not edit the PIECES by hand: change the Blender design, re-export. Same row
@@ -181,6 +181,96 @@ for _, r in ipairs(ROWS) do
 	M.PIECES[#M.PIECES + 1] = pc
 end
 ROWS = nil
+
+-- v1.1 Teno Parts v2.0 (MDA-635, plan docs/plans/TENO_PARTS_v2.0.md Task 6, ADR-018; Kepu 2026-12-10 17:01 "Yes run the pass over them"):
+--   two hand-written looks in the kit's own row format and palette (steel 0xc9d2dc / 0x8e9aa8 / 0x7b8590, dark 0x3a4350 /
+--   0x2b2f35, magma Neon 0xff6212), appended to M.PIECES while M.TENO_V2 (true; false = 1.0):
+--   * "tfault" Fault Breakers (both forefeet): a dark sole, an armoured shell, a forward-tipped top plate with two steel studs, a
+--     cuff and a back ram (the Quake Hooves' frame), three steel claws on each toe tipped 25 degrees down, and dim magma vents
+--     (0x7a2a08 Neon: TF_VentTop / TF_VentO* / TF_VentIn*) that TenoMovesFX 1.10 heats to 0xff6212 for the stamp.
+--   * "tsaw" Saw Gauntlet (right forearm, outside = -X): a mount plate + rib along the forearm (16.7 degrees, the forearm's
+--     tilt), an axle, and on rig "TW_Spin" a 2.4-stud steel saw disc (axis X) with a magma rim ring, an inner ring, a centre bolt,
+--     12 dark teeth and 4 slots; a guard over the top with a magma lip. TenoMovesFX 1.10 hides the TW_Saw* pieces while the saw
+--     is thrown and spins TW_Spin while it winds up.
+M.TENO_V2 = true
+if M.TENO_V2 then
+	local ROWS_V2 = {
+{"tfault","TF_SoleL","B","ArmL",false,{1.31,-6.62,-4.95},0x2b2f35,"M",{1.5,.14,1.56}},
+{"tfault","TF_ShellL","B","ArmL",false,{1.31,-6.12,-4.86},0x3a4350,"M",{1.36,.84,1.3}},
+{"tfault","TF_PlateL","B","ArmL",false,{1.31,-5.62,-4.7,1,0,0,0,.9397,.342,0,-.342,.9397},0x7b8590,"M",{1.12,.22,.92}},
+{"tfault","TF_CuffL","B","ArmL",false,{1.31,-5.05,-4.48},0x2b2f35,"M",{.98,.5,.9}},
+{"tfault","TF_RamL","C","ArmL",false,{1.31,-5.03,-4.06,1,0,0,0,.2208,.9753,0,-.9753,.2208},0x8e9aa8,"M",{.3,1.08,.3},1,.15,.15},
+{"tfault","TF_ClawL0","B","ArmL",false,{.89,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseL0","B","ArmL",false,{.89,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_ClawL1","B","ArmL",false,{1.31,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseL1","B","ArmL",false,{1.31,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_ClawL2","B","ArmL",false,{1.73,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseL2","B","ArmL",false,{1.73,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_VentTopL","B","ArmL",false,{1.31,-5.5,-4.66,1,0,0,0,.9397,.342,0,-.342,.9397},0x7a2a08,"N",{.14,.06,.74}},
+{"tfault","TF_VentOL0","B","ArmL",false,{2,-6.14,-4.5},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentOL1","B","ArmL",false,{2,-6.14,-4.86},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentOL2","B","ArmL",false,{2,-6.14,-5.22},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentInL","B","ArmL",false,{.62,-6.14,-4.86},0x7a2a08,"N",{.04,.24,.82}},
+{"tfault","TF_StudL0","S","ArmL",false,{1.01,-5.44,-4.42},0xc9d2dc,"M",{.2,.2,.2}},
+{"tfault","TF_StudL1","S","ArmL",false,{1.61,-5.44,-4.42},0xc9d2dc,"M",{.2,.2,.2}},
+{"tfault","TF_SoleR","B","ArmR",false,{-1.31,-6.62,-4.95},0x2b2f35,"M",{1.5,.14,1.56}},
+{"tfault","TF_ShellR","B","ArmR",false,{-1.31,-6.12,-4.86},0x3a4350,"M",{1.36,.84,1.3}},
+{"tfault","TF_PlateR","B","ArmR",false,{-1.31,-5.62,-4.7,1,0,0,0,.9397,.342,0,-.342,.9397},0x7b8590,"M",{1.12,.22,.92}},
+{"tfault","TF_CuffR","B","ArmR",false,{-1.31,-5.05,-4.48},0x2b2f35,"M",{.98,.5,.9}},
+{"tfault","TF_RamR","C","ArmR",false,{-1.31,-5.03,-4.06,1,0,0,0,.2208,.9753,0,-.9753,.2208},0x8e9aa8,"M",{.3,1.08,.3},1,.15,.15},
+{"tfault","TF_ClawR0","B","ArmR",false,{-1.73,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseR0","B","ArmR",false,{-1.73,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_ClawR1","B","ArmR",false,{-1.31,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseR1","B","ArmR",false,{-1.31,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_ClawR2","B","ArmR",false,{-.89,-6.42,-5.78,1,0,0,0,.9063,.4226,0,-.4226,.9063},0xc9d2dc,"M",{.18,.22,.74}},
+{"tfault","TF_ClawBaseR2","B","ArmR",false,{-.89,-6.3,-5.42},0x2b2f35,"M",{.24,.3,.22}},
+{"tfault","TF_VentTopR","B","ArmR",false,{-1.31,-5.5,-4.66,1,0,0,0,.9397,.342,0,-.342,.9397},0x7a2a08,"N",{.14,.06,.74}},
+{"tfault","TF_VentOR0","B","ArmR",false,{-2,-6.14,-4.5},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentOR1","B","ArmR",false,{-2,-6.14,-4.86},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentOR2","B","ArmR",false,{-2,-6.14,-5.22},0x7a2a08,"N",{.04,.4,.2}},
+{"tfault","TF_VentInR","B","ArmR",false,{-.62,-6.14,-4.86},0x7a2a08,"N",{.04,.24,.82}},
+{"tfault","TF_StudR0","S","ArmR",false,{-1.61,-5.44,-4.42},0xc9d2dc,"M",{.2,.2,.2}},
+{"tfault","TF_StudR1","S","ArmR",false,{-1.01,-5.44,-4.42},0xc9d2dc,"M",{.2,.2,.2}},
+{"tsaw","TW_MountPlate","B","ArmR",false,{-1.86,-5,-4.45,1,0,0,0,.9578,-.2874,0,.2874,.9578},0x2b2f35,"M",{.26,1.5,.72}},
+{"tsaw","TW_MountRib","B","ArmR",false,{-1.86,-5,-4.45,1,0,0,0,.9578,-.2874,0,.2874,.9578},0x7b8590,"M",{.32,.18,.8}},
+{"tsaw","TW_Axle","C","ArmR",false,{-2.03,-5.02,-4.45},0x7b8590,"M",{.42,.52,.52},0,.26,.26},
+{"tsaw","TW_Spin","E","ArmR",false,{-2.27,-5.02,-4.45}},
+{"tsaw","TW_SawDisc","C","ArmR","TW_Spin",{-2.27,-5.02,-4.45},0xc9d2dc,"M",{.12,2.4,2.4},0,1.2,1.2},
+{"tsaw","TW_SawRim","T","ArmR","TW_Spin",{-2.28,-5.02,-4.45},0xff6212,"N",{.1,2.62,2.62}},
+{"tsaw","TW_SawInner","T","ArmR","TW_Spin",{-2.35,-5.02,-4.45},0xff6212,"N",{.06,1,1}},
+{"tsaw","TW_SawBolt","S","ArmR","TW_Spin",{-2.37,-5.02,-4.45},0xc9d2dc,"M",{.3,.3,.3}},
+{"tsaw","TW_SawTooth0","B","ArmR","TW_Spin",{-2.27,-5.02,-3.18,1,0,0,0,.7071,-.7071,0,.7071,.7071},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth1","B","ArmR","TW_Spin",{-2.27,-4.385,-3.3501,1,0,0,0,.2588,-.9659,0,.9659,.2588},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth2","B","ArmR","TW_Spin",{-2.27,-3.9201,-3.815,1,0,0,0,-.2588,-.9659,0,.9659,-.2588},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth3","B","ArmR","TW_Spin",{-2.27,-3.75,-4.45,1,0,0,0,-.7071,-.7071,0,.7071,-.7071},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth4","B","ArmR","TW_Spin",{-2.27,-3.9201,-5.085,1,0,0,0,-.9659,-.2588,0,.2588,-.9659},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth5","B","ArmR","TW_Spin",{-2.27,-4.385,-5.5499,1,0,0,0,-.9659,.2588,0,-.2588,-.9659},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth6","B","ArmR","TW_Spin",{-2.27,-5.02,-5.72,1,0,0,0,-.7071,.7071,0,-.7071,-.7071},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth7","B","ArmR","TW_Spin",{-2.27,-5.655,-5.5499,1,0,0,0,-.2588,.9659,0,-.9659,-.2588},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth8","B","ArmR","TW_Spin",{-2.27,-6.1199,-5.085,1,0,0,0,.2588,.9659,0,-.9659,.2588},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth9","B","ArmR","TW_Spin",{-2.27,-6.29,-4.45,1,0,0,0,.7071,.7071,0,-.7071,.7071},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth10","B","ArmR","TW_Spin",{-2.27,-6.1199,-3.815,1,0,0,0,.9659,.2588,0,-.2588,.9659},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawTooth11","B","ArmR","TW_Spin",{-2.27,-5.655,-3.3501,1,0,0,0,.9659,-.2588,0,.2588,.9659},0x2b2f35,"M",{.12,.24,.24}},
+{"tsaw","TW_SawSlot0","B","ArmR","TW_Spin",{-2.34,-4.5816,-4.0116,1,0,0,0,.7071,-.7071,0,.7071,.7071},0x3a4350,"M",{.04,.16,.42}},
+{"tsaw","TW_SawSlot1","B","ArmR","TW_Spin",{-2.34,-4.5816,-4.8884,1,0,0,0,-.7071,-.7071,0,.7071,-.7071},0x3a4350,"M",{.04,.16,.42}},
+{"tsaw","TW_SawSlot2","B","ArmR","TW_Spin",{-2.34,-5.4584,-4.8884,1,0,0,0,-.7071,.7071,0,-.7071,-.7071},0x3a4350,"M",{.04,.16,.42}},
+{"tsaw","TW_SawSlot3","B","ArmR","TW_Spin",{-2.34,-5.4584,-4.0116,1,0,0,0,.7071,.7071,0,-.7071,.7071},0x3a4350,"M",{.04,.16,.42}},
+{"tsaw","TW_Guard","B","ArmR",false,{-2.2,-3.66,-4.1,1,0,0,0,.9578,-.2874,0,.2874,.9578},0x3a4350,"M",{.5,.14,1.5}},
+{"tsaw","TW_GuardLip","B","ArmR",false,{-2.42,-3.72,-4.12,1,0,0,0,.9578,-.2874,0,.2874,.9578},0xff6212,"N",{.06,.08,1.3}},
+	}
+	for _, r in ipairs(ROWS_V2) do
+		local pc = {k = r[1], n = r[2], t = r[3], seg = r[4], rig = r[5] or nil, c = r[6]}
+		if pc.t ~= "E" then
+			pc.rgb = {bit32.rshift(r[7], 16), bit32.band(bit32.rshift(r[7], 8), 255), bit32.band(r[7], 255)}
+			pc.m = r[8]
+			if pc.t == "C" then pc.b, pc.ax, pc.r0, pc.r1 = r[9], r[10], r[11], r[12]
+			elseif pc.t == "T" then pc.b = r[9]
+			else pc.s = r[9] end
+		end
+		M.PIECES[#M.PIECES + 1] = pc
+	end
+	M.Version = "1.1"
+end
 
 local MAT = {M = Enum.Material.Metal, S = Enum.Material.SmoothPlastic, N = Enum.Material.Neon, G = Enum.Material.Glass, F = Enum.Material.SmoothPlastic}
 

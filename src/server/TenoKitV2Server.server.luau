@@ -40,6 +40,17 @@ local KEYS = {
 	TPart_tchallenge = {key = "tchallenge", flag = "Tchallenge"}, TPart_tleap = {key = "tleap", flag = "Tleap"},
 	TPart_tmud = {key = "tmud", flag = "Tmud"},
 }
+-- v1.1 Teno Parts v2.0 (MDA-635; Kepu 2026-12-10 17:01 "Yes run the pass over them"): TPart_tfault -> "tfault" (Fault Breakers) and
+--   TPart_tsaw -> "tsaw" (Saw Gauntlet) from TenoKitLooksV2 1.1, dressed and hidden like the others (switches TenoKitV2TfaultEnabled /
+--   TenoKitV2TsawEnabled, default on); Lab cards for both. Switch: script attribute TenoKitV2PartsV2Enabled (default true, read at
+--   start; false = 1.0).
+script:SetAttribute("TenoKitV2ServerVersion", "1.1")
+if script:GetAttribute("TenoKitV2PartsV2Enabled") == nil then script:SetAttribute("TenoKitV2PartsV2Enabled", true) end
+local KIT_V2_PARTS = script:GetAttribute("TenoKitV2PartsV2Enabled") ~= false
+if KIT_V2_PARTS then
+	KEYS.TPart_tfault = {key = "tfault", flag = "Tfault"}
+	KEYS.TPart_tsaw = {key = "tsaw", flag = "Tsaw"}
+end
 for _, f in ipairs({"Tgrab", "Tmortar", "Tstomp", "Tbellow", "Tchallenge", "Tleap", "Tmud", "Lab", "Move"}) do
 	if script:GetAttribute("TenoKitV2" .. f .. "Enabled") == nil then script:SetAttribute("TenoKitV2" .. f .. "Enabled", true) end
 end
@@ -165,6 +176,7 @@ end
 -- Lab cards
 local CARD_IDS = {tgrab = "TPart_tgrab", tmortar = "TPart_tmortar", tstomp = "TPart_tstomp", tbellow = "TPart_tbellow",
 	tchallenge = "TPart_tchallenge", tleap = "TPart_tleap", tmud = "TPart_tmud"}
+if KIT_V2_PARTS then CARD_IDS.tfault, CARD_IDS.tsaw = "TPart_tfault", "TPart_tsaw" end -- v1.1
 local cardsDone = {}
 local function mannequin()
 	local da = ServerStorage:FindFirstChild("DinoArcade")

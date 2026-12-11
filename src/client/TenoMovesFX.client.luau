@@ -826,7 +826,12 @@ if BC then BC.watch(script, onPlayer7) end -- v1.8 filler bots
 --     TenoSawCaughtAt (or 0.6 s after the back pass) a catch burst at the hand and the pieces come back.
 --     TenoSawHitAt -> at TenoSawHitPos a spark fountain (16 embers), a flash 7, a vertical ring and 3 white slash marks.
 --   Switch: script attribute TenoMovesFXV2Enabled (default true, read at each event; false = 1.8). Bots through BotChars.
-player:SetAttribute("TenoMovesFXVersion", "1.9")
+-- v1.10 (Kepu 2026-12-10 17:01 "Yes run the pass over them"; TenoKitV2Server 1.1 / TenoKitLooksV2 1.1 dress the parts): the kit
+--   looks get the same treatment: Fault Line heats the KitV2 "TF_Vent*" pieces (Color 0x7a2a08 -> 0xff6212 over 0.4 s from the
+--   press, back over 0.6 s from 0.6 s after TenoFaultAt); the Saw Claw wind-up spins the KitV2 saw (KitJoint_TW_Spin C0 = its
+--   KitRestC0 x a turn about X at 40 rad/s, back to rest at the release) and the KitV2 "TW_Saw*" pieces are hidden locally while
+--   the saw is thrown (with the old "saw" / "hot" role pieces).
+player:SetAttribute("TenoMovesFXVersion", "1.10")
 if script:GetAttribute("TenoMovesFXV2Enabled") == nil then script:SetAttribute("TenoMovesFXV2Enabled", true) end
 do
 	local function on9() return on() and script:GetAttribute("TenoMovesFXV2Enabled") ~= false end
@@ -900,8 +905,24 @@ do
 		local m = char:FindFirstChild("TPart_" .. id)
 		if not m then return end
 		for _, d in ipairs(m:GetDescendants()) do
-			if d:IsA("BasePart") and roleSet[d:GetAttribute("TPartRole")] then d.LocalTransparencyModifier = hide and 1 or 0 end
+			if d:IsA("BasePart") and (roleSet[d:GetAttribute("TPartRole")] or d.Name:sub(1, 6) == "TW_Saw") and d:GetAttribute("KitV2Hidden") ~= true then
+				d.LocalTransparencyModifier = hide and 1 or 0
+			end
 		end
+	end
+	local VENT_DIM, VENT_HOT = Color3.fromRGB(122, 42, 8), Color3.fromRGB(255, 98, 18)
+	local function vents(char, hot, t)
+		local m = char:FindFirstChild("TPart_tfault")
+		if not m then return end
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and d.Name:sub(1, 7) == "TF_Vent" then tw(d, t, {Color = hot and VENT_HOT or VENT_DIM}) end
+		end
+	end
+	local function spinJoint(char)
+		local m = char:FindFirstChild("TPart_tsaw")
+		local w = m and m:FindFirstChild("KitJoint_TW_Spin", true)
+		if w and w:IsA("Weld") and typeof(w:GetAttribute("KitRestC0")) == "CFrame" then return w, w:GetAttribute("KitRestC0") end
+		return nil
 	end
 
 	-- Fault Line ------------------------------------------------------------------------------------------------------------
@@ -962,6 +983,7 @@ do
 			kill(front, tf + 0.3)
 		end
 		task.delay(0.6, function()
+			vents(char, false, 0.6)
 			local m = char:FindFirstChild("TPart_tfault")
 			if not m then return end
 			for _, h in ipairs(m:GetDescendants()) do
@@ -971,6 +993,7 @@ do
 	end
 	local function onFaultStart(char)
 		if not on9() or not fresh(char, "TenoFaultStartedAt") then return end
+		vents(char, true, 0.4)
 		local m = char:FindFirstChild("TPart_tfault")
 		if not m then return end
 		for _, h in ipairs(m:GetDescendants()) do
@@ -1011,10 +1034,15 @@ do
 		local t0 = num(char, "TenoSawStartedAt", serverNow())
 		local g = part("TenoSawCharge", Enum.PartType.Ball, Vector3.one * 1.5, CFrame.new(0, -1000, 0), HOT, 0.5)
 		local lastSpark = 0
+		local sw, rest = spinJoint(char)
 		follow(g, function(p)
 			local t = serverNow() - t0
 			local fore = char.Parent and char:FindFirstChild("ArmR_fore", true)
-			if t > 0.4 or not fore then return false end
+			if t > 0.4 or not fore then
+				if sw and sw.Parent then sw.C0 = rest end
+				return false
+			end
+			if sw and sw.Parent then sw.C0 = rest * CFrame.Angles(t * 40 * math.min(1, t / 0.15), 0, 0) end
 			local c = fore.Position + fore.CFrame.ZVector * -0.42 * char:GetScale()
 			p.CFrame = CFrame.new(c)
 			p.Size = Vector3.one * (1.5 + 3.5 * math.min(1, t / 0.38) + 0.3 * math.sin(t * 60))
