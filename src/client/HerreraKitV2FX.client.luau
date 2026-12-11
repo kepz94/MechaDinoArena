@@ -35,15 +35,22 @@
 --   Hadren, Cmissile, Hide (the old look hiding) (default true).
 -- Diagnostics (LocalPlayer attributes, this client): HerreraKitFXVersion, HerreraKitFXChars (kit characters drawn),
 --   HerreraKitFXEvents (effects started), HerreraKitFXLast ("<key>:<event>").
+-- v1.1 (MDA-650 follow-up: the same fluidSet as PachyKitV2FX 1.0, which moved the whole dino on the client). AI_Fluid (Hadren
+--   adrenaline vial) is held by a WeldConstraint to its level group; setting its CFrame moved every welded part of the
+--   Herrera on this client while the level was under full. Fix: placeFluid lets the WeldConstraint go, places the piece and
+--   welds it again at the new offset. Switch: script attribute HerreraKitFXFluidWeldEnabled (default true, read per call;
+--   false = 1.0). Diagnostic: LocalPlayer attribute HerreraKitFXFluidWeldMoves (written at most once a second).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 fluid pieces move on their own weld, not the whole dino
 local player = Players.LocalPlayer
 player:SetAttribute("HerreraKitFXVersion", VERSION)
 if script:GetAttribute("HerreraKitFXEnabled") == nil then script:SetAttribute("HerreraKitFXEnabled", true) end
+if script:GetAttribute("HerreraKitFXFluidWeldEnabled") == nil then script:SetAttribute("HerreraKitFXFluidWeldEnabled", true) end -- v1.1
 local FLAGS = {"Quills", "Glider", "Smoke", "Strobe", "Breaker", "Caltrops", "Goo", "Hadren", "Cmissile", "Hide"}
 for _, k in ipairs(FLAGS) do
 	if script:GetAttribute("HerreraKitFX" .. k .. "Enabled") == nil then script:SetAttribute("HerreraKitFX" .. k .. "Enabled", true) end
@@ -180,6 +187,32 @@ local function centreOf(box, prefix)
 	for _, d in ipairs(pieces(box, prefix)) do sum += d.Position n += 1 end
 	return n > 0 and sum / n or nil
 end
+-- v1.1: put a fluid piece at cf. The piece is held to its level group by a WeldConstraint, so setting its CFrame moved the
+--   whole dino (every welded part, the HumanoidRootPart too) on this client, a little more every frame while the level was
+--   under full; with HerreraKitFXFluidWeldEnabled ~= false the weld is let go, the piece placed, and the weld made again at the new
+--   offset, so only the piece moves. Switch off (or no enabled WeldConstraint, or an anchored piece) = 1.0 (CFrame set).
+local fluidWeldMoves, fluidWeldNoteAt = 0, 0
+local function placeFluid(part, cf)
+	local wc
+	if script:GetAttribute("HerreraKitFXFluidWeldEnabled") ~= false and not part.Anchored then
+		for _, j in ipairs(part:GetJoints()) do
+			if j:IsA("WeldConstraint") and j.Enabled then wc = j break end
+		end
+	end
+	if wc then
+		wc.Enabled = false
+		part.CFrame = cf
+		wc.Enabled = true
+		fluidWeldMoves += 1
+		local now = os.clock()
+		if now - fluidWeldNoteAt >= 1 then
+			fluidWeldNoteAt = now
+			player:SetAttribute("HerreraKitFXFluidWeldMoves", fluidWeldMoves)
+		end
+	else
+		part.CFrame = cf
+	end
+end
 -- a fluid cylinder (long axis = its X) that shortens toward its level pivot
 local function fluidSet(box, part, rig, level)
 	local g = box:FindFirstChild("KitGroup_" .. rig)
@@ -198,7 +231,7 @@ local function fluidSet(box, part, rig, level)
 	local want = Vector3.new(len, part.Size.Y, part.Size.Z)
 	if (part.Size - want).Magnitude > 1e-3 then part.Size = want end
 	local cf = cf0 - cf0.Position + base + dir * (len / 2)
-	if (part.Position - cf.Position).Magnitude > 1e-3 then part.CFrame = cf end
+	if (part.Position - cf.Position).Magnitude > 1e-3 then placeFluid(part, cf) end -- v1.1 (was part.CFrame = cf)
 	setLTM(part, level < 0.02 and 1 or 0)
 end
 local function resetBox(box)

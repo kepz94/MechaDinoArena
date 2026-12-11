@@ -39,15 +39,27 @@
 --   PachyKitFX<Key>Enabled for Hook, Legs, Servo, Visor, Ink, Tether, Blood, Med (default true).
 -- Diagnostics (LocalPlayer attributes, this client): PachyKitFXVersion, PachyKitFXChars (kit characters tracked),
 --   PachyKitFXEvents (effects started), PachyKitFXLast ("<key>:<event>"), PachyKitFXPads (ground pads drawn).
+-- v1.1 (MDA-650; Kepu 2026-12-11 05:05 recording: a filler Pachy "floating up and down through the map as it's walking towards
+--   me"). Measured in Play (2026-12-11): an Ink Pachy filler bot sank on the client up to 8 studs under the ground in runs of
+--   about 1 s and snapped back up, while the server kept it on the ground (server min gap -1.2, client -7.9); with
+--   PachyKitFXInkEnabled false 0 of 136 samples sank, with Hook / Servo / Legs off it still sank. Cause: fluidSet set the
+--   IK_InkFluid piece's CFrame; the piece is held by a WeldConstraint to KitGroup_IK_Level, so the whole welded dino moved
+--   with it on this client, a little more every frame while the ink level was under full (InkFireAt .. InkReadyAt, 11 s per
+--   shot). The Blood Rush vials (BR_BloodFluidL / R) use the same fluidSet. Fix: placeFluid lets the WeldConstraint go,
+--   places the piece and welds it again at the new offset. Switch: script attribute PachyKitFXFluidWeldEnabled (default
+--   true, read per call; false = 1.0). Diagnostic: LocalPlayer attribute PachyKitFXFluidWeldMoves (pieces placed this way,
+--   written at most once a second).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 fluid pieces move on their own weld, not the whole dino
 local player = Players.LocalPlayer
 player:SetAttribute("PachyKitFXVersion", VERSION)
 if script:GetAttribute("PachyKitFXEnabled") == nil then script:SetAttribute("PachyKitFXEnabled", true) end
+if script:GetAttribute("PachyKitFXFluidWeldEnabled") == nil then script:SetAttribute("PachyKitFXFluidWeldEnabled", true) end -- v1.1
 local KEYS = {"Hook", "Legs", "Servo", "Visor", "Ink", "Tether", "Blood", "Med"}
 for _, k in ipairs(KEYS) do
 	if script:GetAttribute("PachyKitFX" .. k .. "Enabled") == nil then script:SetAttribute("PachyKitFX" .. k .. "Enabled", true) end
@@ -195,6 +207,32 @@ local function centreOf(box, prefix)
 	for _, d in ipairs(pieces(box, prefix)) do sum += d.Position n += 1 end
 	return n > 0 and sum / n or nil
 end
+-- v1.1: put a fluid piece at cf. The piece is held to its level group by a WeldConstraint, so setting its CFrame moved the
+--   whole dino (every welded part, the HumanoidRootPart too) on this client, a little more every frame while the level was
+--   under full; with PachyKitFXFluidWeldEnabled ~= false the weld is let go, the piece placed, and the weld made again at the new
+--   offset, so only the piece moves. Switch off (or no enabled WeldConstraint, or an anchored piece) = 1.0 (CFrame set).
+local fluidWeldMoves, fluidWeldNoteAt = 0, 0
+local function placeFluid(part, cf)
+	local wc
+	if script:GetAttribute("PachyKitFXFluidWeldEnabled") ~= false and not part.Anchored then
+		for _, j in ipairs(part:GetJoints()) do
+			if j:IsA("WeldConstraint") and j.Enabled then wc = j break end
+		end
+	end
+	if wc then
+		wc.Enabled = false
+		part.CFrame = cf
+		wc.Enabled = true
+		fluidWeldMoves += 1
+		local now = os.clock()
+		if now - fluidWeldNoteAt >= 1 then
+			fluidWeldNoteAt = now
+			player:SetAttribute("PachyKitFXFluidWeldMoves", fluidWeldMoves)
+		end
+	else
+		part.CFrame = cf
+	end
+end
 -- a fluid cylinder (long axis = its X) that shortens toward its level pivot: keep its rest offset from the pivot group
 local function fluidSet(box, part, rig, level)
 	local g = box:FindFirstChild("KitGroup_" .. rig)
@@ -212,7 +250,7 @@ local function fluidSet(box, part, rig, level)
 	local want = Vector3.new(len, part.Size.Y, part.Size.Z)
 	if (part.Size - want).Magnitude > 1e-3 then part.Size = want end
 	local cf = cf0 - cf0.Position + base + dir * (len / 2)
-	if (part.Position - cf.Position).Magnitude > 1e-3 then part.CFrame = cf end
+	if (part.Position - cf.Position).Magnitude > 1e-3 then placeFluid(part, cf) end -- v1.1 (was part.CFrame = cf)
 	setLTM(part, level < 0.02 and 1 or 0)
 end
 local function resetBox(box)
