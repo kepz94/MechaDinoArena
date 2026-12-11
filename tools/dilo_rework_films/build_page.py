@@ -1,4 +1,4 @@
-# Dilo Parts Rework films v0.1 page builder (MDA-639)
+# Dilo Parts Rework films v0.1 page builder (MDA-639); v0.1.1 meta line (MDA-648)
 # python3 -I tools/dilo_rework_films/build_page.py  ->  docs/mockups/dilo_rework_films_v0.1/index.html
 # Videos / stills are copied into that folder separately (Dilo_rw_<part>_<X>_v0.1.mp4, game/<part>_<X>.jpg, now/<part>.jpg).
 import json, os, sys
@@ -18,7 +18,7 @@ body = """
     <strong>Pick one per part</strong>
     <p>Reply with a letter for each, for example <b>Nova A, Blast B, Wake A</b>, or name what to change. Once you pick, I'll plan it, red-team it, then build the parts, animations and effects in game behind switches and send you in-game captures before anything is published.</p>
   </div>
-  <p class="meta">Dilo Parts Rework films v0.1 · MDA-639 · Mecha Dino Arena · 10 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps</p>
+  <p class="meta">Dilo Parts Rework films v0.1.1 · MDA-639 · Mecha Dino Arena · 10 Dec 2026 · v0.1.1 11 Dec 2026: Antidote Blast films re-rendered with every tag inside the frame and in front of the dinos (MDA-648) · Blender 5.3 EEVEE, 1080p 24 fps</p>
 </div>
 <script>
 {
