@@ -1181,6 +1181,7 @@ end
 --     on each name in TenoDrillTargets.
 --   Switch: script attribute TenoMovesFXDrillEnabled (default true, read at each stamp / frame; false = 1.10).
 player:SetAttribute("TenoMovesFXVersion", "1.11")
+player:SetAttribute("TenoMovesFXVersion", "1.12") -- v1.12 three drills (see the v1.12 note in the drill block)
 if script:GetAttribute("TenoMovesFXDrillEnabled") == nil then script:SetAttribute("TenoMovesFXDrillEnabled", true) end
 do
 	local function onD() return on() and script:GetAttribute("TenoMovesFXDrillEnabled") ~= false end
@@ -1348,6 +1349,86 @@ do
 		end)
 	end
 
+	-- v1.12 drill look B "Three drills" (Kepu 2026-12-10 18:30; TenoKitV2Server 1.3 / TenoKitLooksV2 1.4 "tdrill3"): when the Teno's
+	--   TPart_tdrill holds KitV2_tdrill3, each of its three bits (rigs TB_Nose / TB_ArmL / TB_ArmR) is shown locally (Transparency =
+	--   KitV2LockT) and slides OUT of its own sheath over t0 .. t0 + 0.35 (smooth; KitJoint_TB_<mount> C0 = KitRestC0 x (-len x (1 - u),
+	--   0, 0), len = TenoKitLooksV2.DRILL3_LEN x KitScale) while spinning about its axis at 40 rad/s; it stays out and spinning until
+	--   E + 0.3, slides back in over E + 0.3 .. E + 0.6, then is hidden again and the joint is put back at rest. Nothing moves between
+	--   body parts (the v1.11 stowed-thirds slide is not used for tdrill3). The lock flash, sparks and ring go off at all three tips.
+	--   Switch: the same TenoMovesFXDrillEnabled.
+	local LEN3 = {Nose = 2.4, ArmL = 1.77, ArmR = 1.77}
+	local function drill3Box(char)
+		local m = char:FindFirstChild("TPart_tdrill")
+		return m and m:FindFirstChild("KitV2_tdrill3")
+	end
+	local runBitV111 = runBit
+	runBit = function(char, t0)
+		local box = drill3Box(char)
+		if not box then return runBitV111(char, t0) end
+		active[char] = t0
+		local mounts = {}
+		for tag, len in pairs(LEN3) do
+			local w = box:FindFirstChild("KitJoint_TB_" .. tag, true)
+			local rest = w and w:IsA("Weld") and w:GetAttribute("KitRestC0")
+			if typeof(rest) == "CFrame" then
+				local bits = {}
+				for _, d in ipairs(box:GetDescendants()) do
+					if d:IsA("BasePart") and d.Name:sub(1, #tag + 1) == tag .. "_" and d:GetAttribute("KitV2LockT") ~= nil then table.insert(bits, d) end
+				end
+				table.insert(mounts, {w = w, rest = rest, len = len * (tonumber(w:GetAttribute("KitScale")) or 1), bits = bits})
+			end
+		end
+		local function show(on)
+			for _, mt in ipairs(mounts) do
+				for _, p in ipairs(mt.bits) do
+					local v = on and (tonumber(p:GetAttribute("KitV2LockT")) or 0) or 1
+					if p.Transparency ~= v then p.Transparency = v end
+				end
+			end
+		end
+		local spin, lastC = 0, os.clock()
+		local holder = part("TenoDrillBit3", Enum.PartType.Ball, Vector3.one * 0.05, CFrame.new(0, -1000, 0), WHITE, 1)
+		follow(holder, function()
+			local dt = os.clock() - lastC
+			lastC = os.clock()
+			local t = serverNow()
+			local E = num(char, "TenoDrillEndAt", 0)
+			if E < t0 then E = nil end
+			if not E and t - t0 > 6 then E = t0 + 5.7 end
+			if not (char.Parent and active[char] == t0 and onD()) or (E and t >= E + 0.6) then
+				show(false)
+				for _, mt in ipairs(mounts) do if mt.w.Parent then mt.w.C0 = mt.rest end end
+				if active[char] == t0 then active[char] = nil end
+				return false
+			end
+			local u
+			if t < t0 + 0.35 then u = smooth((t - t0) / 0.35)
+			elseif not E or t < E + 0.3 then u = 1
+			else u = 1 - smooth((t - E - 0.3) / 0.3) end
+			spin += dt * 40
+			show(true)
+			for _, mt in ipairs(mounts) do
+				if mt.w.Parent then mt.w.C0 = mt.rest * CFrame.new(-mt.len * (1 - u), 0, 0) * CFrame.Angles(spin, 0, 0) end
+			end
+			return true
+		end)
+	end
+	local tipOfV111 = tipOf
+	tipOf = function(char)
+		local box = drill3Box(char)
+		local t = box and box:FindFirstChild("Nose_Tip")
+		if t and t:IsA("BasePart") then return t.Position end
+		return tipOfV111(char)
+	end
+	local function armTips(char)
+		local box, out = drill3Box(char), {}
+		for _, n in ipairs({"ArmL_Tip", "ArmR_Tip"}) do
+			local t = box and box:FindFirstChild(n)
+			if t and t:IsA("BasePart") then table.insert(out, t.Position) end
+		end
+		return out
+	end
+
 	-- the lock flash and the crackling tip --------------------------------------------------------------------------------------
 	local function onStart(char)
 		if not onD() or not fresh(char, "TenoDrillStartedAt") then return end
@@ -1359,6 +1440,7 @@ do
 			if not tip or active[char] ~= t0 then return end
 			flash(tip, 6)
 			embers(tip, 14, 6, Color3.fromRGB(255, 176, 80))
+			for _, at in ipairs(armTips(char)) do flash(at, 4) embers(at, 8, 5, Color3.fromRGB(255, 176, 80)) end -- v1.12
 			local r = part("TenoDrillLockRing", Enum.PartType.Cylinder, Vector3.new(0.25, 1, 1), CFrame.new(tip) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 138, 43), 0.1)
 			tw(r, 0.35, {Size = Vector3.new(0.25, 7, 7), Transparency = 1})
 			kill(r, 0.4)

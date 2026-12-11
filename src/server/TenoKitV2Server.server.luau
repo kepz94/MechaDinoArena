@@ -157,6 +157,24 @@ if KIT_V2_DRILL then -- v1.2: the assembled bit, hidden until a client shows it
 		char:SetAttribute("KitV2_tdrillLock", "on")
 	end
 end
+-- v1.3 drill look B "Three drills" (MDA-634; Kepu 2026-12-10 18:30 "Drill look: B Three drills"): TPart_tdrill is dressed with
+--   TenoKitLooksV2 1.4's "tdrill3" (three sheathed drills: snout + both forearms) instead of 1.2's "tdrill" + "tdrillLock" (no lock box,
+--   nothing moves between body parts). The bit pieces (on the TB_ rigs: *_Core*, *_Band*, *_Tip, *_Fin*) are held at Transparency 1
+--   with KitV2LockT = their own value, so only the sheaths show until a client slides the bits out (TenoMovesFX 1.12). The Lab card
+--   shows the sheaths with the bits out. Switch: script attribute TenoKitV2Drill3Enabled (default true, read at start; false = 1.2).
+script:SetAttribute("TenoKitV2ServerVersion", "1.3")
+if script:GetAttribute("TenoKitV2Drill3Enabled") == nil then script:SetAttribute("TenoKitV2Drill3Enabled", true) end
+if KIT_V2_DRILL and script:GetAttribute("TenoKitV2Drill3Enabled") ~= false then
+	KEYS.TPart_tdrill = {key = "tdrill3", flag = "Tdrill"}
+	AFTER.tdrill3 = function(model, box)
+		for _, d in ipairs(box:GetDescendants()) do
+			if d:IsA("BasePart") and (d.Name:find("_Core%d") or d.Name:find("_Band%d") or d.Name:find("_Tip") or d.Name:find("_Fin%d")) then
+				d:SetAttribute("KitV2LockT", d.Transparency)
+				d.Transparency = 1
+			end
+		end
+	end
+end
 local function dressModel(char, model)
 	local spec = KEYS[model.Name]
 	if not spec then return end
