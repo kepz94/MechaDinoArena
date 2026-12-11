@@ -7,7 +7,9 @@
 import json, os, re, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 D = os.path.dirname(os.path.abspath(__file__))
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "mockups", "dilo_parts_anim_v0.1.html")
+REWORK = "--rework" in sys.argv  # v0.2: the parts rework page (app.js + rework.js, raptor targets)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+out = args[0] if args else os.path.join(ROOT, "docs", "mockups", "dilo_parts_rework_v0.1.html" if REWORK else "dilo_parts_anim_v0.1.html")
 
 def rows():
     src = open(os.path.join(ROOT, "src", "shared", "DiloKitLooksV2.luau"), encoding="utf-8").read()
@@ -41,6 +43,13 @@ def three():
 kver, kit = rows()
 head = open(os.path.join(D, "head.html"), encoding="utf-8").read()
 app = open(os.path.join(D, "app.js"), encoding="utf-8").read()
+if REWORK:
+    head = (head.replace("<title>Dilo Parts Animations</title>", "<title>Dilo Parts Rework</title>")
+            .replace("parts animations, pick one per part", "parts rework, pick one per part")
+            .replace("Same parts, same numbers, same timings: only the body moves differently. <b>Now</b> is what the game does today.",
+                     "New abilities for the 2 defense parts and Spring Jets. <b>Now</b> is what the part does today; A / B / C are new abilities against raptor targets."))
+    rap = open(os.path.join(ROOT, "tools", "dilo_kit_mockup", "raptor.json"), encoding="utf-8").read().strip()
+    app = app + "\n// ===== rework.js =====\nconst RAPTOR = " + rap + ";\n" + open(os.path.join(D, "rework.js"), encoding="utf-8").read()
 page = (head + three() + "\n<script>\n"
         + "// DILO = DiloModelData 1.14 geometry (tools/dilo_generator.py --look E --json); KIT = DiloKitLooksV2 " + kver
         + " rows (src/shared/DiloKitLooksV2.luau, parsed by tools/dilo_parts_anim_mockup/build.py).\n"
