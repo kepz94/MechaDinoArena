@@ -766,7 +766,7 @@ function partFX(id, kit, t, v) {
 const PORTAL_RUN = 52; // studs run from end A to end B in the drawing (1.55 s at ~34 studs / s)
 
 // ---------- frame: simulate, pose, kit, FX ----------
-let cur = 0, variant = "A", playing = true, speed = 1, view = "side", tt = 0;
+let cur = 0, variant = "A", playing = true, speed = 1, view = "side", tt = 0, LAST_POSE = null;
 const M = () => MOVES[cur], VV = () => VM[M().id][variant];
 let simV = null;
 function render(t) {
@@ -789,6 +789,7 @@ function render(t) {
   const lock = Math.max(-3, Math.min(3, restFeetY - feetMinY()));
   let hop = 0; if (v.hop) { const [a, b, h] = v.hop; const u = (t - a) / (b - a); if (u > 0 && u < 1) hop = 4 * h * u * (1 - u); }
   dino.y = -restFeetY + lock + Math.max(0, R.up.x) + hop; poseDino(A); // a lift only: a crouch comes from the knees + the ground lock
+  LAST_POSE = {A, pos: [dino.pos.x, dino.y, dino.pos.z]}; // v0.2: the film export reads the drawn pose
   // kit: only the selected part (the rest of the loadout is hidden to keep the picture clean)
   for (const k of KEYS_ALL) KIT_BY[k].g.visible = k === m.key;
   const kit = KIT_BY[m.key];
@@ -891,6 +892,6 @@ function frame(now) {
 }
 // test hooks (Playwright): set a frame and read numbers
 window.__troo = {set(id, v, t, camv) { cur = MOVES.findIndex(m => m.id === id); variant = v; tt = t; playing = false; simV = null; if (camv) { view = camv; document.querySelector(".stage").classList.toggle("phone", view === "game"); document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === view)); pcHud(); } renderAll(); syncPlay(); },
-  feet() { return {lock: dino.y + restFeetY, feetY: feetMinY()}; }, PICKS, VM, MOVES, ST};
+  feet() { return {lock: dino.y + restFeetY, feetY: feetMinY()}; }, pose(id, v, t) { this.set(id, v, t); render(t); return LAST_POSE; }, PICKS, get VM() { return VM; }, get MOVES() { return MOVES; }, ST};
 renderAll(); syncPlay(); pcHud();
 requestAnimationFrame(frame);

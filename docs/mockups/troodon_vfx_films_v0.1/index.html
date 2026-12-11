@@ -1,0 +1,85 @@
+<title>Troodon effects films</title>
+<meta name="claude:search" content="Seven short rendered films of the new visual effects for the Troodon's mecha abilities in a dinosaur game, each on the animation that was picked. Each film sits in a card with what you see in it and the ability's numbers. Night-blue page with large videos.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Troodon effects films v0.1 (MDA-651). Page language copied from the Dilo Parts Rework films page:
+   night ground, part-colour accent, Lilita One + Nunito, video left two thirds / text right on laptop, stacked on phone.
+   One card per ability: the film of the picked effects package on the picked animation. */
+:root{color-scheme:dark;--bg:#0b111b;--panel:#151e2c;--edge:#26344a;--ink:#f2f6fb;--dim:#9fb0c6;--yel:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:var(--yel);letter-spacing:.01em}
+.lede{color:var(--dim);margin:8px 0 14px;max-width:74ch}
+.lede b{color:var(--ink)}
+.map{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.map li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.map a{color:inherit;text-decoration:none}
+.map b{color:var(--ink)}
+.map i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+section.part{margin:0 0 34px;scroll-margin-top:12px}
+.phead{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:center;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,var(--panel)),var(--panel));border:1px solid var(--edge)}
+@media(min-width:760px){.phead{grid-template-columns:minmax(0,1fr) 260px}}
+.phead h2{font:400 clamp(26px,3.2vw,34px)/1.05 "Lilita One",sans-serif;margin:0;color:var(--c)}
+.phead .was{font-size:14px;color:var(--dim);margin:2px 0 6px}
+.phead p{margin:0;font-size:15px}
+.phead figure{margin:0}
+.phead img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.phead figcaption{font-size:12px;color:var(--dim);margin-top:3px}
+.opts{display:grid;gap:16px}
+.card{background:var(--panel);border:2px solid var(--edge);border-left:6px solid var(--c);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.card{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.vid{background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block;object-fit:cover}
+.body{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.letter{font:400 22px/1 "Lilita One",sans-serif;color:#0b111b;background:var(--c);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;flex:none}
+h3{font:400 24px/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.01em}
+.tag{font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 9px}
+.rec{font-size:13px;color:#0b111b;background:var(--yel);border-radius:999px;padding:2px 9px;font-weight:800}
+.k{font:800 13px/1 Nunito,sans-serif;color:var(--c);margin:6px 0 0}
+.body p.t{margin:0;font-size:15px}
+.game{margin-top:auto;padding-top:10px;border-top:1px solid var(--edge)}
+.game figure{margin:0}
+.game img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.game figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.ask{margin-top:8px;background:var(--panel);border:2px dashed var(--edge);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ask strong{font:400 22px/1.1 "Lilita One",sans-serif;color:var(--yel)}
+.ask p{margin:0;color:var(--dim);flex:1 1 40ch}
+.ask b{color:var(--ink)}
+.meta{margin-top:14px;font-size:13px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <h1>Troodon effects films</h1>
+  <p class="lede">Your 7 effect picks, rendered in Blender on the real Troodon and kit, each on the animation you picked. The body is the page's own animation, frame by frame, and the timings are the server's. Everything shown is something Roblox can draw: particles, beams, trails, neon parts and lights.</p>
+  <ul class="map" id="map" aria-label="Abilities"></ul>
+  <div class="opts" id="films"></div>
+  <div class="ask">
+    <strong>All good?</strong>
+    <p>Say <b>all good</b>, or name what to change per film. Then I'll plan it, red-team it and build the animations and effects in game behind switches, and send you in-game captures before anything is published.</p>
+  </div>
+  <p class="meta">Troodon effects films v0.1 · MDA-651 · Mecha Dino Arena · 11 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps</p>
+</div>
+<script>
+{
+const F = [{"id": "lantern", "c": "#8fd8ff", "name": "Arc Lantern", "pick": "A · Tesla tower", "anim": "B · Sidearm whip", "does": "Wind-up 0.42 s, flight 0.55 s, zaps the locked target when it lands and chains every 0.12 s (12 each, 1 s stun).", "fx": "The lantern is flung off the hip with a sidearm whip and crackles with arcs in flight. It lands and a coil spike rises out of it with a ball of lightning on top. Forked bolts with side branches jump from the tower to the raptor, then to two more; each hit throws sparks and a blue light, and the stunned raptors get stars and crawling arcs for 1 s. A scorch mark with glowing cracks stays under the tower.", "note": "The lantern lands 5 studs short of the raptor here so the tower is not hidden behind it; in game it lands on the target."}, {"id": "sap", "c": "#ffb43a", "name": "Sap Wall", "pick": "B · Resin crystal", "anim": "A · Heave", "does": "Wind-up 0.34 s, flight 0.5 s, then a wall 100 studs wide and 30 tall (star) rises across the throw for 8 s.", "fx": "The pod is heaved off the shoulder and drips sap in flight. It splats with a ring and a spray, and the wall rises as liquid amber in 5 segments from the centre out. Then a bright sweep runs from the centre to both ends and hardens it into hexagon facets that glint; resin shards drop off the ends.", "note": ""}, {"id": "portal", "c": "#40f0d8", "name": "Portal Rift", "pick": "B · Space tear", "anim": "A · Tail plant", "does": "Press 1 opens end A under you, run (up to 1.55x faster), press 2 opens end B (1.6 s here). Open 30 s, anyone can travel it.", "fx": "The tail slaps down and end A tears open: a jagged rip with a dark core and a crackling teal edge, with distortion rings pulsing round it. A dashed energy line is laid behind the run with sparks rising from it. The troodon skids, slaps the tail again and end B tears open; the line lights up fully.", "note": ""}, {"id": "bloom", "c": "#a8ff3c", "name": "Bloom Tank", "pick": "B · Bubbling pool", "anim": "C · Bowl", "does": "Passive: every Glow Pod Toss zone has a 27-stud radius (20 without it); star: a +5 heal / 1.5 s slow pulse when a zone ends (3 s).", "fx": "The glow pod is bowled low and splats into a bubbling lime pool: bubbles rise and pop, ripples run out, vapour hangs over it and the edge glows. When the zone ends the whole pool heaves up in a wave.", "note": ""}, {"id": "burst", "c": "#ff6fae", "name": "Bloom Burst", "pick": "A · Giant flower", "anim": "B · Fastball", "does": "Wind-up 0.34 s, flight 0.45 s: heals 20 for squadmates within 20 studs and boosts their heals 50% for 4 s.", "fx": "The bud is snapped overhand and a big pink flower opens out of it (8 petals over 0.3 s). A pollen shockwave rings out to 20 studs and heal pluses spiral up to every squadmate inside; each gets a pink heal column, a boost ring at its feet and +20.", "note": ""}, {"id": "sleep", "c": "#b88cff", "name": "Sleep Dart", "pick": "A · Dream mist", "anim": "A · Blowgun", "does": "Wind-up 0.3 s, a dart at 150 studs/s; the target sleeps 2.5 s or until it is hit.", "fx": "The troodon rears and thrusts the head forward like a blowgun: a violet puff ring at the tube and a dart with a spiralling trail. On the hit a violet mist cloud puffs out round the raptor's head, Zs swirl up out of it and small stars orbit while it sleeps.", "note": ""}, {"id": "sentry", "c": "#ff3040", "name": "Sentry Pod", "pick": "C · Laser sentry", "anim": "B · Shot put", "does": "Wind-up 0.34 s, flight 0.5 s, opens 0.15 s later; first shot 0.5 s after, then every 0.5 s (20 damage in all).", "fx": "The turret is shoved off the shoulder, lands in a dust ring and the legs stamp out with sparks. It sweeps a fan of red laser light while it looks, then each shot is a laser beam lit 0.12 s with a hot dot, sparks and smoke on the raptor.", "note": ""}];
+document.getElementById("map").innerHTML = F.map(p => `<li style="--c:${p.c}"><a href="#${p.id}"><i></i><b>${p.name}</b> ${p.pick.split(" · ")[1]}</a></li>`).join("");
+document.getElementById("films").innerHTML = F.map((p, i) => `
+   <article class="card" style="--c:${p.c}" id="${p.id}">
+    <div class="vid"><video src="Troo_rw_${p.id}_v0.1.mp4" ${i === 0 ? "autoplay " : ""}muted loop playsinline controls preload="metadata" aria-label="${p.name} film"></video></div>
+    <div class="body">
+     <div class="head"><h3>${p.name}</h3><span class="tag">effects ${p.pick}</span><span class="tag">body ${p.anim}</span></div>
+     <p class="k">THE ABILITY</p><p class="t">${p.does}</p>
+     <p class="k">WHAT YOU SEE</p><p class="t">${p.fx}</p>
+     ${p.note ? `<p class="k">NOTE</p><p class="t">${p.note}</p>` : ""}
+    </div>
+   </article>`).join("");
+document.querySelectorAll("video").forEach(v => {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(()=>{}); else v.pause(); }), {threshold: .35});
+  io.observe(v);
+});
+}
+</script>
