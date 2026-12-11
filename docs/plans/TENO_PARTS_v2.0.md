@@ -6,7 +6,7 @@ Mockup: docs/mockups/teno_parts_anim_v0.6.html (artifact 8fpaHmSjHJmBDQztFPGaeu)
 **Architecture:** the same pattern as Raptor Kit v1.0. SkillTree retires the 3 parts (RAPTOR_SCENT_GONE pattern: dino "none", no LIVE_MECH) and adds 3 button parts (RAPTOR_MICRO pattern: unlocked whole, one number set). SkillEffects publishes TenoFault* / TenoSaw* / TenoDrill*. TenoMovesServer gets 3 new request handlers. The looks go through TenoKitV2Server / TenoKitLooksV2. The client poses, FX and sounds key off the server's *StartedAt / *At stamps, as every Teno part does now.
 
 ## Global Constraints
-- Version tags: SkillTree 2.1, SkillServer 1.21, SkillEffects (next), TenoMovesServer 1.23, TenoAttackServer 1.14, TenoKitV2Server 1.1, TenoKitLooksV2 (next), MechaButtons (next), TenoPose 1.15, TenoMovesFX (next), GameSounds (next), PracticeKit (next). Each one goes in its script header + docs/VERSIONS.md + docs/ATTRIBUTES.md.
+- Version tags: SkillTree 2.1, SkillServer 1.21, SkillEffects (next), TenoMovesServer 1.24 (1.23 was taken by AimLock), TenoAttackServer 1.14, TenoKitV2Server 1.1, TenoKitLooksV2 (next), MechaButtons (next), TenoPose 1.15, TenoMovesFX (next), GameSounds (next), PracticeKit (next). Each one goes in its script header + docs/VERSIONS.md + docs/ATTRIBUTES.md.
 - Every change is additive and behind a switch: SkillTree.TENO_PARTS_V2 (false = 2.0 kit exactly), plus a script attribute per server feature.
 - No em dashes in game copy. Parts are unlocked whole (ADR-016, SkillTree 1.96 / 1.99): one number set, steps 2-4 read "No upgrade (parts are unlocked whole)".
 - Units: studs. Teno MoveRunSpeed 76 (TenoModelData 1.7).
