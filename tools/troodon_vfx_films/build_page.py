@@ -17,7 +17,7 @@ body = """
     <strong>All good?</strong>
     <p>Say <b>all good</b>, or name what to change per film. Then I'll plan it, red-team it and build the animations and effects in game behind switches, and send you in-game captures before anything is published.</p>
   </div>
-  <p class="meta">Troodon effects films v0.1 · MDA-651 · Mecha Dino Arena · 11 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps</p>
+  <p class="meta">Troodon effects films v0.1.1 · MDA-651 / MDA-652 · Mecha Dino Arena · 11 Dec 2026 · Blender 5.3 EEVEE, 1080p 24 fps</p>
 </div>
 <script>
 {
