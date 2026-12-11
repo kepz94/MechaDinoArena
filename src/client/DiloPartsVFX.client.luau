@@ -28,6 +28,11 @@
 -- v1.2 (filler bots, plan docs/plans/FILLER_BOTS_v1.0.md T3, MDA-576): bot models in Workspace.DinoIsland.Bots (practice and
 --   filler bots) get the same effects as players through the client module BotChars 1.0 (a stand-in "player" per bot).
 --   Switch: script attribute BotFXEnabled (default true; false = 1.1).
+-- v1.3 (Dilo Parts Rework v1.0, MDA-643, plan docs/plans/DILO_PARTS_REWORK_v1.0.md "Stamp contract"): Venom Wake keeps the jets
+--   stamps (DiloJetsAt / From / To / Time / TrailUntil), so while the Dilo's DiloWakeOn is true (written before each Venom Wake
+--   dash's DiloJetsAt) the Spring Jets B plasma jet and the chevron trail are not drawn for that dash (DiloReworkFX 1.0 draws the
+--   Venom Ramjets and the poison trail). Switch: script attribute DiloPartsVFXWakeSkipEnabled (default true, read at each frame /
+--   stamp; false = 1.2).
 local Players = game:GetService("Players")
 local BC = (function() -- v1.2 filler bots
 	if script:GetAttribute("BotFXEnabled") == nil then script:SetAttribute("BotFXEnabled", true) end
@@ -39,6 +44,7 @@ local RunService = game:GetService("RunService")
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 the mortar cloud keeps its thickness when it grows
 VERSION = "1.2" -- v1.2 filler bots: bots drawn too (BotChars)
+VERSION = "1.3" -- v1.3 skip the Spring Jets effects while DiloWakeOn (Venom Wake)
 -- v1.1 (MDA-548, plan docs/plans/ABILITY_TUNE_v1.0.md rule 1; SkillTree 1.94 makes the Toxin Mortar cloud 1.5x bigger, radius up to 27):
 --   the cloud's smoke rate went with the radius (30 x R / 18) while its area goes with R squared, so a bigger cloud got thinner.
 --   Now the smoke and spark rates go with the area: x (R / 18)^2 (smoke 30, sparks 12 at R 18), at most DiloPartsVFX_mortarRateMax
@@ -894,6 +900,10 @@ local function watchPump(char, st)
 end
 
 -- ---------------------------------------------------------------- Spring Jets · B
+if script:GetAttribute("DiloPartsVFXWakeSkipEnabled") == nil then script:SetAttribute("DiloPartsVFXWakeSkipEnabled", true) end -- v1.3
+local function wakeSkip(char) -- v1.3: this dash is a Venom Wake dash (DiloReworkFX draws it)
+	return char:GetAttribute("DiloWakeOn") == true and script:GetAttribute("DiloPartsVFXWakeSkipEnabled") ~= false
+end
 local function jetsKit(char, st)
 	if st.jk and not st.jk.done then return st.jk end
 	local k = scaleK(char)
@@ -970,7 +980,7 @@ end
 local function watchJets(char, st)
 	char:GetAttributeChangedSignal("DiloJetsTrailUntil"):Connect(function()
 		local u = num(char, "DiloJetsTrailUntil")
-		if on("djets") and u and u > now() then chevronTrail(char, u) end
+		if on("djets") and u and u > now() and not wakeSkip(char) then chevronTrail(char, u) end -- v1.3
 	end)
 end
 RunService.RenderStepped:Connect(function()
@@ -984,7 +994,7 @@ RunService.RenderStepped:Connect(function()
 				local ja, jd, jt = num(char, "DiloJetsAt"), num(char, "DiloJetsDelay") or 0, num(char, "DiloJetsTime") or 0.25
 				burning = ja ~= nil and char:GetAttribute("DiloJetsResult") == "dash" and T >= ja + jd and T < ja + jd + jt
 			end
-			if burning then
+			if burning and not wakeSkip(char) then -- v1.3
 				local kit = jetsKit(char, st)
 				if (kit.offAt or 0) < os.clock() then note("djets:burn") end
 				kit.offAt = os.clock() + 0.45

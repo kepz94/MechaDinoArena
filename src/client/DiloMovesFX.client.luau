@@ -59,6 +59,12 @@
 -- v1.9 (filler bots, plan docs/plans/FILLER_BOTS_v1.0.md T3, MDA-576): bot models in Workspace.DinoIsland.Bots (practice and
 --   filler bots) get the same effects as players through the client module BotChars 1.0 (a stand-in "player" per bot).
 --   Switch: script attribute BotFXEnabled (default true; false = 1.8).
+-- v1.10 (Dilo Parts Rework v1.0, MDA-643, plan docs/plans/DILO_PARTS_REWORK_v1.0.md "Stamp contract"): Venom Wake keeps the jets
+--   stamps (DiloJetsAt / From / To / Time / TrailUntil), so while the Dilo's DiloWakeOn is true (written before each Venom Wake
+--   dash's DiloJetsAt) this script draws none of its Spring Jets effects for that dash: no 1.1 nozzle heat + sparks, no poison trail
+--   mist, no Thrusters flame / light / neon jet / roar (DiloReworkFX 1.0 draws the Venom Ramjets). Kept: the charge lights and the
+--   owner's boost feel (FOV, shake, speed lines). Switch: script attribute DiloMovesFXWakeSkipEnabled (default true, read every
+--   frame; false = 1.9).
 local Players = game:GetService("Players")
 local BC = (function() -- v1.9 filler bots
 	if script:GetAttribute("BotFXEnabled") == nil then script:SetAttribute("BotFXEnabled", true) end
@@ -105,6 +111,7 @@ VERSION = "1.7" -- v1.7 Sniper Scope: arm swing, red lens glint, venom tracer, s
 --   swung up). Diagnostics: script DiloMovesFXScopeShots.
 VERSION = "1.8" -- v1.8 Sniper Scope shot: bolt + lingering beam (MDA-519)
 VERSION = "1.9" -- v1.9 filler bots: bots drawn too (BotChars)
+VERSION = "1.10" -- v1.10 skip the Spring Jets effects while DiloWakeOn (Venom Wake)
 -- v1.8 (MDA-519; Kepu 2026-11-13 16:59 "where's the VFX for the bullet? I don't see shit", mockup
 --   docs/mockups/dilo_scope_shot_vfx_v0.1.html, pick "C · Bolt + beam"): the 1.7 thin tracer is replaced by: a glowing venom bolt
 --   (neon ball 1.1 x k + a green PointLight) that flies from the lens to the shot's end in DiloScopeBoltTime (0.12 s), drawing a
@@ -129,6 +136,10 @@ local function owned(id) -- v1.6
 	local v = script.Parent and script.Parent:FindFirstChild("DiloPartsVFX")
 	return v ~= nil and v:GetAttribute("DiloPartsVFXVersion") ~= nil and v:GetAttribute("DiloPartsVFXEnabled") ~= false
 		and v:GetAttribute("DiloPartsVFX_" .. id .. "Enabled") ~= false
+end
+if script:GetAttribute("DiloMovesFXWakeSkipEnabled") == nil then script:SetAttribute("DiloMovesFXWakeSkipEnabled", true) end -- v1.10
+local function wakeSkip(char) -- v1.10: this dash is a Venom Wake dash (DiloReworkFX draws it)
+	return char:GetAttribute("DiloWakeOn") == true and script:GetAttribute("DiloMovesFXWakeSkipEnabled") ~= false
 end
 if script:GetAttribute("DiloJetsFlameV2Enabled") == nil then script:SetAttribute("DiloJetsFlameV2Enabled", true) end -- v1.3
 if script:GetAttribute("DiloJetsThrusterFXEnabled") == nil then script:SetAttribute("DiloJetsThrusterFXEnabled", true) end -- v1.2
@@ -638,7 +649,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local heat = 0
 			local dashing = false
 			if on("PartsFXJetsEnabled") and script:GetAttribute("DiloJetsThrusterFXEnabled") == false -- v1.2: 1.1's heat only when off
-				and ja and char:GetAttribute("DiloJetsResult") == "dash" and T >= ja then
+				and ja and char:GetAttribute("DiloJetsResult") == "dash" and T >= ja and not wakeSkip(char) then -- v1.10
 				if T < ja + jd then heat = (T - ja) / jd
 				elseif T < ja + jd + jt + 0.1 then heat, dashing = 1, true
 				elseif T < ja + jd + jt + 0.6 then heat = 1 - (T - ja - jd - jt - 0.1) / 0.5 end
@@ -654,7 +665,7 @@ RunService.RenderStepped:Connect(function(dt)
 			-- trail mist
 			local tu = num(char, "DiloJetsTrailUntil")
 			local tf, tt = char:GetAttribute("DiloJetsFrom"), char:GetAttribute("DiloJetsTo")
-			if on("PartsFXJetsEnabled") and not owned("djets") and tu and tu > T and typeof(tf) == "Vector3" and typeof(tt) == "Vector3" and math.random() < dt * 14 then -- v1.6
+			if on("PartsFXJetsEnabled") and not owned("djets") and not wakeSkip(char) and tu and tu > T and typeof(tf) == "Vector3" and typeof(tt) == "Vector3" and math.random() < dt * 14 then -- v1.6, v1.10
 				local p = tf:Lerp(tt, math.random()) + Vector3.new((math.random() - 0.5) * 3 * k, -2 * k, (math.random() - 0.5) * 3 * k)
 				burst(p, GREEN, GREEN_D, 2, 2 * k, 2.2 * k, 1.2, 60, Vector3.yAxis)
 			end
@@ -804,23 +815,24 @@ RunService.RenderStepped:Connect(function()
 					burning = ja ~= nil and char:GetAttribute("DiloJetsResult") == "dash" and T >= ja + jd and T < ja + jd + jt
 				end
 			end
-			local kit = (burning or (st.jk and st.jk.on)) and jetsKit(char, st) or st.jk
+			local kitBurning = burning and not wakeSkip(char) -- v1.10: no Thrusters flame / roar on a Venom Wake dash
+			local kit = (kitBurning or (st.jk and st.jk.on)) and jetsKit(char, st) or st.jk
 			local v2 = script:GetAttribute("DiloJetsFlameV2Enabled") ~= false -- v1.3
 			if kit then
 				if v2 then
 					local sz = 3.14 * ((char:IsA("Model") and char:GetScale() or 2) / 2)
 					if kit.v2sz ~= sz then kit.v2sz = sz kit.f.Size = NumberSequence.new(sz, 0.4) end
-					if burning and not kit.wasBurning then kit.f:Emit(40) end
-					kit.f.Rate = burning and 900 or 300
-					if burning then kit.offAt = os.clock() + 0.45 end
+					if kitBurning and not kit.wasBurning then kit.f:Emit(40) end
+					kit.f.Rate = kitBurning and 900 or 300
+					if kitBurning then kit.offAt = os.clock() + 0.45 end
 				elseif kit.v2sz then
 					kit.v2sz = nil
 					local sc = char:IsA("Model") and char:GetScale() or 2
 					kit.f.Size = NumberSequence.new(0.6 * sc * 2.4, 0.4)
 					kit.f.Rate = 150
 				end
-				kit.wasBurning = burning
-				if burning and not v2 then kit.offAt = os.clock() + 0.1 end
+				kit.wasBurning = kitBurning
+				if kitBurning and not v2 then kit.offAt = os.clock() + 0.1 end
 				local want = os.clock() < kit.offAt
 				if want ~= kit.on then
 					kit.on = want

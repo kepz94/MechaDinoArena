@@ -99,6 +99,40 @@
 --   from wherever the pose is). No bite track plays because spit-only sends no bite. Frill / sac rules unchanged (open while
 --   a spit is under 0.75 s). Switch: model attribute DiloSpitTapPoseEnabled (default true, read at each frame; false = 1.4's
 --   spit_hf). Diagnostic: DiloPoseSet "1.5".
+-- v1.6 (MDA-644, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 5 and its "Stamp contract"; Kepu 2026-12-10 22:44 "A A A.
+--   Build it" from docs/mockups/dilo_rework_films_v0.1): the reworked parts' body moves (Barb Nova, Antidote Blast, Venom Wake),
+--   keyed from the Blender films (dilo kit scene scripts a_rw_nova_A.py / a_rw_blast_A.py / a_rw_wake_A.py, 24 fps; their
+--   body lambdas nv_dilo_body / dilo_body / bake_dilo). Attack tracks like 1.2's, started on every client by DiloMovesServer
+--   1.21's stamps; the key times are film frames, mapped onto the stamps' times when the track starts.
+--   Mapping: a Blender segment's rotation_euler (X pitch, Y roll, Z yaw, XYZ order) is the same physical rotation as DiloPose's
+--     {p, y, r} on the same joint (rig 1.3 = the kit's mda_kit_d.csv rig; Torso = RootJoint, Shin = Knee, Foot = Ankle), with
+--     the order converted (Blender Rz*Ry*Rx -> DiloPose Rz(p)*Ry(y)*Rx(r)); checked by forward kinematics of both rigs (joints
+--     agree to 0.001 stud). The legs carry the lean compensation of the films (Leg p -= Root p).
+--   Key values: the film's pose at the named frame, fitted (bounded least squares) so that the pose after DiloPose's springs
+--     follows the film's curves (the springs lag a 1 - 2 frame snap). Breathing / idle sway / the stun sway are left to the
+--     idle and stun layers.
+--   * p_nova (DiloNovaAt): frames 16 (press) .. 26 (ring 1) over DiloNovaWindup, 26 .. 36 (ring 2) over DiloNovaGap, then
+--     24 fps: brace (crouch, nose down, neck down / head up, arms tuck, tail lifts) with a shiver (0.8 sin(2.9 f) on the lean,
+--     f20 - f26, added after the springs), ring 1 rear back + roar + tail whip, ring 2 a smaller recoil, damped settle,
+--     READY at f78. DiloNovaRings 1: the ring-2 recoil keys (f37, f39) are left out. Hood open 0.08 s .. ring 2 + 0.5 s.
+--   * p_blast (DiloBlastAt, also while stunned): frames 20 (press) .. 35 (jolt) over DiloBlastWindup, then 24 fps: gather
+--     (knees load, nose and neck down, arms tuck, tail lifts), the jolt (rear, head thrown back, roar, arms fling out, tail
+--     whip), the knees re-load, settle, READY at f74. Hood open from the jolt - 0.05 s for 0.95 s.
+--   * p_wake (DiloJetsAt with DiloJetsResult "dash" and DiloWakeOn true; replaces p_jets, which does not play): frame 22 =
+--     the load at max(0.03, DiloJetsDelay) s, frames 22 .. 29 = the dash over DiloJetsTime, then 24 fps: burst (hard forward
+--     lean, legs driving back, neck and arms lagging), the brake at the dash's end (pitch back, legs forward, heel skid, knees
+--     load, then neck / head / tail / arms whip), settle, READY at f55 (the film's hop-turn and hiss are not used). The
+--     legs are the track's (the walk cycle under them is faded out) until f41, then handed back by f53; the hover (film
+--     "hop", 0 .. 1.3 studs x scale / 2, f22 - f29) lifts the root while the ground lock is off (film "ground": off f22 -
+--     f27, back by f30). The owner's instant press works as 1.4's p_jets: it starts on DiloJetsPredictedAt (dash at once)
+--     when DiloWakeOn is already true; the server's stamp for that press does not restart it, it only turns a p_jets
+--     started there into p_wake (the first dash) and takes the server's DiloJetsTime.
+--   Old moves: a DiloSpineAt / DiloPumpAt within 1.5 s after DiloNovaAt / DiloBlastAt starts nothing. Cut short (the part's
+--   ServerResult "cancelled" after the press): the release track. Planted feet (p_nova / p_blast and their settle): besides
+--   the ground lock, the root push takes back the ankles' forward drift (FK, like the ground lock), x (1 - walk blend).
+--   Switch: model attribute DiloReworkPoseEnabled (default true, read every frame; false = 1.5 exactly). Diagnostics:
+--   DiloPoseState "nova" / "blast" / "wake", DiloPoseSet "1.6" (switch off: "1.5"), DiloPoseFilmFrame (the film frame the
+--   rework track is at, 0.1 steps; -1 when none; switch off: not written).
 local DiloPose = {}
 DiloPose.Version = "1.0"
 DiloPose.Version = "1.1" -- v1.1 Cobra Strike, Hood Flare, Spring Coil
@@ -106,6 +140,7 @@ DiloPose.Version = "1.2" -- v1.2 mecha part move poses
 DiloPose.Version = "1.3" -- v1.3 build-2 part move poses
 DiloPose.Version = "1.4" -- v1.4 Spring Jets without the wind-up
 DiloPose.Version = "1.5" -- v1.5 spit-only tap spit track
+DiloPose.Version = "1.6" -- v1.6 the reworked parts' film moves (nova / blast / wake)
 DiloPose.Defaults = {
 	DiloPoseEnabled = true, DiloLeapPoseEnabled = true, DiloGroundLockEnabled = true, DiloFrillEnabled = true,
 	DiloFrillPopEnabled = true, DiloSacEnabled = true, DiloLeapLandTime = 1.0, DiloSacSwell = 1.55,
@@ -250,6 +285,248 @@ local function cobraOn(model) return model:GetAttribute("DiloCobraStrikeEnabled"
 local function flareOn(model) return model:GetAttribute("DiloHoodFlareEnabled") ~= false end
 local function springOn(model) return model:GetAttribute("DiloSpringCoilEnabled") ~= false end
 TRACKS.spit_tap = {{0, "$from"}, {0.05, "FLARE_COIL", "io"}, {0.1, "THRUST", "in2"}, {0.22, "RECOIL", "out"}, {0.6, "READY", "io"}} -- v1.5
+-- v1.6 rework tracks (see the header). RW.<track> = {film frame, key, ease}; the frames become seconds when the track starts
+-- (novaTrack / blastTrack / wakeTrack below). Every pose is symmetric (BOTH).
+local RW = {}
+-- p_nova (a_rw_nova_A.py: press f16, ring 1 f26, ring 2 f36). NVnn = the film's pose at frame nn (fitted through the springs).
+KEYS.NV20 = BOTH({RootJoint = {-5.9, 0, 0}, Neck = {-7, 0, 0}, Head = {7.3, 0, 0}, Jaw = {-1.2, 0, 0},
+	ArmL = {17.5, 0, 0}, Tail1 = {-3.4, 0, 0}, Tail2 = {-1.9, 0, 0}, Tail3 = {-0.2, 0, 0},
+	Tail4 = {1.1, 0, 0}, Tail5 = {1.9, 0, 0}, LegL = {14.5, 0, 0}, KneeL = {-16.1, 0, 0},
+	AnkleL = {7.2, 0, 0}})
+KEYS.NV23 = BOTH({RootJoint = {-7.1, 0, 0}, Neck = {-9.1, 0, 0}, Head = {8.9, 0, 0}, Jaw = {-5.2, 0, 0},
+	ArmL = {24.2, 0, 0}, Tail1 = {-6.4, 0, 0}, Tail2 = {-7.8, 0, 0}, Tail3 = {-7.6, 0, 0},
+	Tail4 = {-5.6, 0, 0}, Tail5 = {-3.8, 0, 0}, LegL = {18.6, 0, 0}, KneeL = {-20.8, 0, 0},
+	AnkleL = {9.3, 0, 0}})
+KEYS.NV25 = BOTH({RootJoint = {-7.2, 0, 0}, Neck = {-8.6, 0, 0}, Head = {8.8, 0, 0}, Jaw = {-7.2, 0, 0},
+	ArmL = {22.7, 0, 0}, Tail1 = {-5.5, -0.1, 0}, Tail2 = {-6.7, -0.1, 0}, Tail3 = {-8.8, 0, 0},
+	Tail4 = {-11.8, -0.1, 0}, Tail5 = {-12.3, -0.1, 0}, LegL = {17.8, 0, 0}, KneeL = {-19.3, 0, 0},
+	AnkleL = {8.7, 0, 0}})
+KEYS.NV26 = BOTH({RootJoint = {-3.8, 0, 0}, Neck = {-10.8, 0, 0}, Head = {10.2, 0, 0}, Jaw = {-35.4, 0, 0},
+	ArmL = {30.8, 0, 0}, Tail1 = {-7, -0.2, 0}, Tail2 = {-8.7, -0.3, 0}, Tail3 = {-9, -0.2, 0},
+	Tail4 = {-9.7, -0.2, 0}, Tail5 = {-10.5, -0.2, 0}, LegL = {17.5, 0, 0}, KneeL = {-22.8, 0, 0},
+	AnkleL = {10.3, 0, 0}})
+KEYS.NV27 = BOTH({RootJoint = {4.2, 0, 0}, Neck = {-0.7, 0, 0}, Head = {7.2, 0, 0}, Jaw = {-28.5, 0, 0},
+	ArmL = {37.3, 0, 0}, Tail1 = {0.1, 1.3, 0}, Tail2 = {-6.6, -0.1, 0}, Tail3 = {-9.8, -0.6, 0},
+	Tail4 = {-12.7, -0.6, -0.1}, Tail5 = {-19.2, -1, -0.1}, LegL = {13.6, 0, 0}, KneeL = {-32.2, 0, 0},
+	AnkleL = {14.5, 0, 0}})
+KEYS.NV29 = BOTH({RootJoint = {-3.8, 0, 0}, Neck = {-0.2, 0, 0}, Head = {-0.6, 0, 0}, Jaw = {-32.4, 0, 0},
+	ArmL = {30.6, 0, 0}, Tail1 = {1.3, 3.3, 0.1}, Tail2 = {3.1, 2.8, 0.1}, Tail3 = {-2.2, 1, 0.1},
+	Tail4 = {-4.9, 0, 0}, Tail5 = {-13.5, -1.4, -0.1}, LegL = {16.6, 0, 0}, KneeL = {-24.2, 0, 0},
+	AnkleL = {10.9, 0, 0}})
+KEYS.NV31 = BOTH({RootJoint = {-3.4, 0, 0}, Neck = {-3.3, 0, 0}, Head = {5, 0, 0}, Jaw = {-31.9, 0, 0},
+	ArmL = {30.2, 0, 0}, Tail1 = {-4.1, 3.1, -0.1}, Tail2 = {-1.9, 4.5, 0}, Tail3 = {4.9, 5.1, 0.2},
+	Tail4 = {11.3, 3.8, 0.4}, Tail5 = {5.8, 1, 0}, LegL = {16.6, 0, 0}, KneeL = {-24, 0, 0},
+	AnkleL = {10.8, 0, 0}})
+KEYS.NV33 = BOTH({RootJoint = {-4.9, 0, 0}, Neck = {-4.3, 0, 0}, Head = {4, 0, 0}, Jaw = {-32, 0, 0},
+	ArmL = {27.6, 0, 0}, Tail1 = {-1, 2.8, -0.1}, Tail2 = {-5.4, 3.4, -0.3}, Tail3 = {-6.8, 5.3, -0.2},
+	Tail4 = {2.9, 7.7, 0.1}, Tail5 = {13.5, 8.6, 0.5}, LegL = {17.2, 0, 0}, KneeL = {-22.4, 0, 0},
+	AnkleL = {10.1, 0, 0}})
+KEYS.NV35 = BOTH({RootJoint = {-5.8, 0, 0}, Neck = {-5.8, 0, 0}, Head = {6.2, 0, 0}, Jaw = {-32, 0, 0},
+	ArmL = {26.1, 0, 0}, Tail1 = {-3.9, 1.8, -0.1}, Tail2 = {-1.5, 2.9, -0.1}, Tail3 = {-7, 3.1, -0.5},
+	Tail4 = {-18.4, 5.6, -0.6}, Tail5 = {13.5, 11.2, 0.4}, LegL = {17.5, 0, 0}, KneeL = {-21.4, 0, 0},
+	AnkleL = {9.6, 0, 0}})
+KEYS.NV36 = BOTH({RootJoint = {-3.3, 0, 0}, Neck = {-7.1, 0, 0}, Head = {7, 0, 0}, Jaw = {-32.1, 0, 0},
+	ArmL = {30.7, 0, 0}, Tail1 = {-4.2, 1.6, -0.1}, Tail2 = {-4.4, 3.2, -0.2}, Tail3 = {-2.7, 4.3, -0.2},
+	Tail4 = {-5.2, 4.7, -0.4}, Tail5 = {-10.5, 6.2, -0.2}, LegL = {16.9, 0, 0}, KneeL = {-23, 0, 0},
+	AnkleL = {10.4, 0, 0}})
+KEYS.NV37 = BOTH({RootJoint = {1.2, 0, 0}, Neck = {-1.5, 0, 0}, Head = {5.2, 0, 0}, Jaw = {-31.9, 0, 0},
+	ArmL = {35, 0, 0}, Tail1 = {0.9, -0.5, 0}, Tail2 = {-4.7, 1.8, 0}, Tail3 = {-5.2, 3, -0.1},
+	Tail4 = {-6.7, 3.1, -0.5}, Tail5 = {-20.8, 5.1, -1.3}, LegL = {14.6, 0, 0}, KneeL = {-28.8, 0, 0},
+	AnkleL = {13, 0, 0}})
+KEYS.NV39 = BOTH({RootJoint = {-3.8, 0, 0}, Neck = {-1.7, 0, 0}, Head = {1.9, 0, 0}, Jaw = {-32.2, 0, 0},
+	ArmL = {30.2, 0, 0}, Tail1 = {-0.5, -3.2, 0}, Tail2 = {2.7, -2.3, -0.1}, Tail3 = {-0.8, 0.1, 0},
+	Tail4 = {-3.1, 1.4, 0}, Tail5 = {-15.9, 0.4, -0.7}, LegL = {16.6, 0, 0}, KneeL = {-23.6, 0, 0},
+	AnkleL = {10.6, 0, 0}})
+KEYS.NV42 = BOTH({RootJoint = {-2.5, 0, 0}, Neck = {-5.5, 0, 0}, Head = {5.1, 0, 0}, Jaw = {-31.5, 0, 0},
+	ArmL = {28.2, 0, 0}, Tail1 = {-3.2, -3.9, 0.2}, Tail2 = {-4.4, -4.8, 0.2}, Tail3 = {1.8, -5.5, 0},
+	Tail4 = {3.7, -4.5, 0.1}, Tail5 = {7.2, -5.7, 0.5}, LegL = {14.8, 0, 0}, KneeL = {-22.1, 0, 0},
+	AnkleL = {9.9, 0, 0}})
+KEYS.NV44 = BOTH({RootJoint = {-3.9, 0, 0}, Neck = {-8.4, 0, 0}, Head = {6.6, 0, 0}, Jaw = {-34, 0, 0},
+	ArmL = {25.8, 0, 0}, Tail1 = {-0.5, -3.2, 0}, Tail2 = {-2.5, -4.2, 0.3}, Tail3 = {-8.1, -4.9, 0.4},
+	Tail4 = {-2.2, -6.7, 0.1}, Tail5 = {3.7, -7.4, 0.5}, LegL = {14.8, 0, 0}, KneeL = {-20.1, 0, 0},
+	AnkleL = {9, 0, 0}})
+KEYS.NV46 = BOTH({RootJoint = {-4.8, 0, 0}, Neck = {-8.5, 0, 0}, Head = {9, 0, 0}, Jaw = {-25.3, 0, 0},
+	ArmL = {23.8, 0, 0}, Tail1 = {-1.8, -1.7, 0.1}, Tail2 = {-0.7, -3.4, 0}, Tail3 = {-1.9, -4.5, 0.2},
+	Tail4 = {-9.5, -5.3, 0.6}, Tail5 = {-4, -7.9, 0.5}, LegL = {14.9, 0, 0}, KneeL = {-18.4, 0, 0},
+	AnkleL = {8.3, 0, 0}})
+KEYS.NV48 = BOTH({RootJoint = {-5.7, 0, 0}, Neck = {-7.4, 0, 0}, Head = {8.1, 0, 0}, Jaw = {-3, 0, 0},
+	ArmL = {21.2, 0, 0}, Tail1 = {-2.1, 0.1, 0}, Tail2 = {-2.4, -1.2, 0.1}, Tail3 = {-0.5, -2.5, 0},
+	Tail4 = {-0.8, -2.9, 0}, Tail5 = {-9.6, -3.1, 0.5}, LegL = {14.7, 0, 0}, KneeL = {-16.4, 0, 0},
+	AnkleL = {7.4, 0, 0}})
+KEYS.NV51 = BOTH({RootJoint = {-5.4, 0, 0}, Neck = {-4.5, 0, 0}, Head = {4.9, 0, 0}, Jaw = {-6.7, 0, 0},
+	ArmL = {17.2, 0, 0}, Tail1 = {-3.1, 1.8, -0.1}, Tail2 = {-3.3, 1.3, -0.1}, Tail3 = {-4, 0.4, 0},
+	Tail4 = {-2.3, -0.2, 0}, Tail5 = {0.2, 1.8, -0.3}, LegL = {12.8, 0, 0}, KneeL = {-13.4, 0, 0},
+	AnkleL = {6, 0, 0}})
+KEYS.NV55 = BOTH({RootJoint = {-2.7, 0, 0}, Neck = {-2.2, 0, 0}, Head = {1.9, 0, 0}, Jaw = {-5.6, 0, 0},
+	ArmL = {11.3, 0, 0}, Tail1 = {-4.1, 1.7, -0.1}, Tail2 = {-5, 2.5, -0.2}, Tail3 = {-5.4, 2.9, -0.3},
+	Tail4 = {-6.6, 2.8, -0.4}, Tail5 = {-7.9, 3.7, -0.6}, LegL = {7.9, 0, 0}, KneeL = {-9.2, 0, 0},
+	AnkleL = {4.1, 0, 0}})
+KEYS.NV60 = BOTH({RootJoint = {-0.6, 0, 0}, Neck = {-1.8, 0, 0}, Head = {1.9, 0, 0}, Jaw = {-6.5, 0, 0},
+	ArmL = {4.5, 0, 0}, Tail1 = {-2, -0.5, 0}, Tail2 = {-3.5, -0.1, 0}, Tail3 = {-5, 0.6, 0},
+	Tail4 = {-6.2, 0.9, -0.1}, Tail5 = {-7.3, -0.7, 0}, LegL = {3, 0, 0}, KneeL = {-4.3, 0, 0},
+	AnkleL = {1.9, 0, 0}})
+KEYS.NV66 = BOTH({RootJoint = {-0.2, 0, 0}, Neck = {-0.1, 0, 0}, Head = {-0.1, 0, 0}, Jaw = {-4.6, 0, 0},
+	ArmL = {0.1, 0, 0}, Tail1 = {0.4, -0.5, 0}, Tail2 = {0.3, -0.9, 0}, Tail3 = {-0.1, -1.2, 0},
+	Tail4 = {-0.6, -1.2, 0}, Tail5 = {-0.7, -0.8, -0.1}, LegL = {0.3, 0, 0}, KneeL = {-0.2, 0, 0},
+	AnkleL = {0.1, 0, 0}})
+RW.p_nova = {{16, "$from"}, {20, "NV20", "io"}, {23, "NV23", "io"}, {25, "NV25", "io"}, {26, "NV26", "io"},
+	{27, "NV27", "out"}, {29, "NV29", "io"}, {31, "NV31", "io"}, {33, "NV33", "io"}, {35, "NV35", "io"},
+	{36, "NV36", "io"}, {37, "NV37", "out"}, {39, "NV39", "io"}, {42, "NV42", "io"}, {44, "NV44", "io"},
+	{46, "NV46", "io"}, {48, "NV48", "io"}, {51, "NV51", "io"}, {55, "NV55", "io"}, {60, "NV60", "io"},
+	{66, "NV66", "io"}, {78, "READY", "io"}}
+-- p_blast (a_rw_blast_A.py: press f20, jolt f35). BLnn = the film's pose at frame nn (fitted through the springs).
+KEYS.BL24 = BOTH({RootJoint = {-2.7, 0, 0}, Neck = {-2.9, 0, 0}, Head = {-2.9, 0, 0}, ArmL = {-5.8, 0, -0.1},
+	Tail1 = {-1.8, 0, 0}, Tail2 = {-1.1, 0, 0}, Tail3 = {-0.6, 0, 0}, Tail4 = {-0.2, 0, 0},
+	Tail5 = {0.1, 0, 0}, LegL = {6.1, 0, 0}, KneeL = {-6.5, 0, 0}, AnkleL = {2.9, 0, 0}})
+KEYS.BL28 = BOTH({RootJoint = {-7.6, 0, 0}, Neck = {-8.8, 0, 0}, Head = {-6.8, 0, 0}, ArmL = {-17.1, 0.1, 0.3},
+	Tail1 = {-5.2, 0, 0}, Tail2 = {-4.4, 0, 0}, Tail3 = {-3.8, 0, 0}, Tail4 = {-3.3, 0, 0},
+	Tail5 = {-3, 0, 0}, LegL = {16.7, 0, 0}, KneeL = {-17.4, 0, 0}, AnkleL = {7.8, 0, 0}})
+KEYS.BL31 = BOTH({RootJoint = {-9.5, 0, 0}, Neck = {-11.2, 0, 0}, Head = {-9.8, 0, 0}, ArmL = {-23.4, -0.1, -0.2},
+	Tail1 = {-8.1, 0, 0}, Tail2 = {-7.3, 0, 0}, Tail3 = {-6.7, 0, 0}, Tail4 = {-6.6, 0, 0},
+	Tail5 = {-7.7, 0, 0}, LegL = {23.1, 0, 0}, KneeL = {-24.3, 0, 0}, AnkleL = {10.9, 0, 0}})
+KEYS.BL34 = BOTH({RootJoint = {-10, 0, 0}, Neck = {-12, 0, 0}, Head = {-10, 0, 0}, ArmL = {-25, 0, 0},
+	Tail1 = {-8.8, 0, 0}, Tail2 = {-8.3, 0, 0}, Tail3 = {-7.5, 0, 0}, Tail4 = {-6.6, 0, 0},
+	Tail5 = {-5.5, 0, 0}, LegL = {23.6, 0, 0}, KneeL = {-24.8, 0, 0}, AnkleL = {11.2, 0, 0}})
+KEYS.BL35 = BOTH({RootJoint = {28.6, 0, 0}, Neck = {32, 0, 0}, Head = {12.9, 0, 0}, ArmL = {89.3, 37.2, -25.8},
+	Tail1 = {-4.5, 0, 0}, Tail2 = {-9.6, 0, 0}, Tail3 = {-10.7, 0, 0}, Tail4 = {-10.4, 0, 0},
+	Tail5 = {-9.2, 0, 0}, LegL = {-27.5, 0, 0}, KneeL = {1.9, 0, 0}, AnkleL = {-0.9, 0, 0}})
+KEYS.BL36 = BOTH({RootJoint = {18.8, 0, 0}, Neck = {14.1, 0, 0}, Head = {46, 0, 0}, Jaw = {-16.8, 0, 0},
+	ArmL = {41.5, 30.2, 7.6}, Tail1 = {14.1, 0, 0}, Tail2 = {3.1, 0, 0}, Tail3 = {-4, 0, 0},
+	Tail4 = {-6.9, 0, 0}, Tail5 = {-6.4, 0, 0}, LegL = {-23.6, 0, 0}, KneeL = {8.7, 0, 0},
+	AnkleL = {-3.9, 0, 0}})
+KEYS.BL37 = BOTH({RootJoint = {14.3, 0, 0}, Neck = {15.7, 0, 0}, Head = {21.5, 0, 0}, Jaw = {-31.6, 0, 0},
+	ArmL = {56.1, 27, -21}, Tail1 = {14.8, 0, 0}, Tail2 = {11.4, 0, 0}, Tail3 = {3.6, 0, 0},
+	Tail4 = {-2, 0, 0}, Tail5 = {-3, 0, 0}, LegL = {-15.9, 0, 0}, KneeL = {1.2, 0, 0}, AnkleL = {-0.5, 0, 0}})
+KEYS.BL38 = BOTH({RootJoint = {15.8, 0, 0}, Neck = {18.7, 0, 0}, Head = {25.8, 0, 0}, Jaw = {-31.6, 0, 0},
+	ArmL = {55.5, 30.1, -8.8}, Tail1 = {4.4, 0, 0}, Tail2 = {16.1, 0, 0}, Tail3 = {16, 0, 0},
+	Tail4 = {11.4, 0, 0}, Tail5 = {7.2, 0, 0}, LegL = {-17.6, 0, 0}, KneeL = {3.3, 0, 0},
+	AnkleL = {-1.5, 0, 0}})
+KEYS.BL40 = BOTH({RootJoint = {16.1, 0, 0}, Neck = {18, 0, 0}, Head = {33, 0, 0}, Jaw = {-34.3, 0, 0},
+	ArmL = {54.2, 29, -11.6}, Tail1 = {6, 0, 0}, Tail2 = {1.4, 0, 0}, Tail3 = {11.3, 0, 0},
+	Tail4 = {17.7, 0, 0}, Tail5 = {17.2, 0, 0}, LegL = {-17.8, 0, 0}, KneeL = {3.2, 0, 0},
+	AnkleL = {-1.4, 0, 0}})
+KEYS.BL42 = BOTH({RootJoint = {16, 0, 0}, Neck = {17.9, 0, 0}, Head = {24.6, 0, 0}, Jaw = {-33.8, 0, 0},
+	ArmL = {54.2, 29, -11.1}, Tail1 = {2.8, 0, 0}, Tail2 = {4.2, 0, 0}, Tail3 = {-4, 0, 0},
+	Tail4 = {1.2, 0, 0}, Tail5 = {14.4, 0, 0}, LegL = {-17.8, 0, 0}, KneeL = {3.4, 0, 0},
+	AnkleL = {-1.5, 0, 0}})
+KEYS.BL43 = BOTH({RootJoint = {16.4, 0, 0}, Neck = {18, 0, 0}, Head = {19.6, 0, 0}, Jaw = {-34.1, 0, 0},
+	ArmL = {54.3, 29.1, -11.3}, Tail1 = {-2.4, 0, 0}, Tail2 = {2.4, 0, 0}, Tail3 = {2.3, 0, 0},
+	Tail4 = {-1.2, 0, 0}, Tail5 = {4.3, 0, 0}, LegL = {-16.7, 0, 0}, KneeL = {0.4, 0, 0},
+	AnkleL = {-0.2, 0, 0}})
+KEYS.BL44 = BOTH({RootJoint = {13.4, 0, 0}, Neck = {18, 0, 0}, Head = {22.8, 0, 0}, Jaw = {-34, 0, 0},
+	ArmL = {54.3, 29.1, -11.2}, Tail1 = {-1.5, 0, 0}, Tail2 = {-2.8, 0, 0}, Tail3 = {-0.9, 0, 0},
+	Tail4 = {-5.1, 0, 0}, Tail5 = {-7.9, 0, 0}, LegL = {-8.2, 0, 0}, KneeL = {-10.4, 0, 0},
+	AnkleL = {4.7, 0, 0}})
+KEYS.BL46 = BOTH({RootJoint = {11.7, 0, 0}, Neck = {17.6, 0, 0}, Head = {24.3, 0, 0}, Jaw = {-34, 0, 0},
+	ArmL = {53.3, 28.4, -11.5}, Tail1 = {-1.5, 0, 0}, Tail2 = {-0.1, 0, 0}, Tail3 = {-0.8, 0, 0},
+	Tail4 = {-4.2, 0, 0}, Tail5 = {-13.7, 0, 0}, LegL = {-9, 0, 0}, KneeL = {-4.8, 0, 0},
+	AnkleL = {2.2, 0, 0}})
+KEYS.BL49 = BOTH({RootJoint = {11.7, 0, 0}, Neck = {15.4, 0, 0}, Head = {23.2, 0, 0}, Jaw = {-33.9, 0, 0},
+	ArmL = {46.4, 23.7, -13.1}, Tail1 = {-2.5, 0, 0}, Tail2 = {-2.4, 0, 0}, Tail3 = {-0.4, 0, 0},
+	Tail4 = {2.9, 0, 0}, Tail5 = {1.8, 0, 0}, LegL = {-11, 0, 0}, KneeL = {-1.5, 0, 0}, AnkleL = {0.7, 0, 0}})
+KEYS.BL53 = BOTH({RootJoint = {8.1, 0, 0}, Neck = {10.6, 0, 0}, Head = {17.8, 0, 0}, Jaw = {-34.3, 0, 0},
+	ArmL = {32.5, 13.8, -12.9}, Tail1 = {-1.3, 0, 0}, Tail2 = {-1.6, 0, 0}, Tail3 = {-2.4, 0, 0},
+	Tail4 = {-2.5, 0, 0}, Tail5 = {2.5, 0, 0}, LegL = {-8.2, 0, 0}})
+KEYS.BL57 = BOTH({RootJoint = {3.8, 0, 0}, Neck = {5.2, 0, 0}, Head = {9.7, 0, 0}, Jaw = {-0.1, 0, 0},
+	ArmL = {16.6, 4.8, -8.2}, Tail1 = {-0.9, 0, 0}, Tail2 = {-0.9, 0, 0}, Tail3 = {-0.8, 0, 0},
+	Tail4 = {-1.2, 0, 0}, Tail5 = {-3.2, 0, 0}, LegL = {-4, 0, 0}})
+KEYS.BL61 = BOTH({RootJoint = {0.3, 0, 0}, Neck = {1, 0, 0}, Head = {2.2, 0, 0}, ArmL = {3.4, 0.6, -1.8},
+	Tail1 = {-0.5, 0, 0}, Tail2 = {-0.6, 0, 0}, Tail3 = {-0.7, 0, 0}, Tail4 = {-0.7, 0, 0},
+	Tail5 = {-0.4, 0, 0}, LegL = {-0.3, 0, 0}, KneeL = {-0.2, 0, 0}, AnkleL = {0.1, 0, 0}})
+KEYS.BL66 = BOTH({RootJoint = {-0.2, 0, 0}, Neck = {-0.1, 0, 0}, Head = {-0.3, 0, 0}, ArmL = {-0.3, 0, 0.1},
+	Tail1 = {-0.3, 0, 0}, Tail2 = {-0.3, 0, 0}, Tail3 = {-0.3, 0, 0}, Tail4 = {-0.4, 0, 0},
+	Tail5 = {-0.6, 0, 0}, LegL = {0.3, 0, 0}, KneeL = {-0.2, 0, 0}, AnkleL = {0.1, 0, 0}})
+RW.p_blast = {{20, "$from"}, {24, "BL24", "io"}, {28, "BL28", "lin"}, {31, "BL31", "lin"}, {34, "BL34", "io"},
+	{35, "BL35", "out5"}, {36, "BL36", "out"}, {37, "BL37", "io"}, {38, "BL38", "io"}, {40, "BL40", "io"},
+	{42, "BL42", "io"}, {43, "BL43", "io"}, {44, "BL44", "io"}, {46, "BL46", "io"}, {49, "BL49", "io"},
+	{53, "BL53", "io"}, {57, "BL57", "io"}, {61, "BL61", "io"}, {66, "BL66", "io"}, {74, "READY", "io"}}
+-- p_wake (a_rw_wake_A.py: press / burst f22, dash f22 - f29, brake f28 - f31). WKnn = the film's pose at frame nn (fitted).
+KEYS.WK22 = BOTH({RootJoint = {-17.5, 0, 0}, Neck = {-9.5, 0, 0}, Head = {6.3, 0, 0}, ArmL = {2, 0, 0},
+	Tail1 = {2.3, 0, 0}, Tail2 = {-0.2, 0, 0}, Tail3 = {-0.4, 0, 0}, Tail4 = {-0.3, 0, 0},
+	Tail5 = {0.5, 0, 0}, LegL = {39.5, 0, 0}, KneeL = {-51.4, 0, 0}, AnkleL = {15.1, 0, 0}})
+KEYS.WK23 = BOTH({RootJoint = {-28, 0, 0}, Neck = {-4.1, 0, 0}, Head = {12.6, 0, 0}, ArmL = {-16.6, 0, 0},
+	Tail1 = {2.1, 0, 0}, Tail2 = {1.9, 0, 0}, Tail3 = {1.1, 0, 0}, Tail4 = {1, 0, 0}, Tail5 = {2, 0, 0},
+	LegL = {-22.5, 0, 0}, KneeL = {37.7, 0, 0}, AnkleL = {-56.8, 0, 0}})
+KEYS.WK24 = BOTH({RootJoint = {-17.6, 0, 0}, Neck = {-5.5, 0, 0}, Head = {18.2, 0, 0}, ArmL = {-30.7, 0, 0},
+	Tail1 = {0.6, 0, 0}, Tail2 = {2.5, 0, 0}, Tail3 = {2.8, 0, 0}, Tail4 = {2.5, 0, 0},
+	Tail5 = {2.7, 0, 0}, LegL = {-12.6, 0, 0}, KneeL = {26.7, 0, 0}, AnkleL = {-44, 0, 0}})
+KEYS.WK25 = BOTH({RootJoint = {-18.9, 0, 0}, Neck = {-13.5, 0, 0}, Head = {21, 0, 0}, Jaw = {-1.4, 0, 0},
+	ArmL = {-33.6, 0, 0}, Tail1 = {-2.5, 0, 0}, Tail2 = {1.7, 0, 0}, Tail3 = {2.4, 0, 0},
+	Tail4 = {3.1, 0, 0}, Tail5 = {2.7, 0, 0}, LegL = {-17.5, 0, 0}, KneeL = {30.1, 0, 0},
+	AnkleL = {-47.6, 0, 0}})
+KEYS.WK26 = BOTH({RootJoint = {-15.8, 0, 0}, Neck = {-17.4, 0, 0}, Head = {16.8, 0, 0}, Jaw = {-2.9, 0, 0},
+	ArmL = {-35.3, 0, 0}, Tail1 = {-4.8, 0, 0}, Tail2 = {-2.3, 0, 0}, Tail3 = {1.1, 0, 0},
+	Tail4 = {1.7, 0, 0}, Tail5 = {1.5, 0, 0}, LegL = {-23.6, 0, 0}, KneeL = {27.2, 0, 0},
+	AnkleL = {-44.3, 0, 0}})
+KEYS.WK27 = BOTH({RootJoint = {-4.6, 0, 0}, Neck = {-20.5, 0, 0}, Head = {12.9, 0, 0}, Jaw = {-2.5, 0, 0},
+	ArmL = {-31.3, 0, 0}, Tail1 = {-7.1, 0, 0}, Tail2 = {-4.7, 0, 0}, Tail3 = {-3.6, 0, 0},
+	Tail4 = {-0.6, 0, 0}, Tail5 = {-2.5, 0, 0}, LegL = {19, 0, 0}, KneeL = {0.4, 0, 0},
+	AnkleL = {-22.5, 0, 0}})
+KEYS.WK28 = BOTH({RootJoint = {15.3, 0, 0}, Neck = {-24.2, 0, 0}, Head = {7.5, 0, 0}, Jaw = {-1.9, 0, 0},
+	ArmL = {-19.1, 0, 0}, Tail1 = {-11.2, 0, 0}, Tail2 = {-7.3, 0, 0}, Tail3 = {-7.5, 0, 0},
+	Tail4 = {-6.8, 0, 0}, Tail5 = {-5.8, 0, 0}, LegL = {43.4, 0, 0}, KneeL = {-33.9, 0, 0},
+	AnkleL = {7.5, 0, 0}})
+KEYS.WK29 = BOTH({RootJoint = {21, 0, 0}, Neck = {-30.7, 0, 0}, Head = {-0.7, 0, 0}, Jaw = {-1.3, 0, 0},
+	ArmL = {8, 0, 0}, Tail1 = {-15.8, 0, 0}, Tail2 = {-11.4, 0, 0}, Tail3 = {-11.1, 0, 0},
+	Tail4 = {-12.1, 0, 0}, Tail5 = {-12.5, 0, 0}, LegL = {16.3, 0, 0}, KneeL = {-43, 0, 0},
+	AnkleL = {17.1, 0, 0}})
+KEYS.WK30 = BOTH({RootJoint = {15.4, 0, 0}, Neck = {-37.2, 0, 0}, Head = {-10.8, 0, 0}, Jaw = {-2.8, 0, 0},
+	ArmL = {40.9, 0, 0}, Tail1 = {-18, 0, 0}, Tail2 = {-15.9, 0, 0}, Tail3 = {-14.7, 0, 0},
+	Tail4 = {-15.8, 0, 0}, Tail5 = {-17.4, 0, 0}, LegL = {17.9, 0, 0}, KneeL = {-61.2, 0, 0},
+	AnkleL = {27.7, 0, 0}})
+KEYS.WK31 = BOTH({RootJoint = {13.6, 0, 0}, Neck = {-36.8, 0, 0}, Head = {-19, 0, 0}, Jaw = {-5.6, 0, 0},
+	ArmL = {63.6, 0, 0}, Tail1 = {-16.4, 0, 0}, Tail2 = {-18.2, 0, 0}, Tail3 = {-17.9, 0, 0},
+	Tail4 = {-18.2, 0, 0}, Tail5 = {-20.4, 0, 0}, LegL = {16.7, 0, 0}, KneeL = {-60.3, 0, 0},
+	AnkleL = {28.4, 0, 0}})
+KEYS.WK32 = BOTH({RootJoint = {9.9, 0, 0}, Neck = {-29.5, 0, 0}, Head = {-20.8, 0, 0}, Jaw = {-6.3, 0, 0},
+	ArmL = {70.9, 0, 0}, Tail1 = {-12, 0, 0}, Tail2 = {-15.7, 0, 0}, Tail3 = {-17.8, 0, 0},
+	Tail4 = {-17.9, 0, 0}, Tail5 = {-19.3, 0, 0}, LegL = {16.6, 0, 0}, KneeL = {-49, 0, 0},
+	AnkleL = {22.6, 0, 0}})
+KEYS.WK33 = BOTH({RootJoint = {5.9, 0, 0}, Neck = {-19.8, 0, 0}, Head = {-16.9, 0, 0}, Jaw = {-3.9, 0, 0},
+	ArmL = {65.5, 0, 0}, Tail1 = {-7.4, 0, 0}, Tail2 = {-9.6, 0, 0}, Tail3 = {-13, 0, 0},
+	Tail4 = {-14.8, 0, 0}, Tail5 = {-15.4, 0, 0}, LegL = {16.5, 0, 0}, KneeL = {-40.6, 0, 0},
+	AnkleL = {18.3, 0, 0}})
+KEYS.WK34 = BOTH({RootJoint = {3.4, 0, 0}, Neck = {-9.2, 0, 0}, Head = {-11.4, 0, 0}, Jaw = {-0.5, 0, 0},
+	ArmL = {49.1, 0, 0}, Tail1 = {-3.8, 0, 0}, Tail2 = {-4.4, 0, 0}, Tail3 = {-5.6, 0, 0},
+	Tail4 = {-8.8, 0, 0}, Tail5 = {-9.8, 0, 0}, LegL = {16.2, 0, 0}, KneeL = {-33.4, 0, 0},
+	AnkleL = {14.6, 0, 0}})
+KEYS.WK35 = BOTH({RootJoint = {2.5, 0, 0}, Neck = {-0.4, 0, 0}, Head = {-5.8, 0, 0}, Jaw = {-0.7, 0, 0},
+	ArmL = {29.3, 0, 0}, Tail1 = {-0.8, 0, 0}, Tail2 = {-0.7, 0, 0}, Tail3 = {0.3, 0, 0},
+	Tail4 = {-0.9, 0, 0}, Tail5 = {-3.2, 0, 0}, LegL = {15.3, 0, 0}, KneeL = {-30.2, 0, 0},
+	AnkleL = {13.2, 0, 0}})
+KEYS.WK36 = BOTH({RootJoint = {2, 0, 0}, Neck = {7, 0, 0}, Jaw = {-0.1, 0, 0}, ArmL = {7.3, 0, 0}, Tail1 = {1.7, 0, 0},
+	Tail2 = {2.3, 0, 0}, Tail3 = {6, 0, 0}, Tail4 = {11.4, 0, 0}, Tail5 = {16.5, 0, 0},
+	LegL = {13.7, 0, 0}, KneeL = {-26.8, 0, 0}, AnkleL = {11.7, 0, 0}})
+KEYS.WK38 = BOTH({RootJoint = {1.4, 0, 0}, Neck = {9.8, 0, 0}, Head = {3.7, 0, 0}, ArmL = {-17.1, 0, 0},
+	Tail1 = {1.5, 0, 0}, Tail2 = {2.6, 0, 0}, Tail3 = {3.2, 0, 0}, Tail4 = {9.5, 0, 0},
+	Tail5 = {17.8, 0, 0}, LegL = {10.4, 0, 0}, KneeL = {-20, 0, 0}, AnkleL = {8.6, 0, 0}})
+KEYS.WK40 = BOTH({RootJoint = {0.7, 0, 0}, Neck = {4, 0, 0}, Head = {1.9, 0, 0}, ArmL = {-17.3, 0, 0},
+	Tail1 = {0.5, 0, 0}, Tail2 = {3, 0, 0}, Tail3 = {0.5, 0, 0}, Tail4 = {-2.3, 0, 0}, Tail5 = {3.6, 0, 0},
+	LegL = {9.1, 0, 0}, KneeL = {-17.2, 0, 0}, AnkleL = {7.5, 0, 0}})
+KEYS.WK42 = BOTH({RootJoint = {0.6, 0, 0}, Neck = {4, 0, 0}, Head = {2.5, 0, 0}, ArmL = {-16.2, 0, 0},
+	Tail1 = {2.1, 0, 0}, Tail2 = {5.7, 0, 0}, Tail3 = {5.9, 0, 0}, Tail4 = {1.7, 0, 0},
+	Tail5 = {-8.1, 0, 0}, LegL = {8.8, 0, 0}, KneeL = {-16.6, 0, 0}, AnkleL = {7.3, 0, 0}})
+KEYS.WK45 = BOTH({RootJoint = {0.4, 0, 0}, Neck = {2.3, 0, 0}, Head = {1.4, 0, 0}, ArmL = {-11.2, 0, 0},
+	Tail1 = {0.4, 0, 0}, Tail2 = {3.2, 0, 0}, Tail3 = {3.6, 0, 0}, Tail4 = {3.8, 0, 0},
+	Tail5 = {0.2, 0, 0}, LegL = {5.9, 0, 0}, KneeL = {-11.2, 0, 0}, AnkleL = {4.9, 0, 0}})
+KEYS.WK49 = BOTH({RootJoint = {0.1, 0, 0}, Neck = {0.5, 0, 0}, Head = {0.3, 0, 0}, ArmL = {-2.4, 0, 0},
+	Tail1 = {0.2, 0, 0}, Tail2 = {0.8, 0, 0}, Tail3 = {0.9, 0, 0}, Tail4 = {1.2, 0, 0},
+	Tail5 = {2.6, 0, 0}, LegL = {0.9, 0, 0}, KneeL = {-1.7, 0, 0}, AnkleL = {0.8, 0, 0}})
+RW.p_wake = {{0, "$from"}, {22, "WK22", "out"}, {23, "WK23", "out"}, {24, "WK24", "lin"}, {25, "WK25", "lin"},
+	{26, "WK26", "lin"}, {27, "WK27", "lin"}, {28, "WK28", "lin"}, {29, "WK29", "lin"}, {30, "WK30", "lin"},
+	{31, "WK31", "lin"}, {32, "WK32", "lin"}, {33, "WK33", "lin"}, {34, "WK34", "lin"}, {35, "WK35", "lin"},
+	{36, "WK36", "io"}, {38, "WK38", "io"}, {40, "WK40", "io"}, {42, "WK42", "io"}, {45, "WK45", "io"},
+	{49, "WK49", "io"}, {55, "READY", "io"}}
+-- the wind-up mode (DiloJetsDelay >= 0.05): the film's f22 load as it is, held through the delay
+KEYS.WK_LOAD = BOTH({RootJoint = {-5, 0, 0}, Neck = {-3.8, 0, 0}, Head = {1.7, 0, 0}, ArmL = {1.3, 0, 0},
+	Tail1 = {0.7, 0, 0}, LegL = {27, 0, 0}, KneeL = {-36, 0, 0}, AnkleL = {16, 0, 0}})
+local RW_RING2 = {[37] = true, [39] = true} -- p_nova's ring-2 recoil keys (left out when DiloNovaRings is 1)
+local RW_STATE = {p_nova = "nova", p_blast = "blast", p_wake = "wake"} -- DiloPoseState names
+local RW_PLANT = {p_nova = true, p_blast = true} -- planted feet (the root push takes back the ankles' drift)
+local LEG_JOINTS = {LegL = true, LegR = true, KneeL = true, KneeR = true, AnkleL = true, AnkleR = true}
+local function reworkOn(model) return model:GetAttribute("DiloReworkPoseEnabled") ~= false end
+table.insert(PART_STAMPS, {"p_nova", "DiloNovaAt"}) -- v1.6 (started only while reworkOn; p_wake rides p_jets' stamps)
+table.insert(PART_STAMPS, {"p_blast", "DiloBlastAt"})
 local function trackKey(model, kind)
 	if kind == "spit" and model:GetAttribute("DiloSpitOnly") == true and model:GetAttribute("DiloSpitTapPoseEnabled") ~= false then
 		return "spit_tap" -- v1.5
@@ -276,6 +553,76 @@ local EASE = {
 local function rot(v) return CFrame.fromEulerAngles(rad(v[3]), rad(v[2]), rad(v[1]), Enum.RotationOrder.ZYX) end
 DiloPose.rot = rot
 local function num(v) return typeof(v) == "number" and v or nil end
+
+-- v1.6: film frame <-> track seconds, from the stamps (see the header)
+local function novaTime(f, W, G)
+	if f <= 16 then return 0 end
+	if f <= 26 then return (f - 16) / 10 * W end
+	if f <= 36 then return W + (f - 26) / 10 * G end
+	return W + G + (f - 36) / 24
+end
+local function novaFrame(t, W, G)
+	if t <= W then return 16 + t / W * 10 end
+	if t <= W + G then return 26 + (t - W) / G * 10 end
+	return 36 + (t - W - G) * 24
+end
+local function blastTime(f, W)
+	if f <= 20 then return 0 end
+	if f <= 35 then return (f - 20) / 15 * W end
+	return W + (f - 35) / 24
+end
+local function blastFrame(t, W)
+	if t <= W then return 20 + t / W * 15 end
+	return 35 + (t - W) * 24
+end
+local function wakeTime(f, tl, T) -- tl = the load's time (frame 22), T = DiloJetsTime (frames 22 .. 29)
+	if f <= 0 then return 0 end
+	if f <= 22 then return tl end
+	if f <= 29 then return tl + (f - 22) / 7 * T end
+	return tl + T + (f - 29) / 24
+end
+local function wakeFrame(t, tl, T)
+	if t <= tl then return 22 * t / tl end
+	if t <= tl + T then return 22 + (t - tl) / T * 7 end
+	return 29 + (t - tl - T) * 24
+end
+-- p_wake's hover: the film's "hop" (studs at the x2 dilo) and "ground" (the ground lock's weight)
+local WAKE_HOP = {{22, 0}, {23, 0.5}, {25, 1.3}, {27, 1.1}, {29, 0}}
+local function wakeHop(f)
+	if f <= WAKE_HOP[1][1] or f >= WAKE_HOP[#WAKE_HOP][1] then return 0 end
+	for i = 2, #WAKE_HOP do
+		local a, b = WAKE_HOP[i - 1], WAKE_HOP[i]
+		if f <= b[1] then return a[2] + (b[2] - a[2]) * EASE.io((f - a[1]) / (b[1] - a[1])) end
+	end
+	return 0
+end
+local function wakeGround(f) return f < 22 and 1 or clamp((f - 27) / 3, 0, 1) end
+local function wakeLegs(f) return 1 - EASE.io(clamp((f - 41) / 12, 0, 1)) end -- the track owns the legs until f41, then hands back
+local function rwKeys(list, tf, skip)
+	local k = {}
+	for _, e in ipairs(list) do
+		if not (skip and skip[e[1]]) then table.insert(k, {tf(e[1]), e[2], e[3]}) end
+	end
+	return k
+end
+local function novaTrack(model)
+	local W = clamp(num(model:GetAttribute("DiloNovaWindup")) or 0.42, 0.1, 2)
+	local G = clamp(num(model:GetAttribute("DiloNovaGap")) or 0.4, 0.05, 2)
+	local one = (num(model:GetAttribute("DiloNovaRings")) or 2) < 2
+	return rwKeys(RW.p_nova, function(f) return novaTime(f, W, G) end, one and RW_RING2 or nil), {W = W, G = G}
+end
+local function blastTrack(model)
+	local W = clamp(num(model:GetAttribute("DiloBlastWindup")) or 0.62, 0.1, 2)
+	return rwKeys(RW.p_blast, function(f) return blastTime(f, W) end), {W = W}
+end
+local function wakeTrack(model, isPress) -- isPress: the owner's press (the burst starts at once)
+	local d0 = isPress and 0 or clamp(num(model:GetAttribute("DiloJetsDelay")) or 0, 0, 0.6)
+	local T = clamp(num(model:GetAttribute("DiloJetsTime")) or 0.3, 0.1, 0.5)
+	local tl = max(0.03, d0)
+	local keys = rwKeys(RW.p_wake, function(f) return wakeTime(f, tl, T) end)
+	if d0 >= 0.05 then keys[2] = {tl, "WK_LOAD", "io"} end -- the wind-up mode: the film's load, held through the delay
+	return keys, {tl = tl, T = T}
+end
 
 -- a pose = {a = {joint = {p, y, r}}, fwd = studs}
 local function keyPose(name) return {a = KEYS[name], fwd = FWD[name] or 0} end
@@ -382,9 +729,11 @@ function DiloPose.leapOn(model)
 end
 
 -- the state below belongs to one model (each character's IdleAnimation requires its own copy of this module)
-local atk = {kind = nil, at = nil, from = nil, target = nil, springs = newSprings(), seen = nil, lastState = nil}
+local atk = {kind = nil, at = nil, from = nil, target = nil, springs = newSprings(), seen = nil, lastState = nil,
+	keys = nil, rw = nil, last = nil} -- v1.6: keys / rw / last (see start)
 local leapS = {springs = newSprings(), w = 0, lockW = 0, phase = "none", lastAt = -math.huge, frill = false}
 local lockSmooth = 0
+local wakeLegW, wakeGroundW, plantSmooth = 0, 1, 0 -- v1.6: p_wake's leg ownership / ground-lock weight, planted-feet push
 local frill = {open = false, t = 9, parts = nil, lastS = nil, sac = 1}
 local fk -- {FootL = chain, FootR = chain, scale = s, ok = bool}
 
@@ -435,6 +784,13 @@ local function footLow(motors, hrpCF, pose)
 		end
 	end
 	return low
+end
+local function footFwd(motors, hrpCF, pose) -- v1.6: the ankles' mean offset along the HRP's look axis
+	local sum = 0
+	for _, sn in ipairs({"FootL", "FootR"}) do
+		sum += (chainCF(motors, hrpCF, fk[sn], pose).Position - hrpCF.Position):Dot(hrpCF.LookVector)
+	end
+	return sum / 2
 end
 local function ensureFK(model, motors, hrp)
 	local sc = model:IsA("Model") and model:GetScale() or 1
@@ -610,9 +966,10 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 	else
 		biteAt, dartAt, src = num(model:GetAttribute("DiloBiteAt")), num(model:GetAttribute("DiloDartAt")), "server"
 	end
-	local function start(kind, at)
+	local function start(kind, at, keys, rw)
 		atk.from = atk.target or keyPose("ZERO")
 		atk.kind, atk.at = kind, at
+		atk.keys, atk.rw, atk.last = keys, rw, kind -- v1.6: a rework track's keys (seconds) + timing; nil for the others
 	end
 	if atk.seen == nil then
 		atk.seen = {bite = biteAt, dart = dartAt, coil = num(model:GetAttribute("DiloCoilAt"))}
@@ -639,6 +996,7 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 		end
 	end
 	-- v1.2: the mecha part moves (server stamps, every client)
+	local rwOn = reworkOn(model) -- v1.6
 	if not tested then
 		if partSeen == nil then
 			partSeen = {}
@@ -649,20 +1007,55 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 			local pressAt = num(model:GetAttribute("DiloJetsPredictedAt")) -- v1.4
 			local isPress = ps[2] == "DiloJetsPredictedAt"
 			local ownPress = ps[2] == "DiloJetsAt" and at and pressAt and at - pressAt > -0.05 and at - pressAt < 1 and jetsInstant(model)
+			local skip = RW_PLANT[ps[1]] == true and not rwOn -- v1.6: p_nova / p_blast only with the switch on
+			if rwOn and at and (ps[1] == "p_spine" or ps[1] == "p_pump") then -- v1.6: a rework press never also plays the old move
+				local ra = num(model:GetAttribute(ps[1] == "p_spine" and "DiloNovaAt" or "DiloBlastAt"))
+				if ra and at - ra > -0.05 and at - ra < 1.5 then skip = true end
+			end
 			if at and at ~= partSeen[ps[2]] and partPosesOn(model) and ctx.serverNow - at < 1.5 and not ownPress
 				and (isPress and jetsInstant(model) or not isPress)
-				and not (ps[1] == "p_jets" and not isPress and model:GetAttribute("DiloJetsResult") ~= "dash") then start(ps[1], at) end -- v1.3: jets only on a dash
+				and not (ps[1] == "p_jets" and not isPress and model:GetAttribute("DiloJetsResult") ~= "dash") and not skip then -- v1.3: jets only on a dash
+				if rwOn and ps[1] == "p_jets" and model:GetAttribute("DiloWakeOn") == true then -- v1.6: Venom Wake, not p_jets
+					start("p_wake", at, wakeTrack(model, isPress))
+				elseif ps[1] == "p_nova" then
+					start("p_nova", at, novaTrack(model))
+				elseif ps[1] == "p_blast" then
+					start("p_blast", at, blastTrack(model))
+				else
+					start(ps[1], at)
+				end
+			elseif rwOn and ownPress and at ~= partSeen[ps[2]] and model:GetAttribute("DiloWakeOn") == true
+				and model:GetAttribute("DiloJetsResult") == "dash" and (atk.kind == "p_jets" or atk.kind == "p_wake") and atk.at == pressAt then
+				-- v1.6: the server's stamp for the owner's press: a Venom Wake dash (DiloWakeOn may only arrive now, on the first
+				-- dash), timed by the server's DiloJetsTime; the track keeps its start and pose
+				atk.kind = "p_wake"
+				atk.keys, atk.rw = wakeTrack(model, true)
+			end
 			partSeen[ps[2]] = at
+		end
+		if (atk.kind == "p_nova" or atk.kind == "p_blast") and atk.at then -- v1.6: cut short on the server: the release
+			local pre = atk.kind == "p_nova" and "DiloPartSpine" or "DiloPartPump"
+			local ra = num(model:GetAttribute(pre .. "ServerResultAt"))
+			if model:GetAttribute(pre .. "ServerResult") == "cancelled" and ra and ra > atk.at + 0.01 then start("release", ctx.serverNow) end
 		end
 	end
 	local tg
 	local t = atk.at and max(0, ctx.serverNow - atk.at) or 0
+	local rwF, legT, groundW, hop = nil, 0, 1, 0 -- v1.6: film frame, p_wake's leg ownership / ground lock / hover
 	if atk.kind then
-		local keys = TRACKS[trackKey(model, atk.kind)] -- v1.1: the picked versions
-		if atk.kind ~= "coil" and t > keys[#keys][1] then
-			atk.kind, atk.at = nil, nil
+		local keys = atk.keys or TRACKS[trackKey(model, atk.kind)] -- v1.1: the picked versions; v1.6: a rework track's own
+		if keys == nil or (atk.kind ~= "coil" and t > keys[#keys][1]) then
+			atk.kind, atk.at, atk.keys, atk.rw = nil, nil, nil, nil
 		else
 			tg = sample(keys, t, atk.from)
+			if atk.rw and atk.kind == "p_wake" then -- v1.6
+				rwF = wakeFrame(t, atk.rw.tl, atk.rw.T)
+				legT, groundW, hop = wakeLegs(rwF), wakeGround(rwF), wakeHop(rwF)
+			elseif atk.rw and atk.kind == "p_nova" then
+				rwF = novaFrame(t, atk.rw.W, atk.rw.G)
+			elseif atk.rw and atk.kind == "p_blast" then
+				rwF = blastFrame(t, atk.rw.W)
+			end
 			if atk.kind == "coil" and st == "armed" then
 				for _, n in ipairs({"Neck", "Head"}) do
 					local v = tg.a[n] or {0, 0, 0}
@@ -692,17 +1085,37 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 	if not tested and (tg or not atk.springs.settled) then
 		aOut = springStep(atk.springs, tg or keyPose("ZERO"), ctx.dt, false)
 	end
+	if aOut and rwF and atk.kind == "p_nova" then -- v1.6: the brace shiver (film 0.8 sin(2.9 f), f20 - f26), after the springs
+		local e = EASE.io(clamp((rwF - 20) / 2, 0, 1)) * (1 - EASE.io(clamp((rwF - 24) / 2, 0, 1)))
+		if e > 0 then
+			local sh = 0.8 * sin(2.9 * rwF) * e
+			aOut.a.RootJoint[1] += sh
+			aOut.a.LegL[1] -= sh -- the feet stay planted (Leg p -= Root p)
+			aOut.a.LegR[1] -= sh
+		end
+	end
+	if not tested then -- v1.6: p_wake owns the legs (no walk cycle under the burst / brake), then hands them back
+		if legT > wakeLegW then wakeLegW = legT else wakeLegW += (legT - wakeLegW) * min(1, ctx.dt * 8) end
+		if wakeLegW < 0.001 then wakeLegW = 0 end
+		wakeGroundW = atk.kind == "p_wake" and groundW or 1
+	end
 	if not tested then
 		local nm = atk.kind == "coil" and (st == "armed" and "armed" or "coil") or atk.kind or "none"
 		if atk.kind == "coil" and not ctx.isOwner then nm ..= ":server" end -- v1.1
+		nm = RW_STATE[nm] or nm -- v1.6: "nova" / "blast" / "wake"
 		show("DiloPoseState", nm)
-		show("DiloPoseSet", DiloPose.Version) -- v1.5 (was "1.4")
+		show("DiloPoseSet", rwOn and DiloPose.Version or "1.5") -- v1.5 (was "1.4"); v1.6: "1.5" with the rework switch off
+		if rwOn then show("DiloPoseFilmFrame", rwF and math.floor(rwF * 10 + 0.5) / 10 or -1) end -- v1.6
 	end
 	show("DiloPoseSource", src)
 	show("DiloLeapPhase", leapS.phase)
 	if aOut then
 		for n, v in pairs(aOut.a) do
-			if motors[n] then pose[n] = (pose[n] or CFrame.identity) * rot(v) end
+			if motors[n] then
+				local base = pose[n] or CFrame.identity
+				if wakeLegW > 0 and LEG_JOINTS[n] then base = base:Lerp(CFrame.identity, wakeLegW) end -- v1.6: p_wake's legs
+				pose[n] = base * rot(v)
+			end
 		end
 	end
 	-- frill + sac
@@ -714,6 +1127,8 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 			if partPosesOn(model) then -- v1.2: the part moves' hood windows
 				if (atk.kind == "p_gatling" and t >= 0.1 and t < 1.6) or (atk.kind == "p_spine" and t >= 0.08 and t < 1.22) then want = true end
 				if atk.kind == "p_hiss" and t >= 0.15 and t < 1.4 then want = true end -- v1.3
+				if atk.rw and atk.kind == "p_nova" and t >= 0.08 and t < atk.rw.W + atk.rw.G + 0.5 then want = true end -- v1.6
+				if atk.rw and atk.kind == "p_blast" and t >= atk.rw.W - 0.05 and t < atk.rw.W + 0.9 then want = true end -- v1.6
 				local oa, ou = num(model:GetAttribute("DiloOverdriveAt")), num(model:GetAttribute("DiloOverdriveUntil"))
 				if oa and ou and ctx.serverNow >= oa + 0.6 and ctx.serverNow < ou then want = true end
 			end
@@ -745,7 +1160,8 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 	local sc = model:IsA("Model") and model:GetScale() or 2
 	local fwd = (aOut and aOut.fwd or 0) * sc / 2
 	local aw = (atk.kind ~= nil or not atk.springs.settled) and 1 - clamp(ctx.moveW or 0, 0, 1) or 0 -- moving: WalkPose's feet
-	local lockT = s.DiloGroundLockEnabled and max(aw, leapS.lockW) or 0
+	-- v1.6: while p_wake owns the legs its film "ground" weight replaces the walk-blend one (off in the burst: the hover)
+	local lockT = s.DiloGroundLockEnabled and max(aw * (1 - wakeLegW), wakeLegW * wakeGroundW, leapS.lockW) or 0
 	lockSmooth += (lockT - lockSmooth) * min(1, ctx.dt * 20)
 	if lockSmooth < 0.001 then lockSmooth = 0 end
 	local up = 0
@@ -753,6 +1169,15 @@ function DiloPose.top(model, pose, motors, hrp, ctx)
 		local hrpCF = hrp.CFrame
 		local d = footLow(motors, hrpCF, {}) - footLow(motors, hrpCF, pose)
 		up = clamp(d, -3 * sc / 2, 3 * sc / 2) * lockSmooth
+	end
+	up += hop * sc / 2 -- v1.6: p_wake's hover (0 otherwise)
+	-- v1.6: planted feet for p_nova / p_blast (and their settle): the root push takes back the ankles' forward drift
+	local plantT = (RW_PLANT[atk.kind or ""] or (atk.kind == nil and RW_PLANT[atk.last or ""])) and s.DiloGroundLockEnabled and aw or 0
+	plantSmooth += (plantT - plantSmooth) * min(1, ctx.dt * 20)
+	if plantSmooth < 0.001 then plantSmooth = 0 end
+	if plantSmooth > 0 and ensureFK(model, motors, hrp) then
+		local hrpCF = hrp.CFrame
+		fwd += clamp(footFwd(motors, hrpCF, {}) - footFwd(motors, hrpCF, pose), -2 * sc / 2, 2 * sc / 2) * plantSmooth
 	end
 	show("DiloGroundShift", math.floor(up * 10 + 0.5) / 10)
 	if fwd ~= 0 or up ~= 0 then

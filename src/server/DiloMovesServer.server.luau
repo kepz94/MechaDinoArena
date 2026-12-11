@@ -951,6 +951,7 @@ local function segGap(p, a, b) -- flat distance from p to the segment a-b
 end
 botHook(jetsRemote):Connect(function(player, stamp, moveDir)
 	if reworkWake and reworkOn("Wake") then return reworkWake(player, stamp, moveDir) end -- v1.21: Venom Wake
+	if player.Character and player.Character:GetAttribute("DiloWakeOn") ~= nil then player.Character:SetAttribute("DiloWakeOn", nil) end -- v1.21: switch off -> the 1.20 dash and its FX / pose
 	local c0 = player.Character
 	if c0 then jetsPublish(c0, now()) end
 	if moveDir ~= nil and (typeof(moveDir) ~= "Vector3" or moveDir ~= moveDir) then
@@ -1301,7 +1302,8 @@ script:SetAttribute("DiloMovesServerVersion", "1.21") -- v1.21 Dilo Parts Rework
 --   before DiloJetsAt. The trail runs on every dash for DiloPartJetsTrail (5) s from the dash's end (no step rule): every
 --   TRAIL_TICK each enemy root within TRAIL_WIDTH x scale / 2 of the segment (flat, 12 up / down) gets dart venom and the
 --   slow DiloPartJetsSlowMul (0.7) until now + TRAIL_TICK + DiloPartJetsSlowTime (1) s (= on it + 1 s), with DiloWakeSlowUntil +
---   DiloWakeSlowAt on it (FX).
+--   DiloWakeSlowAt on it (FX). With DiloReworkWakeEnabled off, a jets request clears DiloWakeOn (nil) first, so the old jets FX / pose
+--   play again.
 -- Stamps: see the plan's "Stamp contract" (DiloNova*, DiloBlast*, DiloJets* + DiloWakeOn). Diagnostics: script DiloReworkNovas,
 --   DiloReworkBlasts, DiloReworkWakes, DiloReworkHits (spines that dealt damage), DiloReworkSlows, DiloReworkHeals, DiloReworkDazes.
 do

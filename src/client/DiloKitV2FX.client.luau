@@ -37,12 +37,17 @@
 --   Dhiss, Dspine, Dpump, Djets, Dover, Dscope, Hood, Hide); a part turned off puts its kit back to the rest look.
 -- Diagnostics (LocalPlayer): DiloKitFXVersion, DiloKitFXChars (Dilos drawn), DiloKitFXEvents (count), DiloKitFXLast
 --   ("<key>:<event>").
+-- v1.1 (Dilo Parts Rework v1.0, MDA-643, plan docs/plans/DILO_PARTS_REWORK_v1.0.md "Stamp contract"): Venom Wake keeps the jets
+--   stamps (DiloJetsAt / From / To / Time), so while the Dilo's DiloWakeOn is true (written before each Venom Wake dash's
+--   DiloJetsAt) the Tail Booster's heat-up and its "djets:dash" note are skipped for that dash (DiloReworkFX 1.0 draws the Venom
+--   Ramjets). Switch: script attribute DiloKitFXWakeSkipEnabled (default true, read every frame; false = 1.0).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 skip the Tail Booster heat while DiloWakeOn (Venom Wake)
 local player = Players.LocalPlayer
 player:SetAttribute("DiloKitFXVersion", VERSION)
 if script:GetAttribute("DiloKitFXEnabled") == nil then script:SetAttribute("DiloKitFXEnabled", true) end
@@ -50,6 +55,7 @@ local FLAGS = {"Dgatling", "Dmortar", "Dhiss", "Dspine", "Dpump", "Djets", "Dove
 for _, k in ipairs(FLAGS) do
 	if script:GetAttribute("DiloKitFX" .. k .. "Enabled") == nil then script:SetAttribute("DiloKitFX" .. k .. "Enabled", true) end
 end
+if script:GetAttribute("DiloKitFXWakeSkipEnabled") == nil then script:SetAttribute("DiloKitFXWakeSkipEnabled", true) end -- v1.1
 local function on(flag)
 	return script:GetAttribute("DiloKitFXEnabled") ~= false and script:GetAttribute("DiloKitFX" .. flag .. "Enabled") ~= false
 end
@@ -362,6 +368,7 @@ local function jetsStep(st, box, dt, t)
 	local char = st.char
 	local at = since(char, "DiloJetsAt")
 	local dash = char:GetAttribute("DiloJetsResult") == "dash"
+	if dash and char:GetAttribute("DiloWakeOn") == true and script:GetAttribute("DiloKitFXWakeSkipEnabled") ~= false then dash = false end -- v1.1
 	local D = num(char, "DiloJetsDelay") or 0.1
 	local T = num(char, "DiloJetsTime") or 0.3
 	local u = t - at
