@@ -1145,3 +1145,31 @@ script:SetAttribute("TenoAttackServerVersion", "1.14") -- v1.14 Front Claws slow
 --   the Claw Slam stays TenoClawSlamDamage (14). Switch: script attribute TenoClawSlamFrontClawsEnabled (default true, read per
 --   hit; false = 1.13).
 if script:GetAttribute("TenoClawSlamFrontClawsEnabled") == nil then script:SetAttribute("TenoClawSlamFrontClawsEnabled", true) end
+script:SetAttribute("TenoAttackServerVersion", "1.15") -- v1.15 no scratch / Claw Slam / tail slam while burrowed
+-- v1.15 (MDA-634, plan docs/plans/TENO_PARTS_v2.0.md Task 5; TenoMovesServer 1.25 Drill Burrow): while the character's TenoDrillState
+--   is not "" (lock / dive / under) a scratch (the Claw Slam) or a slam release does nothing: TenoAttackServerResult "burrowed"
+--   (setResult), the hold is cleared (TenoHoldSince 0). doScratch / doSlam are wrapped; their bodies and onRemote are unchanged.
+--   Switch: script attribute TenoAttackDrillGuardEnabled (default true, read per request; false = 1.14).
+if script:GetAttribute("TenoAttackDrillGuardEnabled") == nil then script:SetAttribute("TenoAttackDrillGuardEnabled", true) end
+do
+	local function burrowed(char)
+		return script:GetAttribute("TenoAttackDrillGuardEnabled") ~= false and (char:GetAttribute("TenoDrillState") or "") ~= ""
+	end
+	local doScratchV114, doSlamV114 = doScratch, doSlam
+	doScratch = function(player, char, st, t, stamp)
+		if burrowed(char) then
+			char:SetAttribute("TenoHoldSince", 0)
+			setResult(char, "burrowed", t)
+			return
+		end
+		return doScratchV114(player, char, st, t, stamp)
+	end
+	doSlam = function(player, char, st, t, hold)
+		if burrowed(char) then
+			char:SetAttribute("TenoHoldSince", 0)
+			setResult(char, "burrowed", t)
+			return
+		end
+		return doSlamV114(player, char, st, t, hold)
+	end
+end

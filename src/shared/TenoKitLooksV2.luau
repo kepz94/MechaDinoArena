@@ -1,4 +1,4 @@
--- TenoKitLooksV2 v1.2 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/teno_kit_v1.0/scripts:
+-- TenoKitLooksV2 v1.3 (Mecha Dino Arena) — GENERATED from the Blender kit designs (docs/mockups/teno_kit_v1.0/scripts:
 -- t0_scene.py + d_teno.py, exported by tools/teno_kit/t_export.py to teno_kit_spec.json, converted by tools/teno_kit/conv.py
 -- to this module). Kepu 2026-12-07 19:12 "Next" -> mockup docs/mockups/teno_kit_v1.0 (Teno Kit v1.0, artifact
 -- FKo7FxS8teST5hdLwx2WsS) -> 21:05 "Build". Do not edit the PIECES by hand: change the Blender design, re-export. Same row
@@ -386,6 +386,19 @@ if M.TENO_V2_DRILL then
 		M.PIECES[#M.PIECES + 1] = pc
 	end
 	M.Version = "1.2"
+end
+
+-- v1.3 Teno Parts v2.0 build 2 (MDA-634 / MDA-635; mockup v0.6 A Nose Dive: the locked drill spins): an empty "TL_Spin" (rig) on the
+--   snout axis at the chuck (Head, the chuck's frame: local X = the snout direction), and every "tdrillLock" piece but TL_Chuck /
+--   TL_ChuckRing hangs on it (rig "TL_Spin"), so M.dress makes KitGroup_TL_Spin + Weld KitJoint_TL_Spin (KitRestC0) and the client
+--   spins the bit about X while it is locked (TenoMovesFX 1.11). Switch: M.TENO_V2_DRILL_SPIN (true; false = 1.2, no rig).
+M.TENO_V2_DRILL_SPIN = true
+if M.TENO_V2_DRILL and M.TENO_V2_DRILL_SPIN then
+	table.insert(M.PIECES, {k = "tdrillLock", n = "TL_Spin", t = "E", seg = "Head", c = {0, -1.044, -14.2632, 0, 0, 1, -.375, .927, 0, -.927, -.375, 0}})
+	for _, pc in ipairs(M.PIECES) do
+		if pc.k == "tdrillLock" and pc.t ~= "E" and pc.n ~= "TL_Chuck" and pc.n ~= "TL_ChuckRing" then pc.rig = "TL_Spin" end
+	end
+	M.Version = "1.3"
 end
 
 local MAT = {M = Enum.Material.Metal, S = Enum.Material.SmoothPlastic, N = Enum.Material.Neon, G = Enum.Material.Glass, F = Enum.Material.SmoothPlastic}

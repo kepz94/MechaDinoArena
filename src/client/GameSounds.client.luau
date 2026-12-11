@@ -189,6 +189,11 @@ VERSION = "1.21" -- v1.21 the Troodon's buttons on their beats (round 20 picks)
 VERSION = "1.22" -- v1.22 no point lines in Team Deathmatch
 VERSION = "1.23" -- v1.23 Free for All
 VERSION = "1.24" -- v1.24 Teno Fault Line + Saw Claw sounds (Teno Parts v2.0)
+VERSION = "1.25" -- v1.25 Teno Drill Burrow sounds (Teno Parts v2.0 build 2)
+-- v1.25 (Teno Parts v2.0 build 2, MDA-634 / MDA-636; TenoMovesServer 1.25): Drill Burrow on its beats, reusing the Teno's own clips
+--   (no new audio): tndrilllock (tngrabwind's, 0.6) on TenoDrillStartedAt, tndrilldive (tnleapland's, 0.8) on TenoDrillUnderAt,
+--   tndrillsurface (tnmortarboom's, 0.9) on TenoDrillUpAt at TenoDrillUpPos (ability range). Switch: script attribute
+--   GameSoundsTenoDrillEnabled (default true, read at each stamp; GameSoundsTenoBeatsEnabled off silences them too).
 -- v1.24 (Teno Parts v2.0 build 1, MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; TenoMovesServer 1.24): Teno parts on their
 --   beats like 1.10, reusing the Teno's own clips (no new audio): tnfaultlift (tnstomprear's clip, 0.5) on TenoFaultStartedAt,
 --   tnfaultsmash (tnstompsmash's, 0.9) on TenoFaultAt, tnfaultrumble (tnmortarboom's, 0.7) at TenoFaultAt + reach / speed at the end
@@ -420,6 +425,12 @@ end
 for e, v in pairs({tnfaultlift = {"105601397792894", 0.5}, tnfaultsmash = {"131108377319807", 0.9}, -- v1.24
 	tnfaultrumble = {"114145194421823", 0.7}, tnsawwind = {"77520438511156", 0.6}, tnsawthrow = {"132641824036451", 0.8},
 	tnsawhit = {"131540155210065", 0.8}, tnsawcatch = {"104230393846785", 0.7}}) do
+	table.insert(EVENTS, e)
+	IDS[e], VOL[e] = v[1], v[2]
+	TENO_PART[e] = true
+end
+for e, v in pairs({tndrilllock = {"77520438511156", 0.6}, tndrilldive = {"129593000710169", 0.8}, -- v1.25
+	tndrillsurface = {"114145194421823", 0.9}}) do
 	table.insert(EVENTS, e)
 	IDS[e], VOL[e] = v[1], v[2]
 	TENO_PART[e] = true
@@ -871,6 +882,13 @@ local function hookTeno(m)
 		if v2() and typeof(p) == "Vector3" then partAt("tnsawhit", p, t) end
 	end)
 	on("TenoSawCaughtAt", function(t) if v2() and m:GetAttribute("TenoSawEnd") == "caught" then partAt("tnsawcatch", m, t) end end)
+	local function vd() return script:GetAttribute("GameSoundsTenoDrillEnabled") ~= false end -- v1.25: Drill Burrow
+	on("TenoDrillStartedAt", function(t) if vd() then partAt("tndrilllock", m, t) end end)
+	on("TenoDrillUnderAt", function(t) if vd() then partAt("tndrilldive", m, t) end end)
+	on("TenoDrillUpAt", function(t)
+		local p = m:GetAttribute("TenoDrillUpPos")
+		if vd() then partAt("tndrillsurface", typeof(p) == "Vector3" and p or m, t) end
+	end)
 	on("JumpStartedAt", function(t) -- Hydraulic Leap on JUMP: the lift-off after the crouch
 		if m:GetAttribute("TenoLeapOnJump") == true and m:GetAttribute("TenoLeapEnabled") == true then
 			partAt("tnleaplaunch", m, t + n("JumpWindup", 0.12))

@@ -465,6 +465,48 @@ for _, a in ipairs({"TrooStatFeetRun", "TrooTrailUntil", "TrooTrailMul"}) do -- 
 	char:GetAttributeChangedSignal(a):Connect(apply)
 end
 char:SetAttribute("SprintTestVersion", "1.25") -- v1.25
+-- v1.26 (Teno Parts v2.0 build 2, MDA-634, plan docs/plans/TENO_PARTS_v2.0.md; TenoMovesServer 1.25 Drill Burrow; Kepu 2026-12-10
+--   13:10 "1.5x run, 2.6 s" + "Steer with the stick"): while the character's TenoDrillUnderUntil (server time) is ahead, the speed is
+--   the run speed (MoveRunSpeed, with or without the run key, as the Servo Dash) x TenoDrillRunMul (clamped 1..3) with the other
+--   multipliers; MoveSpeedParts adds "drill". The stick / keys steer it as running does (no input = no travel). Jumping is off while
+--   underground (Humanoid Jumping state disabled, given back at the end). Re-applied when the stamps change and at the end.
+--   Switch: script attribute SprintTestDrillEnabled (default true, read at each apply; false = 1.25).
+if script:GetAttribute("SprintTestDrillEnabled") == nil then script:SetAttribute("SprintTestDrillEnabled", true) end
+do
+	local function drilling()
+		return script:GetAttribute("SprintTestDrillEnabled") ~= false
+			and (tonumber(char:GetAttribute("TenoDrillUnderUntil")) or 0) > workspace:GetServerTimeNow()
+	end
+	local partSpeedV125 = partSpeed
+	partSpeed = function()
+		local mul, names, ends = partSpeedV125()
+		if drilling() then
+			local run = tonumber(char:GetAttribute("MoveRunSpeed")) or DEFAULTS.MoveRunSpeed
+			local cur = hum.WalkSpeed -- apply() has set the chosen speed x the debuff, before the part multipliers
+			local toRun = (cur > 1e-3) and (run * (select(1, debuffSpeed()))) / cur or 1
+			mul *= toRun * math.clamp(tonumber(char:GetAttribute("TenoDrillRunMul")) or 1, 1, 3)
+			names = (names == "none" and "" or names .. "+") .. "drill"
+			table.insert(ends, tonumber(char:GetAttribute("TenoDrillUnderUntil")))
+		end
+		return mul, names, ends
+	end
+	local jumpOff = false
+	local function jumpRule()
+		local d = drilling()
+		if d ~= jumpOff then
+			jumpOff = d
+			hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, not d)
+		end
+		if d then
+			local u = tonumber(char:GetAttribute("TenoDrillUnderUntil")) or 0
+			task.delay(math.max(0, u - workspace:GetServerTimeNow()) + 0.03, function() if char.Parent then jumpRule() apply() end end)
+		end
+	end
+	for _, a in ipairs({"TenoDrillUnderUntil", "TenoDrillRunMul"}) do
+		char:GetAttributeChangedSignal(a):Connect(function() jumpRule() apply() end)
+	end
+	char:SetAttribute("SprintTestVersion", "1.26")
+end
 apply()
 
 local function cleanup()

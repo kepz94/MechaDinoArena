@@ -203,6 +203,9 @@ VERSION = "1.44" -- v1.44 pre-match padlocks
 VERSION = "1.45" -- v1.45 island spawn padlocks
 VERSION = "1.46" -- v1.46 Micro Missiles tile
 VERSION = "1.47" -- v1.47 Teno Fault Line + Saw Claw tiles
+VERSION = "1.48" -- v1.48 Teno Drill Burrow tile
+-- v1.48 (Teno Parts v2.0 build 2, MDA-634; TenoMovesServer 1.25): TIMED_PARTS.tdrill = "TenoDrill" (recharge fill from TenoDrillReadyAt,
+--   set at the surface); UNTIL_ATTR.tdrill = "TenoDrillUnderUntil" (the tile reads active with the seconds left while underground). Switch: script attribute AbilityBarTenoDrillEnabled (default true, read at start; false = 1.47).
 -- v1.47 (Teno Parts v2.0, MDA-636; TenoMovesServer 1.24): TIMED_PARTS.tfault = "TenoFault", TIMED_PARTS.tsaw = "TenoSaw" (recharge
 --   fill + seconds from <Prefix>ReadyAt / <Prefix>Cooldown). Switch: script attribute AbilityBarTenoV2Enabled (default true, read at
 --   start; false = 1.46).
@@ -363,6 +366,7 @@ if script:GetAttribute("AbilityBarCruiseEnabled") == nil then script:SetAttribut
 if script:GetAttribute("AbilityBarCruiseEnabled") ~= false then TIMED_PARTS.cmissile = "Cruise" end -- v1.43
 if script:GetAttribute("AbilityBarMicroEnabled") ~= false then TIMED_PARTS.mmissile = "Micro" end -- v1.46
 if script:GetAttribute("AbilityBarTenoV2Enabled") ~= false then TIMED_PARTS.tfault, TIMED_PARTS.tsaw = "TenoFault", "TenoSaw" end -- v1.47
+if script:GetAttribute("AbilityBarTenoDrillEnabled") ~= false then TIMED_PARTS.tdrill, UNTIL_ATTR.tdrill = "TenoDrill", "TenoDrillUnderUntil" end -- v1.48
 if script:GetAttribute("AbilityBarSapChargesEnabled") ~= false and script:GetAttribute("AbilityBarTrooPartsEnabled") ~= false then
 	CHARGE_ATTR.osapwall = {"TrooPartSapLeft", "TrooPartSapCharges"} -- v1.41
 end

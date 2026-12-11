@@ -55,6 +55,9 @@ VERSION = "1.5" -- v1.5 "Fault Line" / "Saw Claw" (Teno Parts v2.0)
 --   Switch: script attribute KillFeedTenoV2LabelsEnabled (default true, read at start; false = the fallback "Faultline" / "Sawclaw").
 if script:GetAttribute("KillFeedTenoV2LabelsEnabled") == nil then script:SetAttribute("KillFeedTenoV2LabelsEnabled", true) end
 if script:GetAttribute("KillFeedTenoV2LabelsEnabled") ~= false then HOW.faultline, HOW.sawclaw = "Fault Line", "Saw Claw" end
+VERSION = "1.6" -- v1.6 "Drill Burrow" (Teno Parts v2.0 build 2)
+-- v1.6 (MDA-634; TenoMovesServer 1.25): KilledWith "drillburrow" -> "Drill Burrow". Same switch as 1.5 (KillFeedTenoV2LabelsEnabled).
+if script:GetAttribute("KillFeedTenoV2LabelsEnabled") ~= false then HOW.drillburrow = "Drill Burrow" end
 
 script:SetAttribute("KillFeedServerVersion", VERSION)
 if script:GetAttribute("KillFeedEnabled") == nil then script:SetAttribute("KillFeedEnabled", true) end

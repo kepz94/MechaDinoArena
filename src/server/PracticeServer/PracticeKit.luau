@@ -719,6 +719,14 @@ if M.TENO_V2 and not M.PARTS.tfault then
 	M.PARTS.tfault = {remote = "DinoTenoFaultRequest", server = "TenoMovesServer", kind = "ranged", args = "dirPoint", minR = 0, maxR = 40, cd = 12}
 	M.PARTS.tsaw = {remote = "DinoTenoSawRequest", server = "TenoMovesServer", kind = "ranged", args = "dirPoint", minR = 0, maxR = 50, cd = 9}
 end
+-- v1.9 (Teno Parts v2.0 build 2, MDA-634 / MDA-637; SkillTree 2.2, TenoMovesServer 1.25): tdrill (Drill Burrow) for bots as a "defend"
+--   part (a stamp press: the bot burrows, immune and hidden, and surfaces by itself after TenoDrillTime with the burst; bots get no
+--   underground speed: their WalkSpeed is PracticeBrain's), cd 14. Switch: M.TENO_DRILL (true; false = 1.8).
+M.TENO_DRILL = true
+M.Version = "1.9" -- v1.9 Drill Burrow for bots (1.8 = Fault Line + Saw Claw)
+if M.TENO_V2 and M.TENO_DRILL and not M.PARTS.tdrill then
+	M.PARTS.tdrill = {remote = "DinoTenoDrillRequest", server = "TenoMovesServer", kind = "defend", args = "stamp", cd = 14}
+end
 
 function M.init(d)
 	deps = d or {}

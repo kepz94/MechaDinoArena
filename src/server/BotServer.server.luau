@@ -415,6 +415,11 @@ VERSION = "1.29" -- v1.29 tree toss landing skips trees (MDA-621)
 -- v1.27 (MDA-353) Sap Wall: a live Sap Wall on the attacker (or splash centre) -> target line stops the hit (ServerStorage.DinoArcade
 --   SapWallBlock.between). Switch: script attribute BotServerSapWallEnabled (default true, read at each hit). Diagnostics: script
 --   BotServerSapWallBlocks (count), BotServerSapWallBlockedAt (server time).
+VERSION = "1.30" -- v1.30 a burrowed Teno is hidden
+-- v1.30 (Teno Parts v2.0 build 2, MDA-634, plan docs/plans/TENO_PARTS_v2.0.md "Burrow hiding"; TenoMovesServer 1.25): in the "who is
+--   hidden" pass, a player whose character TenoDrillUnder is true (Drill Burrow, underground) is Hidden (HiddenReason "burrow"),
+--   whatever the grass says, so bots don't pick it and drop it after BotHiddenLoseTime, as any hidden player. Switch: script
+--   attribute BotBurrowHiddenEnabled (default nil = on, read each tick; false = 1.29).
 local sapBlocked do
 	local mod
 	sapBlocked = function(from, to)
@@ -3134,6 +3139,10 @@ while true do
 				hidden = inBush(thrp.Position)
 				if char:GetAttribute("HiddenReason") ~= "legacy" then char:SetAttribute("HiddenReason", "legacy") end
 				if char:GetAttribute("CoverHint") ~= false then char:SetAttribute("CoverHint", false) end
+			end
+			if get("BotBurrowHiddenEnabled") ~= false and char:GetAttribute("TenoDrillUnder") == true then -- v1.30: Drill Burrow
+				hidden = true
+				if char:GetAttribute("HiddenReason") ~= "burrow" then char:SetAttribute("HiddenReason", "burrow") end
 			end
 			if char:GetAttribute("Hidden") ~= hidden then char:SetAttribute("Hidden", hidden) end
 		end

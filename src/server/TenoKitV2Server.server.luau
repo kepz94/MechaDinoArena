@@ -51,6 +51,17 @@ if KIT_V2_PARTS then
 	KEYS.TPart_tfault = {key = "tfault", flag = "Tfault"}
 	KEYS.TPart_tsaw = {key = "tsaw", flag = "Tsaw"}
 end
+-- v1.2 Teno Parts v2.0 build 2 (MDA-634 / MDA-635; SkillTree 2.2 Drill Burrow live): TPart_tdrill -> "tdrill" (the three stowed drill
+--   thirds, TenoKitLooksV2 1.2) dressed and hidden like the others (switch TenoKitV2TdrillEnabled, default on), plus, in the same model,
+--   KitV2_tdrillLock (the assembled bit, TenoKitLooksV2 1.3, spin rig KitJoint_TL_Spin): every lock piece is held at Transparency 1
+--   with attribute KitV2LockT = the look's own value (0), so it is never seen until a client shows it locally for the lock
+--   (TenoMovesFX 1.11). Lab card for tdrill (the stowed look). Switch: script attribute TenoKitV2DrillEnabled (default true, read
+--   at start; false = 1.1). Diagnostic: character KitV2_tdrillLock ("on" / reason).
+script:SetAttribute("TenoKitV2ServerVersion", "1.2")
+if script:GetAttribute("TenoKitV2DrillEnabled") == nil then script:SetAttribute("TenoKitV2DrillEnabled", true) end
+local KIT_V2_DRILL = KIT_V2_PARTS and script:GetAttribute("TenoKitV2DrillEnabled") ~= false
+if KIT_V2_DRILL then KEYS.TPart_tdrill = {key = "tdrill", flag = "Tdrill"} end
+if script:GetAttribute("TenoKitV2TdrillEnabled") == nil then script:SetAttribute("TenoKitV2TdrillEnabled", true) end
 for _, f in ipairs({"Tgrab", "Tmortar", "Tstomp", "Tbellow", "Tchallenge", "Tleap", "Tmud", "Lab", "Move"}) do
 	if script:GetAttribute("TenoKitV2" .. f .. "Enabled") == nil then script:SetAttribute("TenoKitV2" .. f .. "Enabled", true) end
 end
@@ -130,6 +141,22 @@ AFTER.tmud = function(model, box)
 	for _, p in ipairs(rolePieces(model, "disc")) do moveTo(p, w) end
 end
 
+if KIT_V2_DRILL then -- v1.2: the assembled bit, hidden until a client shows it
+	AFTER.tdrill = function(model, box)
+		local K = kit()
+		local char = model.Parent
+		if not (K and char) or model:FindFirstChild("KitV2_tdrillLock") then return end
+		local lock, why = K.dress(char, "tdrillLock", model, {})
+		if not lock then char:SetAttribute("KitV2_tdrillLock", why or "fail") return end
+		for _, d in ipairs(lock:GetDescendants()) do
+			if d:IsA("BasePart") and not d.Name:find("^KitGroup_") then
+				d:SetAttribute("KitV2LockT", d.Transparency)
+				d.Transparency = 1
+			end
+		end
+		char:SetAttribute("KitV2_tdrillLock", "on")
+	end
+end
 local function dressModel(char, model)
 	local spec = KEYS[model.Name]
 	if not spec then return end
@@ -177,6 +204,7 @@ end
 local CARD_IDS = {tgrab = "TPart_tgrab", tmortar = "TPart_tmortar", tstomp = "TPart_tstomp", tbellow = "TPart_tbellow",
 	tchallenge = "TPart_tchallenge", tleap = "TPart_tleap", tmud = "TPart_tmud"}
 if KIT_V2_PARTS then CARD_IDS.tfault, CARD_IDS.tsaw = "TPart_tfault", "TPart_tsaw" end -- v1.1
+if KIT_V2_DRILL then CARD_IDS.tdrill = "TPart_tdrill" end -- v1.2
 local cardsDone = {}
 local function mannequin()
 	local da = ServerStorage:FindFirstChild("DinoArcade")

@@ -117,6 +117,7 @@ VERSION = "1.12" -- v1.12 LEVEL UP reads +1 POINT
 VERSION = "1.13" -- v1.13 Micro Missiles ability card (Raptor Kit v1.0 pass 3): SC_INFO.mmissile (ATTACK), no switch (a card line only)
 VERSION = "1.14" -- v1.14 Teno Bruiser: the hatch card's first Teno attack is the Claw Slam (see the v1.14 line under SC_ATK)
 VERSION = "1.15" -- v1.15 Teno Parts v2.0 ability cards: SC_INFO.tfault / tsaw (ATTACK), no switch (card lines only)
+VERSION = "1.16" -- v1.16 Drill Burrow card: SC_INFO.tdrill (MOVE; SkillTree 2.2), no switch (card line only)
 -- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
 --   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
@@ -1167,6 +1168,8 @@ SC_INFO.mmissile = {"ATTACK", "Your shoulder pod fires 4 homing missiles at the 
 -- v1.15 Teno Parts v2.0 (MDA-636; SkillTree 2.1 effects): the new Teno parts' cards.
 SC_INFO.tfault = {"ATTACK", "Stamp your forefeet. A rock wave tears 40 studs ahead and slows every enemy it hits.", {{"DMG", "15"}, {"SLOW", "40% · 2 S"}, {"RANGE", "40"}, {"CD", "12 S"}}}
 SC_INFO.tsaw = {"ATTACK", "Throw your forearm saw. It curves out and back, hitting going out and coming back.", {{"DMG", "10 + 10"}, {"RANGE", "50"}, {"CD", "9 S"}}}
+-- v1.16 (MDA-634; SkillTree 2.2): Drill Burrow is live.
+SC_INFO.tdrill = {"MOVE", "Dive underground and steer. Tap again to burst up under enemies and knock them up.", {{"DMG", "10"}, {"SPEED", "1.5X RUN"}, {"UNDER", "2.6 S"}, {"CD", "14 S"}}}
 local function scHead(stats) -- the row's headline: DMG if any, else the first stat
 	for _, kv in ipairs(stats) do
 		if kv[1] == "DMG" then

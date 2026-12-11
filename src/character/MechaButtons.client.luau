@@ -415,6 +415,11 @@ VERSION = "1.55" -- v1.55 Micro Missiles button
 --   a normal press (the server picks the target). Switch: script attribute MechaButtonsMicroEnabled (default true, read at start;
 --   false = 1.54).
 VERSION = "1.56" -- v1.56 Teno Fault Line + Saw Claw buttons (Teno Parts v2.0)
+VERSION = "1.57" -- v1.57 Teno Drill Burrow button (Teno Parts v2.0 build 2)
+-- v1.57 (Teno Parts v2.0 build 2, MDA-636 / MDA-634; SkillTree 2.2, TenoMovesServer 1.25): TIMED_PARTS.tdrill = {"TenoDrill",
+--   "DinoTenoDrillRequest", "DRILL BURROW"}, a normal press (stamp); pressed again while underground it surfaces (the server
+--   decides). Lit / cooldown from TenoDrillEnabled / TenoDrillReadyAt (set at the surface) / TenoDrillCooldown as every timed part,
+--   so it stays lit while burrowed. Switch: script attribute MechaButtonsTenoDrillEnabled (default true, read at start; false = 1.56).
 -- v1.56 (Teno Parts v2.0 build 1, MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; SkillTree 2.1, TenoMovesServer 1.24):
 --   TIMED_PARTS.tfault = {"TenoFault", "DinoTenoFaultRequest", "FAULT LINE"}, TIMED_PARTS.tsaw = {"TenoSaw", "DinoTenoSawRequest",
 --   "SAW CLAW"}; a press fires (stamp, aimLook(cam)) (the body facing, else the camera look, as the Reaper Hook). Cooldown rings read
@@ -672,6 +677,10 @@ local TENO_V2_BTN = script:GetAttribute("MechaButtonsTenoV2Enabled") ~= false
 if TENO_V2_BTN then
 	TIMED_PARTS.tfault = {"TenoFault", "DinoTenoFaultRequest", "FAULT LINE"}
 	TIMED_PARTS.tsaw = {"TenoSaw", "DinoTenoSawRequest", "SAW CLAW"}
+end
+if script:GetAttribute("MechaButtonsTenoDrillEnabled") == nil then script:SetAttribute("MechaButtonsTenoDrillEnabled", true) end -- v1.57
+if TENO_V2_BTN and script:GetAttribute("MechaButtonsTenoDrillEnabled") ~= false then -- v1.57: Drill Burrow, a normal press (tap again = surface)
+	TIMED_PARTS.tdrill = {"TenoDrill", "DinoTenoDrillRequest", "DRILL BURROW"}
 end
 if SCOPE_BTN then TIMED_PARTS.dscope = {"DiloPartScope", "DinoDiloScopeRequest", "SNIPER SCOPE"} end -- v1.47
 if script:GetAttribute("MechaButtonsTrooEnabled") == nil then script:SetAttribute("MechaButtonsTrooEnabled", true) end -- v1.39

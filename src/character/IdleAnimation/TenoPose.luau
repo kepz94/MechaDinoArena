@@ -1,4 +1,4 @@
--- TenoPose v1.15 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
+-- TenoPose v1.16 (Mecha Dino Arena) — the Tenontosaurus' poses: rearing leap (J2), claw scratch, tail-slam wind-up (hold)
 -- and rear tail slam, for IdleAnimation 1.37. MDA-172, plan docs/plans/TENO_KIT_v1.0.md Tasks 4 + 7, mockup
 -- docs/mockups/teno_attacks_options.html v0.2 (Kepu 2026-10-31: slam D "a rear slam it lifts and slams its tail in that
 -- back", jump "I want the second leap"). Every angle below is the mockup's (degrees {pitch, yaw, roll}).
@@ -1229,6 +1229,62 @@ do
 			return mix(SAW_RECOIL, ZERO, smooth((t - C - 0.06) / 0.44))
 		end
 		return anglesV114(phase, t, hold, s, now)
+	end
+end
+
+
+-- v1.16 Teno Parts v2.0 build 2: Drill Burrow poses (MDA-634 / MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html "A · Nose Dive", the same angles and keys as its CHIN / DIVE / BURST_UP; Kepu 2026-12-10
+--   13:04 "Drill Burrow: A Nose Dive"; TenoMovesServer 1.25). Times t from the stamp:
+--   * "tdrill" (TenoDrillStartedAt) while the model's TenoDrillState is "lock" / "dive" / "under" (and t < 4): 0 -> CHIN at 0.35
+--     (smooth; the pieces lock), -> DIVE at 0.85 (smooth; the dive), held at DIVE (the body is hidden under ground, TenoMovesFX 1.11).
+--     State "" (cancelled or surfaced) ends it.
+--   * "tdrillup" (TenoDrillUpAt; TenoDrillEndWhy not "dead"): BURST_UP at 0, -> BURST_UP + RootJoint -20 at 0.3 (smooth), -> 0 at 0.9
+--     (smooth); ends at 0.9.
+--   The newest of these and the other phases plays (as v1.15). No root lift (the mockup's hop height is the FX's dirt column).
+--   Switch: model attribute TenoPoseDrillEnabled (nil = true; false = 1.15).
+TenoPose.Defaults.TenoPoseDrillEnabled = true
+local CHIN = {RootJoint = {-8, 0, 0}, Neck = {-12, 0, 0}, Head = {-6, 0, 0}, ArmR = {85, 0, 22}, ArmL = {85, 0, -22}, LegL = {22, 0, 0},
+	LegR = {22, 0, 0}, KneeL = {-30, 0, 0}, KneeR = {-30, 0, 0}, AnkleL = {18, 0, 0}, AnkleR = {18, 0, 0}}
+local DIVE = {RootJoint = {-45, 0, 0}, Neck = {-20, 0, 0}, Head = {-6, 0, 0}, ArmR = {95, 0, 22}, ArmL = {95, 0, -22}, LegL = {-40, 0, 0},
+	LegR = {-40, 0, 0}, KneeL = {14, 0, 0}, KneeR = {14, 0, 0}, AnkleL = {-10, 0, 0}, AnkleR = {-10, 0, 0}, Tail1 = {8, 0, 0}, Tail2 = {8, 0, 0}}
+local BURST_UP = {RootJoint = {50, 0, 0}, Neck = {10, 0, 0}, Head = {-6, 0, 0}, ArmR = {120, 0, 10}, ArmL = {120, 0, -10}, LegL = {-20, 0, 0},
+	LegR = {-20, 0, 0}, Tail1 = {10, 0, 0}, Tail2 = {8, 0, 0}}
+local BURST_TILT = over(BURST_UP, {RootJoint = {-20, 0, 0}})
+TenoPose.TABLES.CHIN, TenoPose.TABLES.DIVE, TenoPose.TABLES.BURST_UP = CHIN, DIVE, BURST_UP
+local DRILL_LIVE = {lock = true, dive = true, under = true}
+do
+	local phaseV115 = TenoPose.phase
+	function TenoPose.phase(model, isOwner, serverNow)
+		local ph, t, hold, src = phaseV115(model, isOwner, serverNow)
+		if src == "off" or model:GetAttribute("TenoPoseDrillEnabled") == false or model:GetAttribute("TenoAbilityPoseEnabled") == false then
+			return ph, t, hold, src
+		end
+		local best, bestT
+		local s0 = num(model:GetAttribute("TenoDrillStartedAt"))
+		if s0 and s0 > 0 and serverNow >= s0 and serverNow - s0 < 4 and DRILL_LIVE[model:GetAttribute("TenoDrillState") or ""] then
+			best, bestT = "tdrill", serverNow - s0
+		end
+		local u0 = num(model:GetAttribute("TenoDrillUpAt"))
+		if u0 and u0 > 0 and serverNow >= u0 and serverNow - u0 < 0.9 and model:GetAttribute("TenoDrillEndWhy") ~= "dead"
+			and (not bestT or serverNow - u0 < bestT) then
+			best, bestT = "tdrillup", serverNow - u0
+		end
+		if not best then return ph, t, hold, src end
+		if ph and t < bestT then return ph, t, hold, src end -- a newer phase plays
+		return best, bestT, 0, "ability"
+	end
+	local anglesV115 = TenoPose.attackAngles
+	function TenoPose.attackAngles(phase, t, hold, s, now)
+		if phase == "tdrill" then
+			if t < 0.35 then return mix(ZERO, CHIN, smooth(t / 0.35)) end
+			if t < 0.85 then return mix(CHIN, DIVE, smooth((t - 0.35) / 0.5)) end
+			return DIVE
+		elseif phase == "tdrillup" then
+			if t < 0.3 then return mix(BURST_UP, BURST_TILT, smooth(t / 0.3)) end
+			return mix(BURST_TILT, ZERO, smooth((t - 0.3) / 0.6))
+		end
+		return anglesV115(phase, t, hold, s, now)
 	end
 end
 

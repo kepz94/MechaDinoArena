@@ -2126,3 +2126,293 @@ do
 		end)
 	end)
 end
+
+-- v1.25 Teno Parts v2.0 build 2: Drill Burrow (MDA-634, plan docs/plans/TENO_PARTS_v2.0.md Task 5, ADR-018; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html "A · Nose Dive"; Kepu 2026-12-10 13:04 "Drill Burrow: A Nose Dive", 13:10 "1.5x run,
+--   2.6 s" + "Steer with the stick", 17:27 "Next"). One new remote through botHook; the 1.24 handlers are not touched.
+--   State (character TenoDrillState): "" -> "lock" (the press) -> "dive" (+ DRILL_LOCK 0.35 s) -> "under" (+ DRILL_DIVE 0.85 s)
+--   -> "" (surfaced). Every map branch:
+--   * DinoTenoDrillRequest(stamp) with state "": check() as every Teno move (dead / disabled / menu / stunned / pinned / dazed /
+--     cooldown). Accepted -> TenoDrillState "lock", TenoDrillCancelled "", TenoDrillStartedAt = t (last: poses / FX). The
+--     cooldown is not set here (it starts at the surface).
+--   * the request with state "lock" / "dive": TenoDrillServerResult "busy" (nothing else).
+--   * the request with state "under": stamp not a number -> "badArg"; StunnedUntil > now -> "stunned"; else the surface ("tap").
+--   * at StartedAt + DRILL_DIVE: the Teno dead / stunned / pinned (blockedNow) -> state "", TenoDrillCancelled = reason,
+--     TenoDrillEndAt = now, TenoDrillReadyAt = now + TenoDrillCooldown. Else "under": an invisible ForceField "TenoDrillField" in
+--     the character (blocks Humanoid:TakeDamage, so ArenaPvP's bridge and bot bites do nothing), every Humanoid health drop of a
+--     living Teno is given back at once (PachyStatsServer Last Stand's refund: damage that skips the ForceField), a bot's
+--     DummyHealth drops are given back the same way (bots have no bridge); TenoDrillUnder = true (BotServer 1.30 makes a
+--     burrowed player Hidden; a burrowed bot gets Hidden = true here and its old value back at the surface), TenoDrillUnderAt =
+--     now, TenoDrillUnderUntil = now + TenoDrillTime (SprintTest 1.26 runs at MoveRunSpeed x TenoDrillRunMul until then).
+--   * under, each Heartbeat: the Teno gone / dead -> the end ("dead", no burst); now >= TenoDrillUnderUntil -> the surface ("time");
+--     an enemy Teno (candidates()) whose TenoSlamImpactAt is newer than UnderAt and whose TenoSlamTargets ("|" names) has this
+--     Teno's name -> the surface ("popped", TenoDrillPopBy = its name).
+--   * the surface (why "tap" / "time" / "popped"): ForceField removed, refunds stop, TenoDrillUnder = false, TenoDrillUnderUntil = now,
+--     state "", TenoDrillReadyAt = now + TenoDrillCooldown. "tap" / "time": every candidate whose nearest hitbox point is within
+--     TenoDrillRadius of the root and within DY up / down takes TenoDrillDamage (damage(): Energy Shield, armor, daze; KilledWith
+--     "drillburrow") and, when not shielded, a knock-up: StunnedUntil = max(its own, now + max(TenoDrillKnockUp, DRILL_TOSS_TIME));
+--     a player is tossed by StunClient (StunTossFrom = the burst point, or 1 stud behind the Teno when it is under the target;
+--     StunTossDistance DRILL_TOSS (2); StunTossAt = now, written before the stun); a bot slides by TenoBotMotion (TenoGrabHeldUntil,
+--     anchored, TenoMoveFrom / To / Time DRILL_TOSS_TIME 0.6 / Peak DRILL_TOSS_PEAK 4 / At, unanchored at the end when not stunned).
+--     "popped": no burst; the Teno itself is stunned: StunnedUntil = max(its own, now + TenoDrillPopStun).
+--     Writes TenoDrillEndWhy, TenoDrillHits, TenoDrillTargets, TenoDrillUpPos (the ground under the root), TenoDrillUpAt (last).
+--   * a request from any other Teno move while the state is not "" -> its <Prefix>ServerResult "burrowed" (check() wrapper;
+--     TenoAttackServer 1.15 does the same for the scratch / Claw Slam / tail slam).
+--   Switches: script attributes TenoMoves_tdrillEnabled (on(); default on), TenoMovesDrillGuardEnabled (the "burrowed" check,
+--   default true, read per request). Diagnostics: script TenoMovesDrills, TenoMovesDrillSurfaces, TenoMovesDrillPops,
+--   TenoMovesDrillRefunds (counts).
+script:SetAttribute("TenoMovesServerVersion", "1.25") -- v1.25 Drill Burrow (Teno Parts v2.0 build 2)
+do
+	local drillRemote = remote("DinoTenoDrillRequest")
+	local DRILL_LOCK, DRILL_DIVE = 0.35, 0.85
+	local DRILL_TOSS, DRILL_TOSS_TIME, DRILL_TOSS_PEAK = 2, 0.6, 4
+	local FIELD = "TenoDrillField"
+	local states = {} -- [char] = {state, t0, underAt, player, field, conns, own, last, ownD, lastD, isBot, hidWas, seen}
+	local function stOf(char)
+		local s = states[char]
+		if not s then
+			s = {state = ""}
+			states[char] = s
+			char.AncestryChanged:Connect(function(_, parent)
+				if not parent then
+					local x = states[char]
+					if x then
+						for _, c in ipairs(x.conns or {}) do c:Disconnect() end
+						states[char] = nil
+					end
+				end
+			end)
+		end
+		return s
+	end
+	local function blockedNow(char) -- as the v1.24 block's (dead / stunned / pinned)
+		local root = rootOf(char)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if not (char.Parent and root and hum and hum.Health > 0) then return "dead" end
+		if num(char, "StunnedUntil", 0) > now() then return "stunned" end
+		if char:GetAttribute("PinHeld") == true then return "pinned" end
+		return nil
+	end
+	local function setState(char, s, v)
+		s.state = v
+		char:SetAttribute("TenoDrillState", v)
+	end
+	local checkV124 = check
+	check = function(player, stamp, id, prefix, opts)
+		local c = player and player.Character
+		if c and id ~= "tdrill" and script:GetAttribute("TenoMovesDrillGuardEnabled") ~= false and (c:GetAttribute("TenoDrillState") or "") ~= "" then
+			local t = now()
+			c:SetAttribute(prefix .. "ServerResult", "burrowed")
+			c:SetAttribute(prefix .. "ServerResultAt", t)
+			return nil
+		end
+		return checkV124(player, stamp, id, prefix, opts)
+	end
+	local function immuneOff(char, s)
+		for _, c in ipairs(s.conns or {}) do c:Disconnect() end
+		s.conns = {}
+		if s.field and s.field.Parent then s.field:Destroy() end
+		s.field = nil
+	end
+	local function immuneOn(char, s)
+		immuneOff(char, s)
+		local ff = Instance.new("ForceField")
+		ff.Name = FIELD
+		ff.Visible = false
+		ff.Parent = char
+		s.field = ff
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			s.last, s.own = hum.Health, nil
+			table.insert(s.conns, hum.HealthChanged:Connect(function(h)
+				if s.own and math.abs(h - s.own) < 1e-3 then s.own = nil s.last = h return end
+				local drop = (s.last or h) - h
+				s.last = h
+				if drop > 0 and h > 0 and s.state == "under" then
+					local new = math.min(hum.MaxHealth, h + drop)
+					s.own, s.last = new, new
+					hum.Health = new
+					count("TenoMovesDrillRefunds")
+				end
+			end))
+		end
+		if s.isBot then
+			s.lastD, s.ownD = tonumber(char:GetAttribute("DummyHealth")), nil
+			table.insert(s.conns, char:GetAttributeChangedSignal("DummyHealth"):Connect(function()
+				local v = tonumber(char:GetAttribute("DummyHealth"))
+				if not v then return end
+				if s.ownD and math.abs(v - s.ownD) < 1e-3 then s.ownD = nil s.lastD = v return end
+				local drop = (s.lastD or v) - v
+				s.lastD = v
+				if drop > 0 and v > 0 and s.state == "under" then
+					local new = math.min(num(char, "DummyMaxHealth", v + drop), v + drop)
+					s.ownD, s.lastD = new, new
+					char:SetAttribute("DummyHealth", new)
+					count("TenoMovesDrillRefunds")
+				end
+			end))
+		end
+	end
+	local function knockUp(char, m, c, t, ku)
+		local mr = rootOf(m)
+		if not mr then return end
+		stun(m, t + math.max(ku, DRILL_TOSS_TIME))
+		if Players:GetPlayerFromCharacter(m) then
+			local from = c
+			if flat(mr.Position - c).Magnitude < 0.5 then
+				local r = rootOf(char)
+				from = mr.Position - (r and flat(r.CFrame.LookVector) or Vector3.zAxis)
+			end
+			m:SetAttribute("StunTossFrom", from)
+			m:SetAttribute("StunTossDistance", DRILL_TOSS)
+			m:SetAttribute("StunTossAt", t)
+			m:SetAttribute("StunnedUntil", math.max(num(m, "StunnedUntil", 0), t + math.max(ku, DRILL_TOSS_TIME)))
+			return
+		end
+		local away = flat(mr.Position - c)
+		if away.Magnitude < 0.5 then
+			local r = rootOf(char)
+			away = r and flat(r.CFrame.LookVector) or Vector3.zAxis
+		end
+		away = away.Magnitude > 1e-3 and away.Unit or Vector3.zAxis
+		local from = mr.Position
+		local over = math.clamp(from.Y - groundY(from, from.Y - 3), 1, 12)
+		local to = onGround(from + away * DRILL_TOSS) + Vector3.new(0, over, 0)
+		m:SetAttribute("TenoGrabHeldUntil", t + DRILL_TOSS_TIME + 0.05)
+		mr.Anchored = true
+		m:SetAttribute("TenoMoveFrom", from)
+		m:SetAttribute("TenoMoveTo", to)
+		m:SetAttribute("TenoMoveTime", DRILL_TOSS_TIME)
+		m:SetAttribute("TenoMovePeak", DRILL_TOSS_PEAK)
+		m:SetAttribute("TenoMoveAt", t) -- last: TenoBotMotion draws the arc
+		local rot = mr.CFrame - mr.Position
+		task.delay(DRILL_TOSS_TIME, function()
+			if not (m.Parent and mr.Parent) then return end
+			mr.CFrame = CFrame.new(to) * rot
+			if num(m, "StunnedUntil", 0) <= now() then mr.Anchored = false end
+		end)
+	end
+	local function surface(char, s, why)
+		if s.state ~= "under" then return end
+		local t = now()
+		immuneOff(char, s)
+		setState(char, s, "")
+		char:SetAttribute("TenoDrillUnder", false)
+		char:SetAttribute("TenoDrillUnderUntil", t)
+		if s.isBot then char:SetAttribute("Hidden", s.hidWas) end
+		char:SetAttribute("TenoDrillReadyAt", t + math.max(0.5, num(char, "TenoDrillCooldown", 14)))
+		count("TenoMovesDrillSurfaces")
+		local root = rootOf(char)
+		local hits, names = 0, {}
+		if why == "dead" or not root then
+			char:SetAttribute("TenoDrillEndWhy", why)
+			char:SetAttribute("TenoDrillHits", 0)
+			char:SetAttribute("TenoDrillTargets", "")
+			char:SetAttribute("TenoDrillEndAt", t)
+			return
+		end
+		local c = root.Position
+		if why == "popped" then
+			count("TenoMovesDrillPops")
+			stun(char, t + math.max(0, num(char, "TenoDrillPopStun", 1)))
+		else
+			local R, dmg, ku = math.max(0, num(char, "TenoDrillRadius", 10)), num(char, "TenoDrillDamage", 10), math.max(0, num(char, "TenoDrillKnockUp", 1))
+			for _, m in ipairs(candidates(char)) do
+				local mr = rootOf(m)
+				if gap(m, c) <= R and math.abs(mr.Position.Y - c.Y) <= DY then
+					hits += 1
+					table.insert(names, m.Name)
+					damage(char, s.player, m, dmg, "drillburrow", t)
+					if ku > 0 and not shielded(m, t) then knockUp(char, m, c, t, ku) end
+				end
+			end
+		end
+		char:SetAttribute("TenoDrillEndWhy", why)
+		char:SetAttribute("TenoDrillHits", hits)
+		char:SetAttribute("TenoDrillTargets", table.concat(names, "|"))
+		char:SetAttribute("TenoDrillUpPos", onGround(c))
+		char:SetAttribute("TenoDrillEndAt", t)
+		char:SetAttribute("TenoDrillUpAt", t) -- last: poses / FX / sounds
+	end
+	local function slammedBy(char, s)
+		for _, m in ipairs(candidates(char)) do
+			local at = num(m, "TenoSlamImpactAt", 0)
+			if at > (s.underAt or math.huge) and at ~= s.seen[m] then
+				s.seen[m] = at
+				for nm in string.gmatch(tostring(m:GetAttribute("TenoSlamTargets") or ""), "[^|]+") do
+					if nm == char.Name then return m end
+				end
+			end
+		end
+		return nil
+	end
+	botHook(drillRemote):Connect(function(player, stamp)
+		local char0 = player and player.Character
+		if not char0 then return end
+		local s0 = stOf(char0)
+		if s0.state == "lock" or s0.state == "dive" then
+			char0:SetAttribute("TenoDrillServerResult", "busy")
+			char0:SetAttribute("TenoDrillServerResultAt", now())
+			return
+		end
+		if s0.state == "under" then
+			local t = now()
+			local r
+			if typeof(stamp) ~= "number" or stamp ~= stamp then r = "badArg"
+			elseif num(char0, "StunnedUntil", 0) > t then r = "stunned" end
+			char0:SetAttribute("TenoDrillServerResult", r or "surface")
+			char0:SetAttribute("TenoDrillServerResultAt", t)
+			if not r then surface(char0, s0, "tap") end
+			return
+		end
+		local char, t = check(player, stamp, "tdrill", "TenoDrill", {})
+		if not char then return end
+		ok(char, "TenoDrill", t, false)
+		count("TenoMovesDrills")
+		local s = stOf(char)
+		s.player, s.t0, s.isBot = player, t, Players:GetPlayerFromCharacter(char) == nil
+		s.seen = {}
+		setState(char, s, "lock")
+		char:SetAttribute("TenoDrillCancelled", "")
+		char:SetAttribute("TenoDrillStartedAt", t) -- last: poses / FX
+		task.delay(DRILL_LOCK, function()
+			if s.t0 == t and s.state == "lock" and char.Parent then setState(char, s, "dive") end
+		end)
+		task.delay(DRILL_DIVE, function()
+			if s.t0 ~= t or s.state ~= "dive" then return end
+			local why = blockedNow(char)
+			if why then
+				local tc = now()
+				setState(char, s, "")
+				char:SetAttribute("TenoDrillCancelled", why)
+				char:SetAttribute("TenoDrillEndAt", tc)
+				char:SetAttribute("TenoDrillReadyAt", tc + math.max(0.5, num(char, "TenoDrillCooldown", 14)))
+				return
+			end
+			local tu = now()
+			setState(char, s, "under")
+			s.underAt = tu
+			immuneOn(char, s)
+			if s.isBot then
+				s.hidWas = char:GetAttribute("Hidden")
+				char:SetAttribute("Hidden", true)
+			end
+			char:SetAttribute("TenoDrillUnderAt", tu)
+			char:SetAttribute("TenoDrillUnderUntil", tu + math.max(0, num(char, "TenoDrillTime", 2.6)))
+			char:SetAttribute("TenoDrillUnder", true)
+			while s.state == "under" and s.t0 == t do
+				local tn = now()
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				if not char.Parent or not hum or hum.Health <= 0 or not rootOf(char) then surface(char, s, "dead") break end
+				if tn >= num(char, "TenoDrillUnderUntil", tu) then surface(char, s, "time") break end
+				local by = slammedBy(char, s)
+				if by then
+					char:SetAttribute("TenoDrillPopBy", by.Name)
+					surface(char, s, "popped")
+					break
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end)
+end

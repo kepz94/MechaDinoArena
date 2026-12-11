@@ -1159,3 +1159,358 @@ do
 	for _, p in ipairs(Players:GetPlayers()) do onPlayer9(p) end
 	if BC then BC.watch(script, onPlayer9) end
 end
+
+-- v1.11 Teno Parts v2.0 build 2: Drill Burrow effects (MDA-634 / MDA-636, plan docs/plans/TENO_PARTS_v2.0.md Task 7; mockup
+--   docs/mockups/teno_parts_anim_v0.6.html "A · Nose Dive"; Kepu 2026-12-10 13:04 "Drill Burrow: A Nose Dive"; TenoMovesServer 1.25,
+--   TenoKitV2Server 1.2 / TenoKitLooksV2 1.3). Times from the character's TenoDrillStartedAt t0 (server time); E = TenoDrillEndAt when
+--   it is >= t0 (the surface or the cancel):
+--   * the bit (TPart_tdrill's KitV2_tdrill = the three stowed thirds, KitV2_tdrillLock = the assembled bit, held at Transparency 1 by
+--     the server with KitV2LockT): t0 .. t0 + 0.35 the stowed thirds are hidden (LocalTransparencyModifier 1) and anchored local copies
+--     slide from each stowed piece (TD_Head_* / TD_ArmL_* / TD_ArmR_* Blade / Edge / Root 0-3) onto its locked spot (TL_Blade0_* /
+--     TL_Blade1_* / TL_Blade2_*), size too (smooth); then, until E + 0.3, the bit is shown locally (Transparency = KitV2LockT) and
+--     spins (KitJoint_TL_Spin C0 = KitRestC0 x a turn about X at 40 rad/s); E + 0.3 .. E + 0.6 the copies slide back; then the thirds
+--     show again. With no E after 6 s it ends as at E.
+--   * the lock (t0 + 0.30 .. 0.65): a flash, sparks and a ring at the bit's tip (TL_Tip, else Head_beak); a crackling glow on the tip
+--     until the dive.
+--   * the dive (TenoDrillUnderAt): on the ground under the root a flash, rings, dust, rock chunks, embers and a column of dirt.
+--   * under (TenoDrillUnder true): every BasePart of the character is held at LocalTransparencyModifier 1 (all viewers; given back
+--     at the end: 1 for KitV2Hidden pieces, else 0); a dirt mound (ahead of the root, half under the ground), the spinning bit
+--     poking out in front, a dark trail and a hot seam behind, dirt clods to both sides and tip embers follow the root.
+--   * the surface (TenoDrillUpAt, TenoDrillEndWhy not "dead"; at TenoDrillUpPos): a flash, a ring of TenoDrillRadius and a white
+--     ring of twice that, 8 rock slabs thrust up round it (6 studs out, then sink), a dirt column, embers and smoke; a hit burst
+--     on each name in TenoDrillTargets.
+--   Switch: script attribute TenoMovesFXDrillEnabled (default true, read at each stamp / frame; false = 1.10).
+player:SetAttribute("TenoMovesFXVersion", "1.11")
+if script:GetAttribute("TenoMovesFXDrillEnabled") == nil then script:SetAttribute("TenoMovesFXDrillEnabled", true) end
+do
+	local function onD() return on() and script:GetAttribute("TenoMovesFXDrillEnabled") ~= false end
+	local UP = Vector3.yAxis
+	local ORANGE, CORE, WHITE = Color3.fromRGB(255, 106, 26), Color3.fromRGB(255, 208, 138), Color3.new(1, 1, 1)
+	local DIRT, DIRT2, ROCK, STEEL = Color3.fromRGB(92, 64, 40), Color3.fromRGB(59, 44, 28), Color3.fromRGB(122, 116, 106), Color3.fromRGB(201, 210, 220)
+	local QUAD, OUT, IN = Enum.EasingStyle.Quad, Enum.EasingDirection.Out, Enum.EasingDirection.In
+	local function tw(p, t, goal, style, dir) TweenService:Create(p, TweenInfo.new(t, style or QUAD, dir or OUT), goal):Play() end
+	local function kill(p, t) task.delay(t, function() p:Destroy() end) end
+	local function smooth(u) u = math.clamp(u, 0, 1) return u * u * (3 - 2 * u) end
+	local function chunks(pos, n, speed, size, color)
+		for i = 1, n do
+			local a = i * 2.4 + math.random() * 0.8
+			local sp = speed * (0.6 + math.random() * 0.6)
+			local s = size * (0.6 + math.random() * 0.8)
+			local p = part("TenoDrillChunk", Enum.PartType.Block, Vector3.one * s, CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), color or ROCK, 0)
+			p.Material = Enum.Material.Slate
+			local out = Vector3.new(math.cos(a), 0, math.sin(a)) * sp
+			local top = pos + out * 0.5 + UP * sp * 0.7
+			local land = ground(pos + out)
+			tw(p, 0.25, {CFrame = CFrame.new(top) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)})
+			task.delay(0.25, function() if p.Parent then tw(p, 0.35, {CFrame = CFrame.new(land + UP * s / 2)}, QUAD, IN) end end)
+			task.delay(0.6, function() if p.Parent then tw(p, 0.5, {Transparency = 1, Size = Vector3.one * s * 0.3}) end end)
+			kill(p, 1.15)
+		end
+	end
+	local function embers(pos, n, speed, color)
+		for i = 1, n do
+			local a = i * 2.399 + math.random()
+			local sp = speed * (0.5 + math.random() * 0.8)
+			local p = part("TenoDrillEmber", Enum.PartType.Block, Vector3.one * 0.4, CFrame.new(pos), color or ORANGE, 0)
+			local to = pos + Vector3.new(math.cos(a) * sp * 0.6, 2 + math.random() * 4, math.sin(a) * sp * 0.6)
+			tw(p, 0.55, {CFrame = CFrame.new(to) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Size = Vector3.one * 0.12, Transparency = 1})
+			kill(p, 0.6)
+		end
+	end
+	local function column(at, n, height, width)
+		for i = 1, n do
+			local a = i * 2.399 + math.random()
+			local s = (1.2 + math.random() * 1.4) * width
+			local p = part("TenoDrillDirt", Enum.PartType.Ball, Vector3.one * s, CFrame.new(at + UP * s / 2), i % 3 == 0 and DIRT2 or DIRT, 0.05)
+			p.Material = Enum.Material.SmoothPlastic
+			local to = at + Vector3.new(math.cos(a) * width * 1.6, height * (0.5 + math.random() * 0.6), math.sin(a) * width * 1.6)
+			tw(p, 0.45 + math.random() * 0.2, {CFrame = CFrame.new(to), Size = Vector3.one * s * 1.5})
+			task.delay(0.5, function() if p.Parent then tw(p, 0.6, {CFrame = CFrame.new(ground(to) + UP * 0.3), Transparency = 1, Size = Vector3.one * s * 0.6}, QUAD, IN) end end)
+			kill(p, 1.2)
+		end
+	end
+	local function slabRing(at, r, h, n)
+		for j = 0, n - 1 do
+			local a = j * 2 * math.pi / n + 0.3
+			local base = ground(at + Vector3.new(math.sin(a) * r, 0, math.cos(a) * r))
+			local out = Vector3.new(math.sin(a), 0, math.cos(a))
+			local cf = CFrame.lookAt(base, base + out) * CFrame.Angles(math.rad(-25), 0, 0)
+			local p = part("TenoDrillSlab", Enum.PartType.Block, Vector3.new(2.4, h, 1.4), cf * CFrame.new(0, -h / 2, 0), ROCK, 0)
+			p.Material = Enum.Material.Slate
+			tw(p, 0.14, {CFrame = cf * CFrame.new(0, h / 2 - 0.4, 0)}, Enum.EasingStyle.Back, OUT)
+			task.delay(0.8, function() if p.Parent then tw(p, 0.5, {CFrame = cf * CFrame.new(0, -h / 2, 0), Transparency = 0.4}, QUAD, IN) end end)
+			kill(p, 1.35)
+		end
+	end
+	local function boxes(char)
+		local m = char:FindFirstChild("TPart_tdrill")
+		return m and m:FindFirstChild("KitV2_tdrill"), m and m:FindFirstChild("KitV2_tdrillLock")
+	end
+	local function tipOf(char)
+		local _, lock = boxes(char)
+		local t = lock and lock:FindFirstChild("TL_Tip")
+		if t and t:IsA("BasePart") then return t.Position end
+		local b = char:FindFirstChild("Head_beak", true)
+		return b and b:IsA("BasePart") and b.Position or nil
+	end
+
+	-- the bit: stowed thirds <-> the assembled drill ---------------------------------------------------------------------------
+	local PAIRS = {{"TD_Head_", "TL_Blade0_"}, {"TD_ArmL_", "TL_Blade1_"}, {"TD_ArmR_", "TL_Blade2_"}}
+	local function pieces(stowed, lock)
+		local out = {}
+		if not (stowed and lock) then return out end
+		for _, pr in ipairs(PAIRS) do
+			for _, kind in ipairs({"Blade", "Edge", "Root"}) do
+				for i = 0, 3 do
+					local a, b = stowed:FindFirstChild(pr[1] .. kind .. i), lock:FindFirstChild(pr[2] .. kind .. i)
+					if a and b and a:IsA("BasePart") and b:IsA("BasePart") then table.insert(out, {a, b}) end
+				end
+			end
+		end
+		return out
+	end
+	local function setStowed(stowed, hide)
+		if not stowed then return end
+		for _, d in ipairs(stowed:GetDescendants()) do
+			if d:IsA("BasePart") and not d.Name:find("^KitGroup_") then
+				local v = hide and 1 or 0
+				if d.LocalTransparencyModifier ~= v then d.LocalTransparencyModifier = v end
+			end
+		end
+	end
+	local function setLock(lock, show)
+		if not lock then return end
+		for _, d in ipairs(lock:GetDescendants()) do
+			if d:IsA("BasePart") and not d.Name:find("^KitGroup_") then
+				local v = show and (tonumber(d:GetAttribute("KitV2LockT")) or 0) or 1
+				if d.Transparency ~= v then d.Transparency = v end
+			end
+		end
+	end
+	local active = {} -- [char] = t0 of the drill being drawn
+	local function runBit(char, t0)
+		active[char] = t0
+		local stowed, lock = boxes(char)
+		local pairsList = pieces(stowed, lock)
+		local ghosts = {}
+		for i, pr in ipairs(pairsList) do
+			local g = part("TenoDrillGhost", Enum.PartType.Block, pr[1].Size, pr[1].CFrame, pr[1].Color, 0)
+			g.Material = pr[1].Material
+			ghosts[i] = g
+		end
+		local spinW = lock and lock:FindFirstChild("KitJoint_TL_Spin", true)
+		local rest = spinW and spinW:IsA("Weld") and spinW:GetAttribute("KitRestC0")
+		local spin, lastC = 0, os.clock()
+		local holder = part("TenoDrillBit", Enum.PartType.Ball, Vector3.one * 0.05, CFrame.new(0, -1000, 0), WHITE, 1)
+		local function place(u)
+			for i, pr in ipairs(pairsList) do
+				local g = ghosts[i]
+				if u then
+					g.Transparency = 0
+					g.CFrame = pr[1].CFrame:Lerp(pr[2].CFrame, u)
+					g.Size = pr[1].Size:Lerp(pr[2].Size, u)
+				else
+					g.Transparency = 1
+				end
+			end
+		end
+		follow(holder, function()
+			local dt = os.clock() - lastC
+			lastC = os.clock()
+			local alive = char.Parent and active[char] == t0 and onD()
+			local t = serverNow()
+			local E = num(char, "TenoDrillEndAt", 0)
+			if E < t0 then E = nil end
+			if not E and t - t0 > 6 then E = t0 + 5.7 end
+			local done = not alive or (E and t >= E + 0.6)
+			if done then
+				for _, g in ipairs(ghosts) do g:Destroy() end
+				setLock(lock, false)
+				setStowed(stowed, false)
+				if spinW and spinW.Parent and typeof(rest) == "CFrame" then spinW.C0 = rest end
+				if active[char] == t0 then active[char] = nil end
+				return false
+			end
+			setStowed(stowed, true)
+			if t < t0 + 0.35 then
+				setLock(lock, false)
+				place(smooth((t - t0) / 0.35))
+			elseif not E or t < E + 0.3 then
+				place(nil)
+				setLock(lock, true)
+				spin += dt * 40
+				if spinW and spinW.Parent and typeof(rest) == "CFrame" then spinW.C0 = rest * CFrame.Angles(spin, 0, 0) end
+			else
+				setLock(lock, false)
+				place(1 - smooth((t - E - 0.3) / 0.3))
+			end
+			return true
+		end)
+	end
+
+	-- the lock flash and the crackling tip --------------------------------------------------------------------------------------
+	local function onStart(char)
+		if not onD() or not fresh(char, "TenoDrillStartedAt") then return end
+		local t0 = num(char, "TenoDrillStartedAt", serverNow())
+		count("drillLock")
+		runBit(char, t0)
+		task.delay(math.max(0, t0 + 0.3 - serverNow()), function()
+			local tip = tipOf(char)
+			if not tip or active[char] ~= t0 then return end
+			flash(tip, 6)
+			embers(tip, 14, 6, Color3.fromRGB(255, 176, 80))
+			local r = part("TenoDrillLockRing", Enum.PartType.Cylinder, Vector3.new(0.25, 1, 1), CFrame.new(tip) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 138, 43), 0.1)
+			tw(r, 0.35, {Size = Vector3.new(0.25, 7, 7), Transparency = 1})
+			kill(r, 0.4)
+		end)
+		local glow = part("TenoDrillTipGlow", Enum.PartType.Ball, Vector3.one * 2, CFrame.new(0, -1000, 0), Color3.fromRGB(255, 138, 43), 0.4)
+		local lastE = 0
+		follow(glow, function(p)
+			local t = serverNow() - t0
+			if t > 0.85 or active[char] ~= t0 or (char:GetAttribute("TenoDrillState") or "") == "" then return false end
+			if t < 0.35 then p.Transparency = 1 return true end
+			local tip = tipOf(char)
+			if not tip then return false end
+			p.Transparency = 0.4
+			p.CFrame = CFrame.new(tip)
+			p.Size = Vector3.one * (2 + 0.4 * math.sin(t * 50))
+			if t - lastE > 0.08 then lastE = t embers(tip, 2, 3, CORE) end
+			return true
+		end)
+	end
+
+	-- the dive, the body hidden, the mound -----------------------------------------------------------------------------------
+	local function flat3(v) local f = Vector3.new(v.X, 0, v.Z) return f.Magnitude > 1e-3 and f.Unit or Vector3.zAxis end
+	local function onDive(char)
+		if not onD() or not fresh(char, "TenoDrillUnderAt") then return end
+		local r = char:FindFirstChild("HumanoidRootPart")
+		if not r then return end
+		count("drillDive")
+		local s = char:GetScale()
+		local g = ground(r.Position + flat3(r.CFrame.LookVector) * 4 * s)
+		flash(g + UP * 2, 9)
+		ring(g, 6 * s, CORE)
+		task.delay(0.05, function() ring(g, 10 * s, Color3.fromRGB(255, 208, 138)) end)
+		dust(g, 7 * s)
+		chunks(g + UP, 8, 9, 1.0)
+		embers(g + UP * 0.5, 14, 8)
+		column(g, 16, 14 * s, 1.0 * s)
+	end
+	local hiddenChars = {}
+	local function bodyRestore(char)
+		for _, d in ipairs(char:GetDescendants()) do
+			if d:IsA("BasePart") then
+				local v = d:GetAttribute("KitV2Hidden") == true and 1 or 0
+				if d.LocalTransparencyModifier ~= v then d.LocalTransparencyModifier = v end
+			end
+		end
+	end
+	local function onUnder(char)
+		local under = char:GetAttribute("TenoDrillUnder") == true
+		if not under then
+			if hiddenChars[char] then hiddenChars[char] = nil bodyRestore(char) end
+			return
+		end
+		if not onD() or hiddenChars[char] then return end
+		hiddenChars[char] = true
+		local r = char:FindFirstChild("HumanoidRootPart")
+		local s = char:GetScale()
+		local mound = part("TenoDrillMound", Enum.PartType.Ball, Vector3.new(7, 3, 10) * s, CFrame.new(0, -1000, 0), DIRT, 0)
+		mound.Material = Enum.Material.Ground
+		local cap = part("TenoDrillMoundTop", Enum.PartType.Ball, Vector3.new(4.5, 2, 6.5) * s, CFrame.new(0, -1000, 0), DIRT2, 0)
+		cap.Material = Enum.Material.Ground
+		local bit = part("TenoDrillTip", Enum.PartType.Cylinder, Vector3.new(2.6, 1.2, 1.2) * s, CFrame.new(0, -1000, 0), STEEL, 0)
+		bit.Material = Enum.Material.Metal
+		local hot = part("TenoDrillTipHot", Enum.PartType.Ball, Vector3.one * 0.9 * s, CFrame.new(0, -1000, 0), ORANGE, 0)
+		local halo = part("TenoDrillHalo", Enum.PartType.Cylinder, Vector3.new(0.2, 4.4, 4.4) * s, CFrame.new(0, -1000, 0), CORE, 0.65)
+		local lastTrail, lastClod, lastPos, spin = 0, 0, nil, 0
+		follow(mound, function(p)
+			if not (char.Parent and hiddenChars[char] and onD()) then
+				cap:Destroy() bit:Destroy() hot:Destroy() halo:Destroy()
+				if hiddenChars[char] then hiddenChars[char] = nil bodyRestore(char) end
+				return false
+			end
+			for _, d in ipairs(char:GetDescendants()) do
+				if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then d.LocalTransparencyModifier = 1 end
+			end
+			r = r and r.Parent and r or char:FindFirstChild("HumanoidRootPart")
+			if not r then return true end
+			local f = flat3(r.CFrame.LookVector)
+			local g = ground(r.Position + f * 1.5 * s)
+			local t = os.clock()
+			spin += 0.7
+			p.CFrame = CFrame.lookAt(g - UP * 0.4 * s, g - UP * 0.4 * s + f)
+			cap.CFrame = CFrame.lookAt(g + UP * 0.4 * s - f * 0.6 * s, g + UP * 0.4 * s)
+			local tipAt = ground(r.Position + f * 6 * s) + UP * 1.0 * s
+			bit.CFrame = CFrame.lookAt(tipAt, tipAt + f + UP * 0.35) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(spin, 0, 0)
+			hot.CFrame = CFrame.new(tipAt + (f + UP * 0.35).Unit * 1.4 * s)
+			halo.CFrame = CFrame.new(g + UP * 0.15) * CFrame.Angles(0, 0, math.rad(90))
+			halo.Size = Vector3.new(0.2, (4.4 + 0.8 * math.sin(t * 30)) * s, (4.4 + 0.8 * math.sin(t * 30)) * s)
+			if t - lastTrail > 0.05 then
+				lastTrail = t
+				local back = ground(r.Position - f * 3 * s)
+				if lastPos and (back - lastPos).Magnitude > 0.3 then
+					local d = (back - lastPos).Magnitude
+					local cf = CFrame.lookAt((back + lastPos) / 2 + UP * 0.08, back + UP * 0.08)
+					local tr = part("TenoDrillTrail", Enum.PartType.Block, Vector3.new(2.2 * s, 0.12, d + 0.4), cf, DIRT2, 0)
+					tr.Material = Enum.Material.Ground
+					local hs = part("TenoDrillSeam", Enum.PartType.Block, Vector3.new(0.6 * s, 0.14, d + 0.3), cf + UP * 0.02, ORANGE, 0)
+					tw(tr, 1.0, {Transparency = 1})
+					tw(hs, 0.6, {Transparency = 1})
+					kill(tr, 1.05)
+					kill(hs, 0.65)
+				end
+				lastPos = back
+			end
+			if t - lastClod > 0.25 then
+				lastClod = t
+				local side = f:Cross(UP)
+				chunks(g + side * 2.4 * s + UP, 2, 4, 0.7, DIRT)
+				chunks(g - side * 2.4 * s + UP, 2, 4, 0.7, DIRT)
+				embers(tipAt, 3, 4)
+			end
+			return true
+		end)
+	end
+
+	-- the surface --------------------------------------------------------------------------------------------------------------
+	local function onUp(char)
+		if not onD() or not fresh(char, "TenoDrillUpAt") or char:GetAttribute("TenoDrillEndWhy") == "dead" then return end
+		local at = char:GetAttribute("TenoDrillUpPos")
+		if typeof(at) ~= "Vector3" then return end
+		count("drillSurface")
+		local s = char:GetScale()
+		local R = math.max(4, num(char, "TenoDrillRadius", 10))
+		flash(at + UP * 3, 14)
+		ring(at, R, CORE)
+		task.delay(0.05, function() ring(at, R * 2, WHITE) end)
+		slabRing(at, 6 * s, 4.8 * s, 8)
+		column(at, 26, 22 * s, 1.4 * s)
+		chunks(at + UP, 10, 12, 1.2)
+		embers(at + UP, 24, 12)
+		dust(at, 10 * s)
+		task.delay(0.1, function() puff(at, 8 * s, Color3.fromRGB(205, 196, 176)) end)
+		for _, m in ipairs(namesOf(char, "TenoDrillTargets")) do
+			local mr = m:FindFirstChild("HumanoidRootPart")
+			if mr then
+				flash(mr.Position + UP * 2, 8)
+				embers(mr.Position + UP, 12, 9, CORE)
+			end
+		end
+	end
+
+	local function watchD(char)
+		char:GetAttributeChangedSignal("TenoDrillStartedAt"):Connect(function() onStart(char) end)
+		char:GetAttributeChangedSignal("TenoDrillUnderAt"):Connect(function() onDive(char) end)
+		char:GetAttributeChangedSignal("TenoDrillUnder"):Connect(function() onUnder(char) end)
+		char:GetAttributeChangedSignal("TenoDrillUpAt"):Connect(function() onUp(char) end)
+		if char:GetAttribute("TenoDrillUnder") == true then task.defer(onUnder, char) end
+	end
+	local function onPlayerD(p)
+		p.CharacterAdded:Connect(watchD)
+		if p.Character then watchD(p.Character) end
+	end
+	Players.PlayerAdded:Connect(onPlayerD)
+	for _, p in ipairs(Players:GetPlayers()) do onPlayerD(p) end
+	if BC then BC.watch(script, onPlayerD) end
+end

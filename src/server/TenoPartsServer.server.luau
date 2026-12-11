@@ -70,6 +70,11 @@ VERSION = "1.2" -- v1.2 shield pylons
 VERSION = "1.3" -- v1.3 the redesigned looks (TenoPartsLooksV2)
 VERSION = "1.4" -- v1.4 TenoGrabClampX for the Pincer Tail
 VERSION = "1.5" -- v1.5 Fault Line + Saw Claw looks (Teno Parts v2.0)
+VERSION = "1.6" -- v1.6 Drill Burrow part model (Teno Parts v2.0 build 2)
+-- v1.6 (Teno Parts v2.0 build 2, MDA-634 / MDA-635; SkillTree 2.2): tdrill (TenoDrillEnabled) in PARTS, "Drill Chuck": on Head_beak a
+--   dark block {0.3, 0.3, 0.3} (role "chuck"), the anchor TenoKitV2Server 1.2 dresses with the stowed drill thirds and the
+--   assembled bit (TenoKitLooksV2 1.2 / 1.3). Switch: script attribute TenoPartsDrillEnabled (default true, read at start; false =
+--   1.5).
 -- v1.5 (Teno Parts v2.0 build 1, MDA-635, plan docs/plans/TENO_PARTS_v2.0.md Task 6, ADR-018; mockup docs/mockups/teno_parts_anim_v0.6.html):
 --   two more parts in PARTS (so apply() and the Lab cards cover them): tfault (TenoFaultEnabled) "Fault Claws": on each ArmL / ArmR
 --   _hand a dark cuff {0.6, 0.2, 0.55} at {0.02, 0.1, 0}, a hidden heat strip {0.5, 0.05, 0.45} on top (role "heat", TenoMovesFX 1.9
@@ -99,6 +104,10 @@ if script:GetAttribute("TenoPartsV2Enabled") == nil then script:SetAttribute("Te
 if script:GetAttribute("TenoPartsV2Enabled") ~= false then
 	table.insert(PARTS, {id = "tfault", flag = "TenoFaultEnabled"})
 	table.insert(PARTS, {id = "tsaw", flag = "TenoSawEnabled"})
+end
+if script:GetAttribute("TenoPartsDrillEnabled") == nil then script:SetAttribute("TenoPartsDrillEnabled", true) end -- v1.6
+if script:GetAttribute("TenoPartsV2Enabled") ~= false and script:GetAttribute("TenoPartsDrillEnabled") ~= false then
+	table.insert(PARTS, {id = "tdrill", flag = "TenoDrillEnabled"}) -- v1.6
 end
 
 script:SetAttribute("TenoPartsServerVersion", VERSION)
@@ -239,6 +248,11 @@ BUILD.tsaw = function()
 		table.insert(out, {a, {0.14, 0.14, 0.06}, {0.05 + math.cos(r) * 0.66, -0.15 + math.sin(r) * 0.66, -0.42}, {ang + 45, 0, 0}, "dark", "saw"})
 	end
 	return out
+end
+
+-- v1.6: Drill Chuck (see the v1.6 note)
+BUILD.tdrill = function()
+	return {{"Head_beak", {0.3, 0.3, 0.3}, {0, 0, 0}, {0, 0, 0}, "dark", "chuck"}}
 end
 
 -- ---------- build / remove ----------
