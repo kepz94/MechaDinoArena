@@ -2141,8 +2141,8 @@ end
 --     TenoDrillEndAt = now, TenoDrillReadyAt = now + TenoDrillCooldown. Else "under": an invisible ForceField "TenoDrillField" in
 --     the character (blocks Humanoid:TakeDamage, so ArenaPvP's bridge and bot bites do nothing), every Humanoid health drop of a
 --     living Teno is given back at once (PachyStatsServer Last Stand's refund: damage that skips the ForceField), a bot's
---     DummyHealth drops are given back the same way (bots have no bridge); TenoDrillUnder = true (BotServer 1.30 makes a
---     burrowed player Hidden; a burrowed bot gets Hidden = true here and its old value back at the surface), TenoDrillUnderAt =
+--     DummyHealth drops are given back the same way (bots have no bridge); TenoDrillUnder = true and Hidden = true (its old
+--     value back at the surface; where BotServer runs, BotServer 1.30 keeps a burrowed player Hidden), TenoDrillUnderAt =
 --     now, TenoDrillUnderUntil = now + TenoDrillTime (SprintTest 1.26 runs at MoveRunSpeed x TenoDrillRunMul until then).
 --   * under, each Heartbeat: the Teno gone / dead -> the end ("dead", no burst); now >= TenoDrillUnderUntil -> the surface ("time");
 --     an enemy Teno (candidates()) whose TenoSlamImpactAt is newer than UnderAt and whose TenoSlamTargets ("|" names) has this
@@ -2299,7 +2299,7 @@ do
 		setState(char, s, "")
 		char:SetAttribute("TenoDrillUnder", false)
 		char:SetAttribute("TenoDrillUnderUntil", t)
-		if s.isBot then char:SetAttribute("Hidden", s.hidWas) end
+		char:SetAttribute("Hidden", s.hidWas)
 		char:SetAttribute("TenoDrillReadyAt", t + math.max(0.5, num(char, "TenoDrillCooldown", 14)))
 		count("TenoMovesDrillSurfaces")
 		local root = rootOf(char)
@@ -2393,10 +2393,8 @@ do
 			setState(char, s, "under")
 			s.underAt = tu
 			immuneOn(char, s)
-			if s.isBot then
-				s.hidWas = char:GetAttribute("Hidden")
-				char:SetAttribute("Hidden", true)
-			end
+			s.hidWas = char:GetAttribute("Hidden") -- players too: BotServer is not the Hidden writer in every place (found in Studio)
+			char:SetAttribute("Hidden", true)
 			char:SetAttribute("TenoDrillUnderAt", tu)
 			char:SetAttribute("TenoDrillUnderUntil", tu + math.max(0, num(char, "TenoDrillTime", 2.6)))
 			char:SetAttribute("TenoDrillUnder", true)
