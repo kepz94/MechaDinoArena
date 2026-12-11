@@ -109,3 +109,27 @@ Clash fix: Kepu picked "Fit all three". Layout (checked in Blender with Venom Ov
 3. **Owners.** Call: **keep the ids** (dspine / dpump / djets). Owners get the new parts, with no refund, and loadouts unchanged. The old star "spines add dart venom" is gone with the rework.
 4. **Ramjets piece count.** 92 pieces. Call: **trim** the iris from 8 petals to 6 and the fan from 7 blades to 5 (about 60 pieces).
 5. **Accepted risk: shared slow channel.** Players are slowed through TenoSlowUntil / TenoSlowMul (Fault Line's channel). It is min-mul / max-until, so overlaps never stack past the strongest slow, and the Antidote cleanse clears it.
+
+## Stamp contract (DiloMovesServer 1.21 → DiloReworkFX / DiloPose / GameSounds)
+All times are workspace:GetServerTimeNow(). Character attributes on the Dilo unless "target" is said. The "last" stamp is written after its group.
+- **Barb Nova** (switch on):
+  - Press: DiloNovaWindup 0.42, DiloNovaGap 0.4, DiloNovaCount 12, DiloNovaRange 44, DiloNovaKnockRadius 14, DiloNovaFlight (spine flight s), then DiloNovaAt (the press, last).
+  - Ring 1 (press + windup): DiloNovaDir (Vector3, flat facing; spine i of ring 1 at yaw i x 30 deg, i = 0 straight ahead), DiloNovaHits1 ("name=n|..."), DiloNovaKnocked ("name|..."), then DiloNovaRing1At.
+  - Ring 2 (ring 1 + gap): spines at yaw 15 + i x 30 deg from the same DiloNovaDir, DiloNovaHits2, DiloNovaSlowed ("name|..."), then DiloNovaRing2At.
+  - On each slowed target: DiloFrostUntil, then DiloFrostAt (last).
+  - Cut short: DiloPartSpineServerResult "cancelled".
+- **Antidote Blast** (switch on):
+  - Press: DiloBlastWindup 0.62, DiloBlastRadius 25, DiloBlastKnockRadius 14, then DiloBlastAt (the press, last).
+  - Jolt: DiloBlastHealed ("name=hp|...", the Dilo first), DiloBlastHits ("name|...", enemies thrown), DiloBlastCleared ("Tag|..."), then DiloBlastJoltAt.
+  - Each healed squadmate: DiloBlastHealHp, then DiloBlastHealAt (last).
+  - Thrown enemies: HeadbuttShove* (players) / anchored glide (bots), plus DazedUntil / DazedBy / DazedAt.
+- **Venom Wake** (switch on):
+  - Every 1.20 jets stamp as before (DiloJetsFrom / To / Delay / Time / Result, DiloJetsAt last; DiloJetsLaunch moves the player). DiloWakeOn = true is written before DiloJetsAt.
+  - DiloJetsTrailUntil is written at the dash's end (trail 5 s).
+  - Each slowed target: DiloWakeSlowUntil, then DiloWakeSlowAt (last).
+  - The old jets effects (DiloMovesFX / DiloPartsVFX / DiloKitV2FX) skip a dash while the Dilo's DiloWakeOn is true.
+- **Looks rigs** (DiloKitLooksV2 1.1, KitJoint_<rig> welds on the segment, KitRestC0 attribute):
+  - dnova (Torso): NA_Lift (rises on local +Y in Roblox space), NA_Deck1 / NA_Deck2 (spin about the lift axis), NA_D1Barb0-11 / NA_D2Barb0-11.
+  - dblast (Tail1): DBA_Rotor (spins), DBA_Petal0-3 (hinge open), pieces DBA_Fluid* (scale down / up).
+  - dwake (Torso): WA_GimbalL/R (pitch), WA_FanL/R (spin), WA_PetalL0-5 / WA_PetalR0-5 (flare).
+  - Nested pivots (deck on lift, fan / petal on gimbal) are flattened: every rig welds to its segment, and the FX composes parent motion × own motion.
