@@ -202,6 +202,10 @@ VERSION = "1.43" -- v1.43 Cruise Missile tile (MDA-524)
 VERSION = "1.44" -- v1.44 pre-match padlocks
 VERSION = "1.45" -- v1.45 island spawn padlocks
 VERSION = "1.46" -- v1.46 Micro Missiles tile
+VERSION = "1.47" -- v1.47 Teno Fault Line + Saw Claw tiles
+-- v1.47 (Teno Parts v2.0, MDA-636; TenoMovesServer 1.24): TIMED_PARTS.tfault = "TenoFault", TIMED_PARTS.tsaw = "TenoSaw" (recharge
+--   fill + seconds from <Prefix>ReadyAt / <Prefix>Cooldown). Switch: script attribute AbilityBarTenoV2Enabled (default true, read at
+--   start; false = 1.46).
 -- v1.46 (Raptor Kit v1.0 pass 3): TIMED_PARTS.mmissile = "Micro" (recharge fill + seconds from MicroReadyAt / MicroCooldown).
 --   Switch: script attribute AbilityBarMicroEnabled (default true, read at start; false = 1.45).
 -- v1.45 (island spawn lock, plan docs/plans/SPAWN_LOCK_v1.0.md Task 3; Kepu 2026-11-26 "having attack buttons locked on spawn and up until the timer goes down",
@@ -358,6 +362,7 @@ if script:GetAttribute("AbilityBarScopeEnabled") ~= false then TIMED_PARTS.dscop
 if script:GetAttribute("AbilityBarCruiseEnabled") == nil then script:SetAttribute("AbilityBarCruiseEnabled", true) end -- v1.43
 if script:GetAttribute("AbilityBarCruiseEnabled") ~= false then TIMED_PARTS.cmissile = "Cruise" end -- v1.43
 if script:GetAttribute("AbilityBarMicroEnabled") ~= false then TIMED_PARTS.mmissile = "Micro" end -- v1.46
+if script:GetAttribute("AbilityBarTenoV2Enabled") ~= false then TIMED_PARTS.tfault, TIMED_PARTS.tsaw = "TenoFault", "TenoSaw" end -- v1.47
 if script:GetAttribute("AbilityBarSapChargesEnabled") ~= false and script:GetAttribute("AbilityBarTrooPartsEnabled") ~= false then
 	CHARGE_ATTR.osapwall = {"TrooPartSapLeft", "TrooPartSapCharges"} -- v1.41
 end

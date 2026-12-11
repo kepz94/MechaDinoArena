@@ -24,6 +24,9 @@ M.ATTACK_BUTTONS = {Bite = true, PounceMain = true, Ram = true, HeadbuttMain = t
 
 -- v1.1 (Raptor Kit v1.0 pass 3): + "mmissile" Micro Missiles (ATTACK). Switch: none (the calling scripts' own switches apply).
 M.ATTACK_PARTS.mmissile = true
+-- v1.2 (Teno Parts v2.0, MDA-636): + "tfault" Fault Line and "tsaw" Saw Claw (ATTACK, Tutorial 1.15 SC_INFO). Switch: none.
+M.ATTACK_PARTS.tfault, M.ATTACK_PARTS.tsaw = true, true
+M.Version = "1.2"
 
 function M.isAttackPart(id) return type(id) == "string" and M.ATTACK_PARTS[id] == true end
 function M.isAttackMove(name) return type(name) == "string" and M.ATTACK_MOVES[name] == true end
