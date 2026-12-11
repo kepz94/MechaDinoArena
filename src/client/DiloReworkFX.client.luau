@@ -63,17 +63,26 @@
 -- Switches (script attributes, default true, read every frame / at each stamp): DiloReworkFXEnabled, DiloReworkFXNovaEnabled,
 --   DiloReworkFXBlastEnabled, DiloReworkFXWakeEnabled. A part switched off puts its kit back to the rest look.
 -- Diagnostics (LocalPlayer): DiloReworkFXVersion, DiloReworkFXEvents (count), DiloReworkFXLast ("<part>:<event>").
+-- v1.1 (MDA-649, Kepu 2026-12-11 "Match the film" on the in-game vs film comparison): the Barb Nova lamp PointLight followed the
+--   film's 4000 W flash as Brightness 10 (range 26 x k); in game that cyan light lit the grass round the Dilo bright green for about
+--   0.8 s after each ring, where the film shows a white ring 1 and a cyan ring 2 and no green. Measured in Play: with the lamp light
+--   off the green glow is gone and ring 1 reads white, ring 2 cyan. Fix: the lamp's Brightness is capped at script attribute
+--   DiloReworkFXNovaLightMax (default 1.5; the wind-up glow, 0.75, is unchanged). Switch: script attribute
+--   DiloReworkFXNovaLightCapEnabled (default true, read every frame; false = 1.0).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 Barb Nova lamp light capped
 local player = Players.LocalPlayer
 player:SetAttribute("DiloReworkFXVersion", VERSION)
 player:SetAttribute("DiloReworkFXEvents", 0)
 for _, k in ipairs({"DiloReworkFXEnabled", "DiloReworkFXNovaEnabled", "DiloReworkFXBlastEnabled", "DiloReworkFXWakeEnabled"}) do
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, true) end
 end
+if script:GetAttribute("DiloReworkFXNovaLightCapEnabled") == nil then script:SetAttribute("DiloReworkFXNovaLightCapEnabled", true) end -- v1.1
+if script:GetAttribute("DiloReworkFXNovaLightMax") == nil then script:SetAttribute("DiloReworkFXNovaLightMax", 1.5) end -- v1.1
 local function on(part) -- "Nova" | "Blast" | "Wake"
 	return script:GetAttribute("DiloReworkFXEnabled") ~= false and script:GetAttribute("DiloReworkFX" .. part .. "Enabled") ~= false
 end
@@ -824,6 +833,9 @@ local function novaStep(st, box, dt, t)
 			if cut and t >= cut then e *= w1 end
 		end
 		l.Brightness = e / 400
+		if script:GetAttribute("DiloReworkFXNovaLightCapEnabled") ~= false then -- v1.1: no green grass under the rings
+			l.Brightness = math.min(l.Brightness, tonumber(script:GetAttribute("DiloReworkFXNovaLightMax")) or 1.5)
+		end
 	end
 end
 

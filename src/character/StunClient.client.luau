@@ -33,6 +33,14 @@
 --   now, not used yet, starts the toss from where the body is now (the flight / landing / get-up as 1.1); its landing ray
 --   also leaves out Workspace.DinoIsland.Trees. Tosses that come with the stun (ShakeOffServer) are unchanged. Switch:
 --   script attribute StunLateTossEnabled (default true, read each frame; false = 1.3). Diagnostic: StunLateTosses (count).
+-- v1.5 (MDA-649, Kepu 2026-12-11 "Stand up for Blast": the film Dilo_rw_blast_A stays standing, swaying, while stunned and the
+--   Bloom Vent blooms; in game the stunned Dilo lay on its side through the whole Antidote Blast). While "stunned" (not tossed,
+--   not pinned), a DiloBlastAt (DiloMovesServer 1.21, the press, server time) that is not older than this stun's start and is
+--   within BLAST_FRESH (1.5) s of now rolls the body back up to standing over BLAST_UP (0.2) s; it stays anchored and
+--   PlatformStand (still stunned, cannot move) so DiloPose's blast pose plays standing. When the stun ends (the jolt clears
+--   StunnedUntil) a dino already standing this way skips the get-up roll and is let go at once. Switch: script attribute
+--   StunBlastStandEnabled (default true, read each frame; false = 1.4). Diagnostics: StunState "blaststand", StunBlastStands
+--   (count).
 -- Diagnostics (character attributes, this client): StunState ("none" / "stunned" / "getup"), StunLeft (seconds, 0.1
 -- steps).
 local Players = game:GetService("Players")
@@ -50,6 +58,10 @@ local TOSS_FRESH = 1       -- v1.1: s between the stun start and StunTossAt for 
 local ISLAND_LIMIT = 230   -- v1.1: |X| / |Z| the landing point is kept within (edge walls at 237)
 local VERSION = "1.3"      -- v1.3
 VERSION = "1.4"            -- v1.4 late toss
+VERSION = "1.5"            -- v1.5 stands up for Antidote Blast
+local BLAST_FRESH, BLAST_UP = 1.5, 0.2 -- v1.5
+if script:GetAttribute("StunBlastStandEnabled") == nil then script:SetAttribute("StunBlastStandEnabled", true) end -- v1.5
+local blastStandAt, blastFromCF, blastStands = nil, nil, 0 -- v1.5
 if script:GetAttribute("StunLateTossEnabled") == nil then script:SetAttribute("StunLateTossEnabled", true) end -- v1.4
 local stunStartAt, usedTossAt, lateTosses = 0, nil, 0 -- v1.4
 char:SetAttribute("StunClientVersion", VERSION)
@@ -151,6 +163,7 @@ local function step()
 			toss = nil -- v1.1
 			state = tossFrames(now) and "tossed" or "stunned"
 			stunStartAt = now -- v1.4
+			blastStandAt = nil -- v1.5
 			usedTossAt = state == "tossed" and char:GetAttribute("StunTossAt") or nil -- v1.4
 			hum.PlatformStand = true
 			hrp.Anchored = true
@@ -185,9 +198,32 @@ local function step()
 			end
 		else
 			local u = math.min(1, (os.clock() - t0) / ROLL_TIME)
-			hrp.CFrame = standCF:Lerp(lyingCF, u * u * (3 - 2 * u))
+			local cf = standCF:Lerp(lyingCF, u * u * (3 - 2 * u))
+			if script:GetAttribute("StunBlastStandEnabled") ~= false then -- v1.5: stand up for Antidote Blast
+				local b = char:GetAttribute("DiloBlastAt")
+				if not blastStandAt and typeof(b) == "number" and b >= stunStartAt - 0.05 and now >= b and now - b <= BLAST_FRESH then
+					blastStandAt, blastFromCF = os.clock(), cf
+					blastStands += 1
+					show("StunBlastStands", blastStands)
+				end
+				if blastStandAt then
+					local v = math.min(1, (os.clock() - blastStandAt) / BLAST_UP)
+					cf = blastFromCF:Lerp(standCF, v * v * (3 - 2 * v))
+				end
+			else
+				blastStandAt = nil
+			end
+			hrp.CFrame = cf
 		end
 		show("StunLeft", math.floor((untilT - now) * 10 + 0.5) / 10)
+	elseif state == "stunned" and blastStandAt then -- v1.5: already standing for Antidote Blast, no get-up roll
+		blastStandAt = nil
+		state = "none"
+		hrp.CFrame = standCF
+		hrp.Anchored = false
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		show("StunLeft", 0)
 	elseif state == "stunned" or state == "tossed" or state == "pinned" then -- v1.1: + tossed; v1.3: + pinned
 		state = "getup"
 		t0 = os.clock()
@@ -202,7 +238,7 @@ local function step()
 			show("StunLeft", 0)
 		end
 	end
-	show("StunState", state)
+	show("StunState", (state == "stunned" and blastStandAt) and "blaststand" or state) -- v1.5: "blaststand"
 end
 
 RunService:BindToRenderStep(BIND, Enum.RenderPriority.Input.Value + 3, step)
