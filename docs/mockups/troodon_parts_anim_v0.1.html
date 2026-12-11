@@ -843,7 +843,7 @@ function partFX(id, kit, t, v) {
     REACT.sleep.push({d, t0: arrive, t1: 99});
     REACT.hits.push({d, t: arrive, s: L ? 0.5 : 0.25});
     return () => {
-      const from = tip(); const to = midOf(d); arrive = rel + from.distanceTo(to) / (TM.sleep.speed / 2);
+      const from = tip(); const to = midOf(d); arrive = rel + from.distanceTo(to) / TM.sleep.speed; // 150 studs / s (v0.1 drew it at half speed)
       const u = (t - rel) / (arrive - rel);
       if (t >= rel && t < rel + 0.12) { spr(COL.violet, (L ? 6 : 3) * (1 - (t - rel) / 0.12) + 1, 0.9, from); if (L) { const r = fxMesh("ring", G_RING, COL.violet, 0.7); r.position.copy(from); r.lookAt(r.position.clone().add(fwdDir())); const s = 1 + (t - rel) * 20; r.scale.set(s, s, s); } }
       if (u >= 0 && u < 1) { const p = from.clone().lerp(to, u); const m = fxMesh("dart", G_DART, COL.violet, 1); m.position.copy(p); m.scale.set(0.6, 0.6, 0.6); if (L) seg(COL.violet, from.clone().lerp(to, Math.max(0, u - 0.25)), p, 0.18, 0.7); }
@@ -865,7 +865,7 @@ function partFX(id, kit, t, v) {
     shots.forEach(s => REACT.hits.push({d: EN[0], t: s + 0.12, s: L ? 0.45 : 0.25}));
     return () => {
       if (t >= land && t < land + 0.3) { const u = (t - land) / 0.3; spr(COL.orange, (L ? 9 : 3) * (1 - u) + 1, 0.8, to.clone().setY(1)); if (L) gring(0xffe2c0, to.clone().setY(0.2), 2 + u * 12, 0.7 * (1 - u)); }
-      shots.forEach(s => { const w = t - s; if (w < 0) return; const from = (centre(kit, "OT_BarrelL") || to.clone().setY(5)); const tg = midOf(EN[0]); const fl = from.distanceTo(tg) / 110;
+      shots.forEach(s => { const w = t - s; if (w < 0) return; const from = (centre(kit, "OT_BarrelL") || to.clone().setY(5)); const tg = midOf(EN[0]); const fl = from.distanceTo(tg) / 220; // TrooSlot_sentryShotSpeed 220 (v0.1 drew 110)
         if (w < 0.08) spr(COL.orange, L ? 4 : 2, 0.9, from);
         if (w < fl) { const m = fxMesh("dart", G_DART, 0xffc35a, 1); m.position.copy(from).lerp(tg, w / fl); m.scale.set(0.7, 0.7, 0.7); if (L) seg(0xffc35a, from.clone().lerp(tg, Math.max(0, w / fl - 0.2)), m.position, 0.14, 0.8); }
         else if (w < fl + 0.15) spr(0xffe2a0, L ? 5 : 2.5, 0.9, tg); });
@@ -903,7 +903,7 @@ function render(t) {
   for (const k of KEYS_ALL) KIT_BY[k].g.visible = k === m.key;
   const kit = KIT_BY[m.key];
   fxOff();
-  const after = partFX(m.id, kit, t, v);
+  const after = (window.HOOK_FX && window.HOOK_FX(m, v, kit, t)) || partFX(m.id, kit, t, v); // v0.2: the VFX page draws its own
   placeKit(kit);
   after();
   reactDummies(t);
@@ -950,7 +950,8 @@ function placeCam(dt, snap) {
     const fo = FOCUS[M().id], a = new THREE.Vector3(dino.pos.x, 6, dino.pos.z), look = fo ? a.clone().lerp(new THREE.Vector3(fo[0], 6, fo[1]), 0.5) : a.clone().setZ(a.z - 4);
     const span = (fo ? Math.hypot(fo[0] - a.x, fo[1] - a.z) : 0) + (fo && fo[2] ? fo[2] : 26);
     goalLook = look;
-    if (view === "top") goalPos = look.clone().add(new THREE.Vector3(0, span * 2.1, 0.01));
+    if (view === "fx" && fo) { const fd = (window.FX_DIST && window.FX_DIST[M().id]) || 34; goalLook = new THREE.Vector3(fo[0], (window.FX_Y && window.FX_Y[M().id]) || 6, fo[1]); goalPos = goalLook.clone().add(new THREE.Vector3(fd * 0.72, fd * 0.42, fd * 0.82)); } // v0.2: the effect close-up
+    else if (view === "top") goalPos = look.clone().add(new THREE.Vector3(0, span * 2.1, 0.01));
     else if (view === "side") goalPos = look.clone().add(new THREE.Vector3(span * 1.7, span * 0.22, 0));
     else goalPos = look.clone().add(new THREE.Vector3(span * 1.0, span * 0.62, span * 1.15));
   }
