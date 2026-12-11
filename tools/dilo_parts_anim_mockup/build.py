@@ -7,9 +7,10 @@
 import json, os, re, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 D = os.path.dirname(os.path.abspath(__file__))
-REWORK = "--rework" in sys.argv  # v0.2: the parts rework page (app.js + rework.js, raptor targets)
+ANIM2 = "--anim2" in sys.argv  # v0.3: the picked rework parts' animation + VFX page (app.js + rework.js + anim2.js)
+REWORK = "--rework" in sys.argv or ANIM2  # v0.2: the parts rework page (app.js + rework.js, raptor targets)
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-out = args[0] if args else os.path.join(ROOT, "docs", "mockups", "dilo_parts_rework_v0.1.html" if REWORK else "dilo_parts_anim_v0.1.html")
+out = args[0] if args else os.path.join(ROOT, "docs", "mockups", "dilo_rework_anim_v0.1.html" if ANIM2 else "dilo_parts_rework_v0.1.html" if REWORK else "dilo_parts_anim_v0.1.html")
 
 def rows():
     src = open(os.path.join(ROOT, "src", "shared", "DiloKitLooksV2.luau"), encoding="utf-8").read()
@@ -50,6 +51,12 @@ if REWORK:
                      "New abilities for the 2 defense parts and Spring Jets. <b>Now</b> is what the part does today; A / B / C are new abilities against raptor targets."))
     rap = open(os.path.join(ROOT, "tools", "dilo_kit_mockup", "raptor.json"), encoding="utf-8").read().strip()
     app = app + "\n// ===== rework.js =====\nconst RAPTOR = " + rap + ";\n" + open(os.path.join(D, "rework.js"), encoding="utf-8").read()
+if ANIM2:
+    head = (head.replace("<title>Dilo Parts Rework</title>", "<title>Dilo Rework Animations</title>")
+            .replace("parts rework, pick one per part", "rework animations + VFX, pick one per part")
+            .replace("New abilities for the 2 defense parts and Spring Jets. <b>Now</b> is what the part does today; A / B / C are new abilities against raptor targets.",
+                     "Your picks (Barb Nova, Antidote Blast, Venom Wake). A / B / C are animation + VFX packages; the ability is the same in all three. Use <b>0.3×</b> to see the details."))
+    app = app + "\n// ===== anim2.js =====\n" + open(os.path.join(D, "anim2.js"), encoding="utf-8").read()
 page = (head + three() + "\n<script>\n"
         + "// DILO = DiloModelData 1.14 geometry (tools/dilo_generator.py --look E --json); KIT = DiloKitLooksV2 " + kver
         + " rows (src/shared/DiloKitLooksV2.luau, parsed by tools/dilo_parts_anim_mockup/build.py).\n"

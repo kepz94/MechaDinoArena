@@ -640,6 +640,8 @@ function placeCam(dt, snap) {
   } else if (view === "top") { goalPos = new THREE.Vector3(f.x, 95, f.z + 0.01); goalLook = f; }
   else if (view === "side") { goalPos = f.clone().add(new THREE.Vector3(62, 3, 0)); goalLook = f; }
   else { goalPos = f.clone().add(new THREE.Vector3(44, 20, -32)); goalLook = f; }
+  const HC = view !== "game" && window.HOOK_CAM && window.HOOK_CAM(view); // v0.3: a page can frame a move its own way
+  if (HC) { goalPos = HC[0]; goalLook = HC[1]; }
   const fov = view === "game" ? 70 : 34; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   const k = (snap || view === "game") ? 1 : 1 - Math.pow(0.002, dt);
   camPos.lerp(goalPos, k); camLook.lerp(goalLook, k); cam.position.copy(camPos); cam.lookAt(camLook);
@@ -651,7 +653,7 @@ function renderAll() {
   const VS = VM[M().id], v = VV(), AR = AREA[M().area];
   $("ver").textContent = window.PAGE_VER || "v0.1";
   $("moves").innerHTML = MOVES.map((m, i) => `<button class="tab" data-i="${i}" aria-pressed="${i === cur}">${m.name}<small style="color:${AREA[m.area][1]}">${PICKS[m.id] ? "picked " + PICKS[m.id] : AREA[m.area][0]}</small></button>`).join("");
-  $("varRow").innerHTML = '<span class="lbl">Version</span>' + ["now", "A", "B", "C"].map(k => `<button class="var" data-var="${k}" aria-pressed="${k === variant}">${VS[k].name}<small>${VS[k].sub}</small></button>`).join("") + (variant === "now" ? "" : '<button class="btn go" id="pickBtn" style="margin-left:8px">Pick ' + variant + ' for ' + M().name + '</button>') + '<span id="picks" class="lbl" style="margin-left:8px"></span>';
+  $("varRow").innerHTML = '<span class="lbl">Version</span>' + ["now", "A", "B", "C"].filter(k => VS[k]).map(k => `<button class="var" data-var="${k}" aria-pressed="${k === variant}">${VS[k].name}<small>${VS[k].sub}</small></button>`).join("") + (variant === "now" ? "" : '<button class="btn go" id="pickBtn" style="margin-left:8px">Pick ' + variant + ' for ' + M().name + '</button>') + '<span id="picks" class="lbl" style="margin-left:8px"></span>';
   const ph = PH[M().id];
   $("phases").innerHTML = ph.map(p => `<button class="ph" data-t="${p[0]}" aria-current="false"><i>${p[0].toFixed(2)}–${p[1].toFixed(2)} s</i>${p[2]}</button>`).join("");
   $("info").innerHTML = `<div class="kind" style="color:${AR[1]}">${AR[0]} · ${M().name} · ${v.name}</div><h2>${variant === "now" ? "What's off about it now" : "What changes"}</h2><ul>${v.notes.map(n => `<li>${n}</li>`).join("")}</ul><p class="note"><b>Borrowed from:</b> ${v.ref}</p>`;
