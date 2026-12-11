@@ -416,6 +416,7 @@ VERSION = "1.55" -- v1.55 Micro Missiles button
 --   false = 1.54).
 VERSION = "1.56" -- v1.56 Teno Fault Line + Saw Claw buttons (Teno Parts v2.0)
 VERSION = "1.57" -- v1.57 Teno Drill Burrow button (Teno Parts v2.0 build 2)
+VERSION = "1.58" -- v1.58 Dilo Parts Rework labels: BARB NOVA / ANTIDOTE / VENOM WAKE (MDA-645); switch MechaButtonsDiloReworkEnabled (default true, read at start; false = 1.57)
 -- v1.57 (Teno Parts v2.0 build 2, MDA-636 / MDA-634; SkillTree 2.2, TenoMovesServer 1.25): TIMED_PARTS.tdrill = {"TenoDrill",
 --   "DinoTenoDrillRequest", "DRILL BURROW"}, a normal press (stamp); pressed again while underground it surfaces (the server
 --   decides). Lit / cooldown from TenoDrillEnabled / TenoDrillReadyAt (set at the surface) / TenoDrillCooldown as every timed part,
@@ -668,6 +669,10 @@ if DILO_BTN then -- v1.35: the dilo's mecha parts (build 1)
 	TIMED_PARTS.dhiss = {"DiloPartHiss", "DinoDiloHissRequest", "SONIC HISS"} -- v1.36: build 2
 	TIMED_PARTS.dpump = {"DiloPartPump", "DinoDiloPumpRequest", "ANTIVENOM"}
 	TIMED_PARTS.djets = {"DiloPartJets", "DinoDiloJetsRequest", "SPRING JETS"}
+end
+if script:GetAttribute("MechaButtonsDiloReworkEnabled") == nil then script:SetAttribute("MechaButtonsDiloReworkEnabled", true) end -- v1.58
+if DILO_BTN and script:GetAttribute("MechaButtonsDiloReworkEnabled") ~= false then -- v1.58: Dilo Parts Rework names (SkillTree 2.3)
+	TIMED_PARTS.dspine[3], TIMED_PARTS.dpump[3], TIMED_PARTS.djets[3] = "BARB NOVA", "ANTIDOTE", "VENOM WAKE"
 end
 local SCOPE_BTN = DILO_BTN and script:GetAttribute("MechaButtonsScopeEnabled") ~= false -- v1.47
 if script:GetAttribute("MechaButtonsCruiseEnabled") ~= false then TIMED_PARTS.cmissile = {"Cruise", "DinoCruiseMissileRequest", "CRUISE MISSILE"} end -- v1.49

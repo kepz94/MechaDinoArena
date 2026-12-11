@@ -190,6 +190,13 @@ VERSION = "1.22" -- v1.22 no point lines in Team Deathmatch
 VERSION = "1.23" -- v1.23 Free for All
 VERSION = "1.24" -- v1.24 Teno Fault Line + Saw Claw sounds (Teno Parts v2.0)
 VERSION = "1.25" -- v1.25 Teno Drill Burrow sounds (Teno Parts v2.0 build 2)
+VERSION = "1.26" -- v1.26 Dilo Parts Rework sounds (MDA-645)
+-- v1.26 (MDA-645, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 6): DiloMovesServer 1.21's reworked stamps get the old parts' sounds:
+--   Barb Nova DiloNovaAt -> dspineflare, DiloNovaRing1At / DiloNovaRing2At -> dspineburst + dspinehit on each dino of
+--   DiloNovaHits1 / DiloNovaHits2 after DiloNovaFlight; Antidote Blast DiloBlastAt -> dpumpprime, DiloBlastJoltAt -> dpumpjolt.
+--   Venom Wake keeps the DiloJetsAt sounds.
+--   Switch: script attribute GameSoundsDiloReworkEnabled (default true, read when a Dilo is first seen; false = 1.25).
+if script:GetAttribute("GameSoundsDiloReworkEnabled") == nil then script:SetAttribute("GameSoundsDiloReworkEnabled", true) end
 -- v1.25 (Teno Parts v2.0 build 2, MDA-634 / MDA-636; TenoMovesServer 1.25): Drill Burrow on its beats, reusing the Teno's own clips
 --   (no new audio): tndrilllock (tngrabwind's, 0.6) on TenoDrillStartedAt, tndrilldive (tnleapland's, 0.8) on TenoDrillUnderAt,
 --   tndrillsurface (tnmortarboom's, 0.9) on TenoDrillUpAt at TenoDrillUpPos (ability range). Switch: script attribute
@@ -1169,6 +1176,22 @@ local function hookDiloParts(m)
 			function() return m:GetAttribute("DiloOverdriveUntil") end,
 			function() return m.Parent ~= nil and m:GetAttribute("DiloOverdriveAt") == t end)
 	end)
+	if script:GetAttribute("GameSoundsDiloReworkEnabled") ~= false then -- v1.26: Dilo Parts Rework stamps (DiloMovesServer 1.21)
+		local function ring(t, hitsAttr)
+			partAt("dspineburst", m, t)
+			local k, hitAt = 0, t + n("DiloNovaFlight", 0.2)
+			for name in string.gmatch(tostring(m:GetAttribute(hitsAttr) or ""), "([^|=]+)=%d+") do
+				if k >= num("GameSoundsDiloSpineHitMax", 6) then break end
+				local target = findDino(name)
+				if target then k += 1 partAt("dspinehit", target, hitAt) end
+			end
+		end
+		on("DiloNovaAt", function(t) partAt("dspineflare", m, t) end) -- Barb Nova
+		on("DiloNovaRing1At", function(t) ring(t, "DiloNovaHits1") end)
+		on("DiloNovaRing2At", function(t) ring(t, "DiloNovaHits2") end)
+		on("DiloBlastAt", function(t) partAt("dpumpprime", m, t) end) -- Antidote Blast
+		on("DiloBlastJoltAt", function(t) partAt("dpumpjolt", m, t) end)
+	end
 end
 -- v1.20 the Herrera's buttons, each on its beat (header)
 local hookedHerr = setmetatable({}, {__mode = "k"})

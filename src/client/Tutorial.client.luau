@@ -118,6 +118,7 @@ VERSION = "1.13" -- v1.13 Micro Missiles ability card (Raptor Kit v1.0 pass 3): 
 VERSION = "1.14" -- v1.14 Teno Bruiser: the hatch card's first Teno attack is the Claw Slam (see the v1.14 line under SC_ATK)
 VERSION = "1.15" -- v1.15 Teno Parts v2.0 ability cards: SC_INFO.tfault / tsaw (ATTACK), no switch (card lines only)
 VERSION = "1.16" -- v1.16 Drill Burrow card: SC_INFO.tdrill (MOVE; SkillTree 2.2), no switch (card line only)
+VERSION = "1.17" -- v1.17 Dilo Parts Rework cards: SC_INFO.dspine / dpump / djets (Barb Nova, Antidote Blast, Venom Wake; SkillTree 2.3)
 -- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
 --   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
@@ -1170,6 +1171,14 @@ SC_INFO.tfault = {"ATTACK", "Stamp your forefeet. A rock wave tears 40 studs ahe
 SC_INFO.tsaw = {"ATTACK", "Throw your forearm saw. It curves out and back, hitting going out and coming back.", {{"DMG", "10 + 10"}, {"RANGE", "50"}, {"CD", "9 S"}}}
 -- v1.16 (MDA-634; SkillTree 2.2): Drill Burrow is live.
 SC_INFO.tdrill = {"MOVE", "Dive underground and steer. Tap again to burst up under enemies and knock them up.", {{"DMG", "10"}, {"SPEED", "1.5X RUN"}, {"UNDER", "2.6 S"}, {"CD", "14 S"}}}
+-- v1.17 (MDA-645, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 6; SkillTree 2.3 DILO_REWORK): the reworked Dilo parts' cards.
+--   Switch: script attribute TutDiloReworkCardsEnabled (default true, read at start; false = the 1.16 cards).
+if script:GetAttribute("TutDiloReworkCardsEnabled") == nil then script:SetAttribute("TutDiloReworkCardsEnabled", true) end
+if script:GetAttribute("TutDiloReworkCardsEnabled") ~= false then
+	SC_INFO.dspine = {"DEFENSE", "Two rings of barbs burst out all around you. The first knocks close dinos back, the second slows what it hits.", {{"DMG", "7 EACH"}, {"RINGS", "2"}, {"KNOCKBACK", "14 STUDS"}, {"SLOW", "30% · 1.5 S"}, {"CD", "12 S"}}}
+	SC_INFO.dpump = {"HEAL", "Blast antidote, even while stunned. You and squadmates nearby heal and lose every debuff, and close enemies are thrown back.", {{"HEAL", "+20 HP"}, {"SQUAD", "25 STUDS"}, {"KNOCKBACK", "16 STUDS"}, {"CD", "18 S"}}}
+	SC_INFO.djets = {"MOVE", "Your hip ramjets fire a dash and leave a venom trail that poisons and slows.", {{"DASH", "65 STUDS"}, {"CHARGES", "3 · 4.2 S"}, {"TRAIL", "5 S"}, {"SLOW", "30%"}}}
+end
 local function scHead(stats) -- the row's headline: DMG if any, else the first stat
 	for _, kv in ipairs(stats) do
 		if kv[1] == "DMG" then

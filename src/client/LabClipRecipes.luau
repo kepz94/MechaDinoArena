@@ -16,6 +16,7 @@ local R = {}
 R.VERSION = "1.0"
 R.VERSION = "1.1" -- v1.1 the other 6 dinos (47 parts)
 R.VERSION = "1.2" -- v1.2 kitAttach: where each part's Kit v1.0 look sits (the card in a clip)
+R.VERSION = "1.3" -- v1.3 Dilo Parts Rework recipes (Barb Nova, Antidote Blast, Venom Wake)
 -- v1.1 (MDA-447, plan docs/plans/LAB_CLIPS_v1.0.md "Other dinos (v1.1)"; Kepu 2026-11-11 15:37 "Looks great keep going with
 --   other Dino's"): recipes for Raptor, Pachy, Herrera, Teno, Therizino and Troodon (every live mecha part), with an optional
 --   fx table per recipe (what LabClipPlayer 1.1 draws). New units for fmt: "%" (25%), "x" (1.4x), "/s" (4/s). String values
@@ -363,6 +364,38 @@ do
 	for id, v in pairs(KIT) do
 		if type(R[id]) == "table" then R[id].kitAttach = v end
 	end
+end
+
+
+-- v1.3 (Dilo Parts Rework v1.0, MDA-645, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 6; SkillTree 2.3): with R.DILO_REWORK
+--   (true) the dspine / dpump / djets recipes describe Barb Nova / Antidote Blast / Venom Wake (unlocked whole: the 4 steps are the
+--   same numbers), attach / kitAttach / muzzle moved to the new looks (Nova Carousel on the back, Bloom Vent on the tail root,
+--   Venom Ramjets on the hips; DiloKitLooksV2 1.1 rest frames / 2). Templates unchanged. false = 1.2.
+R.DILO_REWORK = true
+if R.DILO_REWORK then
+	local V = Vector3.new
+	local function same(t) return {t, t, t, t} end
+	R.dspine = {
+		what = "Two rings of barbs burst out all around you: the first knocks close dinos back, the second slows what it hits.",
+		template = "ring",
+		attach = V(0, 1.7, .63), kitAttach = V(0, 1.7, .63),
+		chips = {{"DAMAGE", "dmg", "each"}, {"KNOCKBACK", "knock", "studs"}, {"SLOW", "slow", "%"}, {"RECHARGE", "cd", "s"}},
+		steps = same({rings = 2, dmg = 7, knock = 14, slow = 30, cd = 12}),
+	}
+	R.dpump = {
+		what = "Blasts antidote: you and squadmates nearby heal and lose every debuff, and close enemies are thrown back.",
+		template = "self", mode = "pump",
+		attach = V(0, 1.25, 1.9), kitAttach = V(0, 1.25, 1.9),
+		chips = {{"HEAL", "heal", ""}, {"SQUAD", "squad", "studs"}, {"KNOCKBACK", "knock", "studs"}, {"RECHARGE", "cd", "s"}},
+		steps = same({heal = 20, squad = 25, knock = 16, cd = 18}),
+	}
+	R.djets = {
+		what = "Dashes you the way you're moving and leaves a venom trail that poisons and slows.",
+		template = "dash",
+		attach = V(0, 1.03, .38), kitAttach = V(0, 1.03, .38), muzzle = V(0, 1.03, 1.61),
+		chips = {{"DASH", "dist", "studs"}, {"CHARGES", "charges", ""}, {"TRAIL", "trail", "s"}, {"RECHARGE", "cd", "s"}},
+		steps = same({dist = 65, charges = 3, trail = 5, slow = 30, cd = 4.2}),
+	}
 end
 
 return R
