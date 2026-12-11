@@ -50,6 +50,7 @@
 ## Numbers
 - **Rift length:** II 247 studs, star 333 (SkillTree oRiftLength; 185 / 250 today). TrooMovesServer riftLen 333 (used when the part gives no length).
   - riftPlaceMax stays 15 s: the Troodon runs 86 x 1.25-1.55 studs/s, so 333 studs takes about 3 s.
+- **Placing cap (red-team 1):** while TrooRiftHideEnabled, placing ends at riftHidePlaceMax 4 s (was riftPlaceMax 15), and a cancel while hidden (< 10 studs, no free end B) uses the full recharge (TrooPartPortalReadyAt = now + the rift cooldown, TrooPartPortalRechargeUsed set) instead of nothing used. Death still cancels free.
 - **Hidden window, owner:** from end A opening (TrooRiftAt + riftHideDelay 0.15 s, the tail slap in the film) to end B opening (TrooRiftOpenAt), or to the cancel (TrooRiftCancelAt).
 - **Hidden window, travellers:** from the trip's start (TrooRiftTravelAt) to its end (TrooRiftTravelEndAt). The window is TrooRiftHiddenUntil, kept at the window's end + 0.1 s and set to now when the window ends early.
 - **Own view:** LocalTransparencyModifier 0.6 (CloakFX SELF_LTM). Others: 1.0 on every part, decal and texture. Shadows, BillboardGuis, Highlights and the Humanoid name / health display are off.
@@ -72,10 +73,14 @@
 | Rift press 1 | today's checks pass | as 1.12 + TrooRiftHiddenUntil = press + 0.15 + riftPlaceMax + 0.1 at press + 0.15 (stamp TrooRiftHideAt) |
 | Placing, hidden | TrooRiftHiddenUntil > now on the owner | others draw nothing; owner ghosted; every health drop given back; debuff tags pushed back to now; no lock-on; Task 3 servers skip it |
 | Press 2 / max length / 15 s | end B placed | TrooRiftHiddenUntil = now at TrooRiftOpenAt; troodon visible at end B |
-| Cancel | < 10 studs, no free end B, death | TrooRiftHiddenUntil = now at TrooRiftCancelAt |
+| Cancel | < 10 studs, no free end B, death | TrooRiftHiddenUntil = now at TrooRiftCancelAt; < 10 studs / no free end B while hidden: full recharge used (TrooRiftCancelWhy as today) |
+| Placing time up | 4 s since press 1 (hidden on) | finish() as today at riftPlaceMax: end B at the last point, or the cancel row |
 | Travel | a dino enters an end (today's rules) | TrooRiftHiddenUntil = travel end + 0.1 (with today's ForceField / refund); TrooRiftHiddenUntil = now at TrooRiftTravelEndAt |
 | Debuff landing while hidden | a listed tag moves into the future | task.defer: set back to now; TrooRiftBlockAt stamp; count TrooRiftBlocks |
 | Death while hidden | Humanoid dies (refund missed / switch off) | window ends (now); restore drawn |
+| Pass-through | owner client, TrooRiftHiddenUntil ahead on its own dino | its parts in collision group "TrooRiftHidden" (Default's collisions except DinoHitbox and itself, the SlashDash pattern): passes through dinos, not walls / ground; back to their own group at the window end |
+| Shove / pull | HeadbuttShove / HookPull on a hidden dino's own client | ignored (no velocity) |
+| Cosmetic trail | TrailFX on any client, that dino hidden | trail not drawn; back at the window end |
 | Switch off | TrooRiftHideEnabled false | 1.12 behaviour exactly (travel still refunds damage as 1.10) |
 | Old client | TrooRiftHideFXEnabled false | nothing hidden on that client; server rules unchanged |
 
@@ -93,7 +98,9 @@
    - AimLock 1.2 hidden(m).
    - One guarded line in each server that picks its own target, each listed by grep at build: PounceServer, HookServer, TetherServer, TenoMovesServer grab, TheriMovesServer snare, MicroMissileServer, HerreraMissileServer, TrooMovesServer lantern chain, TrooSlotServer sleep split + sentry, ScreechServer cone, BotServer target.
    - Acceptance: lock bracket never on a hidden dino (AimLockHUD); each listed system ignores a hidden dummy in Play.
-4. **TrooRiftHideFX 1.0** · Wired. The CloakFX loop with LTM 1 / 0.6.
+4. **TrooRiftHideFX 1.0 + give-aways** · Wired.
+   - The owner's client puts its own parts in collision group "TrooRiftHidden" while hidden (TrooMovesServer 1.13 registers it as SlashServer 1.2 registers SlashDash: Default's collisions except DinoHitbox and itself).
+   - HeadbuttShove / HookPull (client receivers) ignore a shove / pull on their own hidden dino; TrailFX skips a hidden dino's trail. Footsteps / sounds unchanged (Kepu did not pick silent). The CloakFX loop with LTM 1 / 0.6.
    - Off on the hidden model: every BillboardGui; every Highlight whose Adornee is in it (scan the workspace FX folders); CastShadow; Humanoid DisplayDistanceType.
    - TrooPartsFX 1.8: no placing feather trail and no travel streak while hidden.
    - Restore exactly at the window end.
@@ -103,6 +110,19 @@
 7. **TrooReworkFX 1.0 part 2: Bloom Burst, Sleep Dart, Sentry Pod** · Wired. Giant flower (8 petals, pollen ring, heal spirals, +20), Dream mist (puff ring at the head, spiral trail, mist + Zs + stars), Laser sentry (stamp-in legs, scan fan, laser beam per TrooSentryShotAt, 2.5 hit marks). TrooSlotFX 1.2 skip flags.
 8. **TrooReworkFX 1.0 part 3: Bloom Tank pool** · Wired. Bubbling pool on every Bloom Tank owner's zone (bubbles, pops, ripples, vapour, rim, end heave). TrooFX 1.4 skip flag for the zone look while TrooPartBloomEnabled.
 9. **Studio verify + captures** · Wired. Every map row; each part's in-game capture next to its film; the fresh first-time flow; captures to Kepu before any publish.
+
+## Ship order (red-team 4)
+- **Publish 1:** Tasks 1-4 (Portal Rift rules + length). Captures first.
+- **Publish 2:** Task 5 (the 10 animations). Captures first.
+- **Publish 3:** Tasks 6-9 (the 7 effects). Captures first.
+- Each publishes only on Kepu's "publish".
+
+## Red-team (2026-12-11) and Kepu's calls (16:2x)
+1. **Free 15 s invisibility.** After press 1 the troodon could stand still hidden and unhittable for up to 15 s, then cancel under 10 studs with nothing used and repeat (or capture a point unseen). Call: **4 s cap + cancel costs**.
+2. **The body gives it away.** Call: **No bumping** (pass-through collision group) + **No cosmetic trail**. Footsteps stay (not picked).
+3. **Shoves.** A player's own client moves its body, so knockbacks still pushed the hidden troodon. Call: **skip shoves** (HeadbuttShove / HookPull receivers).
+4. **Build size / live risk.** One line in about 12 other servers could break another dino's ability. Call: **3 publishes** (rules, animations, effects).
+5. **Accepted risk: client-side hiding.** Hiding is drawn by each client (as the Cloak), so an exploiting client could still draw the troodon; the server rules (no damage, no debuffs, no lock-on, Task 3 picks) do not depend on it.
 
 ## Stamp sources (today's, unchanged)
 - **Arc Lantern** (TrooMovesServer): TrooLanternAt (press), TrooLanternTo / TrooLanternTrack / flight, zaps on each target (TrooLanternStunUntil, StunnedUntil).
