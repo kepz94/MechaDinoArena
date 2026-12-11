@@ -44,6 +44,7 @@ p { margin: 0; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .stage { position: relative; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; background: #8fc6e8; }
 .stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
+.stage.phone canvas { aspect-ratio: 750 / 381; } /* v0.7: the iPhone 17 Pro landscape viewport the game camera was measured on */
 .cap { position: absolute; left: 12px; bottom: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
 .cap b { font: 700 clamp(14px, 2.2vw, 20px)/1.2 var(--display); background: rgba(13,15,20,.82); border-radius: 12px; padding: 7px 14px; text-align: center; max-width: 100%; }
 .clock { position: absolute; right: 12px; top: 12px; font: 800 12px var(--body); background: rgba(13,15,20,.82); border-radius: 8px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
@@ -65,7 +66,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 <main>
   <header>
     <h1><span>Teno</span> · Drill Burrow as built, pick the ending <span id="ver" style="color:var(--muted);font-size:.6em"></span></h1>
-    <p class="lede">Drill Burrow (Nose Dive) as it is built in Studio. One call is still open: what happens when you <b>don't</b> tap again and it comes up on its own after 2.6 s. <b>A</b> (built now): it bursts the same as a tap. <b>B</b>: it comes up quietly, so only a tap hits. Use 0.3×, the scrubber or the phase chips to stop on any frame, the camera buttons to look from any side, and <b>Pick</b> the one you want.</p>
+    <p class="lede">Drill Burrow (Nose Dive) as it is built in Studio. One call is still open: what happens when you <b>don't</b> tap again and it comes up on its own after 2.6 s. <b>A</b> (built now): it bursts the same as a tap. <b>B</b>: it comes up quietly, so only a tap hits. Use 0.3×, the scrubber or the phase chips to stop on any frame, the camera buttons to look from any side (<b>Player camera</b> is the game's own shoulder camera, measured in Studio on the iPhone 17 Pro, same distance, height, side offset, field of view and screen shape), and <b>Pick</b> the one you want.</p>
   </header>
   <div class="moves" role="group" aria-label="Move" id="moves"></div>
   <div class="row" id="varRow"></div>
@@ -1788,11 +1789,11 @@ $("phases").addEventListener("click", e => { const b = e.target.closest("[data-t
 $("play").onclick = () => { playing = !playing; syncPlay(); };
 function syncPlay() { $("play").textContent = playing ? "Pause" : "Play"; $("play").setAttribute("aria-pressed", playing); }
 document.querySelectorAll("[data-speed]").forEach(b => b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll("[data-speed]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; document.querySelector(".stage").classList.toggle("phone", view === "game"); document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
 document.querySelectorAll("[data-side]").forEach(b => b.onclick = () => { side = b.dataset.side; tt = 0; reset(); document.querySelectorAll("[data-side]").forEach(x => x.setAttribute("aria-pressed", x === b)); renderAll(); });
 $("scrub").addEventListener("input", e => { tt = +e.target.value / 1000 * VV().len; playing = false; syncPlay(); sol = null; });
 // test hooks (Playwright): set a frame and read the numbers
-window.__teno = {set(v, s, time, cam, mv) { if (mv) cur = MOVES.findIndex(m => m.id === mv); variant = v; side = s; tt = time; playing = false; if (cam) view = cam; reset(); renderAll(); syncPlay(); }, st, get miss() { return ikMiss; }};
+window.__teno = {set(v, s, time, cam, mv) { if (mv) cur = MOVES.findIndex(m => m.id === mv); variant = v; side = s; tt = time; playing = false; if (cam) view = cam; document.querySelector(".stage").classList.toggle("phone", view === "game"); document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === view)); reset(); renderAll(); syncPlay(); }, st, get miss() { return ikMiss; }};
 window.__tt = x => { tt = x; };
 const PICKS = {};
 function showPicks() { const p = MOVES.filter(m => PICKS[m.id]).map(m => m.name + " " + PICKS[m.id]).join(" · "); const el = document.getElementById("picks"); if (el) el.textContent = p ? "Picked: " + p : ""; }
@@ -1824,15 +1825,21 @@ function frameM(now) {
   // camera
   const MM = M(); const f = MM.focus ? MM.focus.clone().add(new THREE.Vector3(0, rig.position.y * 0.5, rig.position.z * 0.5)) : new THREE.Vector3(0, 4.5, side === "front" ? 1 : 7).add(rig.position);
   let goalPos, goalLook;
-  if (view === "game") { // ShoulderCam: behind-right of the dino, looking ahead (follows the body's facing)
-    const h = rig.rotation.y, off = new THREE.Vector3(13, 15.3, 34).applyAxisAngle(UP, h);
-    goalPos = off.add(new THREE.Vector3(rig.position.x, 0, rig.position.z)); goalLook = goalPos.clone().add(new THREE.Vector3(-0.05, -0.12, -1).applyAxisAngle(UP, h));
+  if (view === "game") { // v0.7: the game's ShoulderCam, measured in Studio Play on the iPhone 17 Pro emulation (x2 Teno, mode "shoulder"):
+    // focus = HRP + 5.3 studs up; camera = focus + (right 7.3, up 2.5, back 48 studs) turned by the dino's yaw and the pitch
+    // (spawn pitch -0.6 deg, from the live camera: offset (7.30, 8.21, 48.00) studs in the HRP frame); FOV 70; the HRP stays at
+    // ground height while drilling (only the body is hidden), so the camera does not dip. Mockup units = studs / 2.
+    const U = 0.5, h = rig.rotation.y, pit = THREE.MathUtils.degToRad(-0.6);
+    const rot = new THREE.Matrix4().makeRotationY(h).multiply(new THREE.Matrix4().makeRotationX(pit));
+    const focus = new THREE.Vector3(rig.position.x, -restMinY + 5.3 * U, rig.position.z);
+    goalPos = focus.clone().add(new THREE.Vector3(7.3 * U, 2.5 * U, 48 * U).applyMatrix4(rot));
+    goalLook = goalPos.clone().add(new THREE.Vector3(0, 0, -1).applyMatrix4(rot));
   } else if (view === "top") { const fz = MM.focus ? MM.focus.z : 4; goalPos = new THREE.Vector3(0, 80, fz + 0.01); goalLook = new THREE.Vector3(0, 0, fz); }
   else if (view === "side") { goalPos = f.clone().add(new THREE.Vector3(MM.side || 56, 4, 0)); goalLook = f; }
   else { goalPos = f.clone().add(MM.focus ? new THREE.Vector3(0.7, 0.32, -0.45).multiplyScalar(MM.side || 56) : side === "front" ? new THREE.Vector3(40, 18, -22) : new THREE.Vector3(40, 18, 26)); goalLook = f; }
   const fovWant = view === "game" ? 70 : 34;
   if (cam.fov !== fovWant) { cam.fov = fovWant; cam.updateProjectionMatrix(); }
-  const kk = playing ? 1 - Math.pow(0.001, dt) : 1;
+  const kk = (playing && view !== "game") ? 1 - Math.pow(0.001, dt) : 1; // v0.7: the game camera is rigid (set every frame)
   camPos.lerp(goalPos, kk); camLook.lerp(goalLook, kk);
   cam.position.copy(camPos); cam.lookAt(camLook);
   resize(); renderer.render(scene, cam);
