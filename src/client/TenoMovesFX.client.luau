@@ -1415,10 +1415,13 @@ do
 		hiddenChars[char] = true
 		local r = char:FindFirstChild("HumanoidRootPart")
 		local s = char:GetScale()
-		local mound = part("TenoDrillMound", Enum.PartType.Ball, Vector3.new(7, 3, 10) * s, CFrame.new(0, -1000, 0), DIRT, 0)
+		-- a Ball part is always a sphere (its smallest side); the mound is a Block with a sphere mesh so it can be long and low
+		local mound = part("TenoDrillMound", Enum.PartType.Block, Vector3.new(7, 3, 10) * s, CFrame.new(0, -1000, 0), DIRT, 0)
 		mound.Material = Enum.Material.Ground
-		local cap = part("TenoDrillMoundTop", Enum.PartType.Ball, Vector3.new(4.5, 2, 6.5) * s, CFrame.new(0, -1000, 0), DIRT2, 0)
+		Instance.new("SpecialMesh", mound).MeshType = Enum.MeshType.Sphere
+		local cap = part("TenoDrillMoundTop", Enum.PartType.Block, Vector3.new(4.5, 2, 6.5) * s, CFrame.new(0, -1000, 0), DIRT2, 0)
 		cap.Material = Enum.Material.Ground
+		Instance.new("SpecialMesh", cap).MeshType = Enum.MeshType.Sphere
 		local bit = part("TenoDrillTip", Enum.PartType.Cylinder, Vector3.new(2.6, 1.2, 1.2) * s, CFrame.new(0, -1000, 0), STEEL, 0)
 		bit.Material = Enum.Material.Metal
 		local hot = part("TenoDrillTipHot", Enum.PartType.Ball, Vector3.one * 0.9 * s, CFrame.new(0, -1000, 0), ORANGE, 0)
