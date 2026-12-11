@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 Dilo Parts Rework looks (MDA-642)
 script:SetAttribute("DiloKitV2ServerVersion", VERSION)
 if script:GetAttribute("DiloKitV2Enabled") == nil then script:SetAttribute("DiloKitV2Enabled", true) end
 
@@ -44,6 +45,25 @@ local KEYS = {
 }
 for _, f in ipairs({"Dgatling", "Dmortar", "Dhiss", "Dspine", "Dpump", "Djets", "Dover", "Dscope", "Lab", "Move", "Hood"}) do
 	if script:GetAttribute("DiloKitV2" .. f .. "Enabled") == nil then script:SetAttribute("DiloKitV2" .. f .. "Enabled", true) end
+end
+
+-- v1.1 (Dilo Parts Rework v1.0, MDA-642, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 3; Kepu 2026-12-10 22:44 "A A A. Build
+--   it"): while script attribute DiloKitV2<Flag>Enabled is on (Nova / Blast / Wake, default true, read when a model appears) and the
+--   part's own 1.0 flag is on, DPart_dspine is dressed with DiloKitLooksV2 1.1 key "dnova" (Nova Carousel), DPart_dpump with
+--   "dblast" (Bloom Vent, on Tail1), DPart_djets with "dwake" (Venom Ramjets); the Lab cards follow. No hood mounts for them. The
+--   djets muzzle Attachment moves to between the two ramjet throats. Off = the 1.0 looks. Character KitV2_<key> as 1.0.
+local REWORK = {DPart_dspine = {key = "dnova", flag = "Nova"}, DPart_dpump = {key = "dblast", flag = "Blast"},
+	DPart_djets = {key = "dwake", flag = "Wake"}}
+for _, f in ipairs({"Nova", "Blast", "Wake"}) do
+	if script:GetAttribute("DiloKitV2" .. f .. "Enabled") == nil then script:SetAttribute("DiloKitV2" .. f .. "Enabled", true) end
+end
+local function specOf(name)
+	local spec = KEYS[name]
+	local rw = REWORK[name]
+	if spec and rw and script:GetAttribute("DiloKitV2" .. rw.flag .. "Enabled") ~= false then
+		return {key = rw.key, flag = spec.flag}
+	end
+	return spec
 end
 
 local Kit
@@ -153,6 +173,10 @@ AFTER.djets = function(model, box, char)
 	local a1, a2 = kitPos(box, "DJ_HoleL"), kitPos(box, "DJ_HoleR")
 	for _, a in ipairs(muzzles(char, "djets")) do moveMuzzle(a, (a1 and a2) and (a1 + a2) / 2 or nil) end
 end
+AFTER.dwake = function(model, box, char) -- v1.1
+	local a1, a2 = kitPos(box, "WA_ThroatL"), kitPos(box, "WA_ThroatR")
+	for _, a in ipairs(muzzles(char, "djets")) do moveMuzzle(a, (a1 and a2) and (a1 + a2) / 2 or nil) end
+end
 AFTER.dover = function(model, box, char)
 	for _, p in ipairs(rolePieces(model, "core")) do moveTo(p, kitPos(box, "DO_Core")) end
 end
@@ -180,7 +204,7 @@ local function hoodMounts(char, key)
 end
 
 local function dressModel(char, model)
-	local spec = KEYS[model.Name]
+	local spec = specOf(model.Name) -- v1.1
 	if not spec then return end
 	if model:FindFirstChild("KitV2_" .. spec.key) then return end
 	if not enabled(spec.flag) then char:SetAttribute("KitV2_" .. spec.key, "off") return end
@@ -243,7 +267,7 @@ local function findFn(name)
 end
 local function cardModel(id)
 	local K = kit()
-	local spec = KEYS[CARD_IDS[id] or ""]
+	local spec = specOf(CARD_IDS[id] or "") -- v1.1
 	if not (K and spec and enabled(spec.flag)) then return nil end
 	local box, m
 	local ok, err = pcall(function()

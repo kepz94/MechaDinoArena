@@ -1192,6 +1192,19 @@ if script:GetAttribute("SkillEffectsDiloMortarBlastEnabled") ~= false then
 		if def[1] == "dmortar" then table.insert(def[3], {"Blast", "dMortarBlast", 0}) end
 	end
 end
+-- v1.67: Dilo Parts Rework fields (see the VERSION 1.67 note)
+if script:GetAttribute("SkillEffectsDiloReworkEnabled") == nil then script:SetAttribute("SkillEffectsDiloReworkEnabled", true) end
+if script:GetAttribute("SkillEffectsDiloReworkEnabled") ~= false then
+	local MORE = {
+		dspine = {{"Rings", "dNovaRings", 0}, {"Gap", "dNovaGap", 0}, {"Knock", "dNovaKnock", 0}, {"KnockRadius", "dNovaKnockRadius", 0},
+			{"SlowMul", "dNovaSlowMul", 1}, {"SlowTime", "dNovaSlowTime", 0}, {"MaxHits", "dNovaMaxHits", 0}},
+		dpump = {{"Radius", "dBlastRadius", 0}, {"Knock", "dBlastKnock", 0}, {"KnockRadius", "dBlastKnockRadius", 0}, {"Daze", "dBlastDaze", 0}},
+		djets = {{"SlowMul", "dWakeSlowMul", 1}, {"SlowTime", "dWakeSlowTime", 0}},
+	}
+	for _, def in ipairs(DPARTS) do
+		for _, f in ipairs(MORE[def[1]] or {}) do table.insert(def[3], f) end
+	end
+end
 do
 	local applyCharV144 = applyChar
 	applyChar = function(char, st)
@@ -1831,6 +1844,11 @@ VERSION = "1.66" -- v1.66 Teno Parts v2.0 attributes (MDA-632)
 --   Radius, KnockUp, PopStun, Cooldown). The retired parts' rows stay; their SkillPath_ is 0 under SkillTree 2.1, so they write
 --   Enabled false. Read by TenoMovesServer 1.23, MechaButtons, TenoKitV2Server. Switch: script attribute
 --   SkillEffectsTenoV2Enabled (default true, read at start; false = 1.65).
+VERSION = "1.67" -- v1.67 Dilo Parts Rework attributes (MDA-640)
+-- v1.67 (MDA-640, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 1, SkillTree 2.3): the dilo parts rows (v1.45 DPARTS, same
+--   bought AND slotted rule) gain DiloPartSpineRings / Gap / Knock / KnockRadius / SlowMul (off 1) / SlowTime / MaxHits,
+--   DiloPartPumpRadius / Knock / KnockRadius / Daze and DiloPartJetsSlowMul (off 1) / SlowTime from dNova* / dBlast* / dWake*.
+--   Read by DiloMovesServer 1.21. Switch: script attribute SkillEffectsDiloReworkEnabled (default true, read at start; false = 1.66).
 script:SetAttribute("SkillEffectsVersion", VERSION)
 if script:GetAttribute("SkillEffectsBotPassEnabled") == nil then script:SetAttribute("SkillEffectsBotPassEnabled", true) end
 do

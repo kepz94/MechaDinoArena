@@ -1,18 +1,27 @@
--- SkillTreeDiloParts.spec v1.2 (1.2: MDA-365 Spring Jets 4.2 s; Mecha Dino Arena) — the Dilophosaurus' 7 mecha button parts in ServerStorage.DinoArcade.SkillTree
+-- SkillTreeDiloParts.spec v1.3 (1.3: clones load with SkillTree.DILO_REWORK = false, the rework has its own spec SkillTreeDiloRework; 1.2: MDA-365 Spring Jets 4.2 s; Mecha Dino Arena) — the Dilophosaurus' 7 mecha button parts in ServerStorage.DinoArcade.SkillTree
 -- 1.69 (plan docs/plans/DILO_PARTS_v1.0.md Task 1, MDA-314). Run in Studio Edit (copy in
 -- ServerStorage.DinoArcadeTools.SkillTreeDiloParts_spec, clone + require); returns "PASS n" or "FAIL ...".
 -- Build 1 (Kepu 2026-11-06 two builds): dgatling / dmortar / dspine / dover live; dhiss / dpump / djets "soon".
 -- v1.1 (build 2, MDA-320; SkillTree 1.70 DILO_PARTS_B2_LIVE): all 7 live; the build-2 texts, ladders, buying and slotting.
 -- The no-overwrite check (the 1.61 hookRange lesson): a second clone with "SkillTree.DILO_PARTS = true" switched to false is
 -- required too, and every other dino's effects table (minus the new d* fields) must be identical between the two.
+local function setSrc(c, s) -- SkillTree is over the 200000-char Source limit: write through ScriptEditorService
+	game:GetService("ScriptEditorService"):UpdateSourceAsync(c, function() return s end)
+end
 local function load(off)
 	local src = game.ServerStorage.DinoArcade.SkillTree
 	local c = src:Clone()
+	c.Parent = src.Parent
+	do -- v1.3: the 2.2 kit (SkillTree 2.3 DILO_REWORK off); SkillTreeDiloRework.spec covers the rework
+		local s0 = c.Source
+		local a0, b0 = s0:find("SkillTree.DILO_REWORK = true", 1, true)
+		if a0 then setSrc(c, s0:sub(1, a0 - 1) .. "SkillTree.DILO_REWORK = false" .. s0:sub(b0 + 1)) end
+	end
 	if off then
 		local s = c.Source
 		local a, b = s:find("SkillTree.DILO_PARTS = true", 1, true)
 		if not a then error("DILO_PARTS line not found") end
-		c.Source = s:sub(1, a - 1) .. "SkillTree.DILO_PARTS = false" .. s:sub(b + 1)
+		setSrc(c, s:sub(1, a - 1) .. "SkillTree.DILO_PARTS = false" .. s:sub(b + 1))
 	end
 	c.Parent = src.Parent
 	local m = require(c)

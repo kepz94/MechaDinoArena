@@ -672,8 +672,11 @@ botHook(mortarRemote):Connect(function(player, stamp, aimDir, aimPoint)
 	if clouds[char] == t then clouds[char] = nil end
 end)
 
+local reworkNova, reworkBlast, reworkWake -- v1.21: Dilo Parts Rework handlers (set at the end; see the VERSION 1.21 note)
+local function reworkOn(part) return script:GetAttribute("DiloRework" .. part .. "Enabled") ~= false end -- v1.21
 -- Spine Burst ---------------------------------------------------------------------------------------------------------------------------
 botHook(spineRemote):Connect(function(player, stamp)
+	if reworkNova and reworkOn("Nova") then return reworkNova(player, stamp) end -- v1.21: Barb Nova
 	local char, t = check(player, stamp, "dspine", "DiloPartSpine")
 	if not char then return end
 	ok(char, "DiloPartSpine", t)
@@ -871,6 +874,7 @@ local function watchImmune(char)
 	end
 end
 botHook(pumpRemote):Connect(function(player, stamp)
+	if reworkBlast and reworkOn("Blast") then return reworkBlast(player, stamp) end -- v1.21: Antidote Blast
 	local char, t = check(player, stamp, "dpump", "DiloPartPump")
 	if not char then return end
 	ok(char, "DiloPartPump", t)
@@ -946,6 +950,7 @@ local function segGap(p, a, b) -- flat distance from p to the segment a-b
 	return (ap - ab * u).Magnitude
 end
 botHook(jetsRemote):Connect(function(player, stamp, moveDir)
+	if reworkWake and reworkOn("Wake") then return reworkWake(player, stamp, moveDir) end -- v1.21: Venom Wake
 	local c0 = player.Character
 	if c0 then jetsPublish(c0, now()) end
 	if moveDir ~= nil and (typeof(moveDir) ~= "Vector3" or moveDir ~= moveDir) then
@@ -1270,3 +1275,367 @@ script:SetAttribute("DiloMovesServerVersion", "1.20") -- v1.20 Sonic Hiss shove 
 --   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
 --   sets the bot on the tree top). Switch: script attribute DiloMovesSkipTreesEnabled (default true, read per use; false = v1.19).
 --   Diagnostics: script DiloMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), DiloMovesLastLift (studs).
+script:SetAttribute("DiloMovesServerVersion", "1.21") -- v1.21 Dilo Parts Rework: Barb Nova, Antidote Blast, Venom Wake (MDA-641)
+-- v1.21 (Dilo Parts Rework v1.0, MDA-639 / MDA-641, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 2 + "Stamp contract"; Kepu
+--   2026-12-10 19:19 ability picks, 22:44 "A A A. Build it", 23:10 red-team "Cap 3 per ring", "Drop it", "Keep ids"). The three
+--   request handlers of dspine / dpump / djets first call the reworked handler below while its switch is on (script attributes
+--   DiloReworkNovaEnabled / DiloReworkBlastEnabled / DiloReworkWakeEnabled, default true, read at each press; false = the 1.20
+--   handler and stamps exactly). Same check() / ok() / canStill / cancel / candidates / damage / venom / shove rules as 1.20.
+--   Numbers: the character's DiloPart* attributes (SkillEffects 1.67 from SkillTree 2.3); the defaults below are the 2.3 values.
+-- * Barb Nova (dspine): wind-up SPINE_WINDUP 0.42 s, then DiloPartSpineRings (2) rings DiloPartSpineGap (0.4) s apart. Each ring:
+--   DiloPartSpineCount (12) spines evenly round the facing at the first ring (ring r offset r x 180 / count deg), the 1.0 line
+--   rule (SPINE_WIDTH, DiloPartSpineRange 44, Sap Wall); a dino takes DiloPartSpineDamage (7) per spine whose line passes it,
+--   at most DiloPartSpineMaxHits (3) per ring (script DiloNovaMaxPerRing overrides when set), after the flight. Ring 1 also
+--   shoves every enemy whose root is within DiloPartSpineKnockRadius (14) studs (flat, 12 up / down, not behind a Sap Wall)
+--   DiloPartSpineKnock (14) studs away (the Hiss shove). Ring 2 slows every dino a spine hit to DiloPartSpineSlowMul (0.7) for
+--   DiloPartSpineSlowTime (1.5) s (players: TenoSlowUntil / TenoSlowMul, min mul / max until, SprintTest 1.18; practice bots:
+--   SlowMul_DiloMoves / SlowUntil_DiloMoves; other bots: WalkSpeed, given back) and stamps DiloFrostUntil + DiloFrostAt on it.
+--   No venom. A stun / daze / pin / death before a ring cancels the rest ("cancelled"; rings already fired stay).
+-- * Antidote Blast (dpump): break free as 1.2 (usable while stunned / dazed). Wind-up PUMP_WINDUP 0.62 s. The jolt: the Dilo and
+--   every squadmate player alive within DiloPartPumpRadius (25) studs (flat, 12 up / down; SquadRules.sameChar) get the 1.2
+--   clear (CLEAR_TAGS + CLEAR_MORE, DebuffState "none") and Humanoid.Health += DiloPartPumpHeal (20, capped); squadmates also
+--   get DiloBlastHealHp then DiloBlastHealAt (FX). Every enemy whose root is within DiloPartPumpKnockRadius (14) studs is shoved
+--   DiloPartPumpKnock (16) studs away and dazed DiloPartPumpDaze (0.5) s (DazedUntil = max(old, now + daze), DazedBy, DazedAt;
+--   nothing through EnergyShieldUntil). No immunity (red-team 2).
+-- * Venom Wake (djets): the 1.20 dash exactly (charges, refills, ray, "blocked", height, time, stamps) plus DiloWakeOn = true
+--   before DiloJetsAt. The trail runs on every dash for DiloPartJetsTrail (5) s from the dash's end (no step rule): every
+--   TRAIL_TICK each enemy root within TRAIL_WIDTH x scale / 2 of the segment (flat, 12 up / down) gets dart venom and the
+--   slow DiloPartJetsSlowMul (0.7) until now + TRAIL_TICK + DiloPartJetsSlowTime (1) s (= on it + 1 s), with DiloWakeSlowUntil +
+--   DiloWakeSlowAt on it (FX).
+-- Stamps: see the plan's "Stamp contract" (DiloNova*, DiloBlast*, DiloJets* + DiloWakeOn). Diagnostics: script DiloReworkNovas,
+--   DiloReworkBlasts, DiloReworkWakes, DiloReworkHits (spines that dealt damage), DiloReworkSlows, DiloReworkHeals, DiloReworkDazes.
+do
+	for _, k in ipairs({"DiloReworkNovaEnabled", "DiloReworkBlastEnabled", "DiloReworkWakeEnabled"}) do
+		if script:GetAttribute(k) == nil then script:SetAttribute(k, true) end
+	end
+	for _, k in ipairs({"DiloReworkNovas", "DiloReworkBlasts", "DiloReworkWakes", "DiloReworkHits", "DiloReworkSlows", "DiloReworkHeals",
+		"DiloReworkDazes"}) do script:SetAttribute(k, 0) end
+	local RunService = game:GetService("RunService")
+	-- slows (TenoMovesServer 1.20's pattern)
+	local botSlow = setmetatable({}, {__mode = "k"})
+	local function slowTarget(m, mul, untilT, t)
+		if not (mul and mul < 1 and untilT and untilT > t) or shielded(m, t) then return false end
+		count("DiloReworkSlows")
+		if Players:GetPlayerFromCharacter(m) then
+			local cu, cm = num(m, "TenoSlowUntil", 0), num(m, "TenoSlowMul", 1)
+			if cu <= t then cm = 1 end
+			m:SetAttribute("TenoSlowMul", math.min(cm, mul))
+			m:SetAttribute("TenoSlowUntil", math.max(cu, untilT))
+			return true
+		end
+		if m:GetAttribute("PracticeBot") == true then
+			local cu, cm = num(m, "SlowUntil_DiloMoves", 0), num(m, "SlowMul_DiloMoves", 1)
+			if cu <= t then cm = 1 end
+			m:SetAttribute("SlowMul_DiloMoves", math.min(cm, mul))
+			m:SetAttribute("SlowUntil_DiloMoves", math.max(cu, untilT))
+			return true
+		end
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if not hum then return false end
+		local e = botSlow[m]
+		if e then e.untilT, e.mul = math.max(e.untilT, untilT), math.min(e.mul, mul) else botSlow[m] = {hum = hum, untilT = untilT, mul = mul} end
+		return true
+	end
+	RunService.Stepped:Connect(function()
+		local t = now()
+		for m, e in pairs(botSlow) do
+			local hum = e.hum
+			if not m.Parent or not hum.Parent then
+				botSlow[m] = nil
+			else
+				local cur = hum.WalkSpeed
+				if e.set == nil or math.abs(cur - e.set) > 1e-3 then e.base = cur end
+				if t < e.untilT then
+					e.set = e.base * math.clamp(e.mul, 0.05, 1)
+					hum.WalkSpeed = e.set
+				else
+					hum.WalkSpeed = e.base
+					botSlow[m] = nil
+				end
+			end
+		end
+	end)
+	local squadRules
+	local function ally(a, b)
+		if script:GetAttribute("DiloMovesSquadEnabled") == false then return false end
+		if squadRules == nil then
+			squadRules = false
+			local arc = ServerStorage:FindFirstChild("DinoArcade")
+			local mod = arc and arc:FindFirstChild("SquadRules")
+			if mod then
+				local okm, r = pcall(require, mod)
+				if okm then squadRules = r end
+			end
+		end
+		return squadRules and squadRules.sameChar(a, b) == true or false
+	end
+	local function near(char, m, radius)
+		local r0, r1 = rootOf(char), rootOf(m)
+		if not (r0 and r1) then return false end
+		return flat(r1.Position - r0.Position).Magnitude <= radius and math.abs(r1.Position.Y - r0.Position.Y) <= CLOUD_HEIGHT
+	end
+
+	-- Barb Nova ------------------------------------------------------------------------------------------------------------
+	reworkNova = function(player, stamp)
+		local char, t = check(player, stamp, "dspine", "DiloPartSpine")
+		if not char then return end
+		ok(char, "DiloPartSpine", t)
+		count("DiloReworkNovas")
+		local n = math.clamp(math.floor(num(char, "DiloPartSpineCount", 12)), 1, 24)
+		local rings = math.clamp(math.floor(num(char, "DiloPartSpineRings", 2)), 1, 2)
+		local gapT = math.clamp(num(char, "DiloPartSpineGap", 0.4), 0.05, 2)
+		local range = math.max(1, num(char, "DiloPartSpineRange", 44))
+		local dmg = math.max(0, num(char, "DiloPartSpineDamage", 7))
+		local cap = math.max(1, math.floor(num(script, "DiloNovaMaxPerRing", num(char, "DiloPartSpineMaxHits", 3))))
+		local knock = math.max(0, num(char, "DiloPartSpineKnock", 14))
+		local knockR = math.max(0, num(char, "DiloPartSpineKnockRadius", 14))
+		local slowMul = math.clamp(num(char, "DiloPartSpineSlowMul", 0.7), 0.05, 1)
+		local slowTime = math.max(0, num(char, "DiloPartSpineSlowTime", 1.5))
+		local sFlight = shotPass() and SPINE_FLIGHT / SHOT_SPEED_MUL or SPINE_FLIGHT
+		char:SetAttribute("DiloNovaWindup", SPINE_WINDUP)
+		char:SetAttribute("DiloNovaGap", gapT)
+		char:SetAttribute("DiloNovaCount", n)
+		char:SetAttribute("DiloNovaRings", rings)
+		char:SetAttribute("DiloNovaRange", range)
+		char:SetAttribute("DiloNovaKnockRadius", knockR)
+		char:SetAttribute("DiloNovaFlight", sFlight)
+		char:SetAttribute("DiloNovaHits1", "")
+		char:SetAttribute("DiloNovaHits2", "")
+		char:SetAttribute("DiloNovaKnocked", "")
+		char:SetAttribute("DiloNovaSlowed", "")
+		char:SetAttribute("DiloNovaAt", t) -- last: pose / FX / sound (the brace)
+		task.wait(SPINE_WINDUP)
+		local fwd
+		for r = 1, rings do
+			if r > 1 then task.wait(gapT) end
+			if char:GetAttribute("DiloNovaAt") ~= t then return end
+			if not canStill(char) then cancel(char, "DiloPartSpine") return end
+			local root = rootOf(char)
+			local origin = root.Position
+			if not fwd then
+				fwd = flat(root.CFrame.LookVector)
+				fwd = fwd.Magnitude > 1e-3 and fwd.Unit or -Vector3.zAxis
+				char:SetAttribute("DiloNovaDir", fwd)
+			end
+			local off = (r - 1) * math.pi / n
+			local dirs = {}
+			for i = 0, n - 1 do table.insert(dirs, (CFrame.Angles(0, off + i * 2 * math.pi / n, 0) * fwd).Unit) end
+			local judged, hits = {}, {}
+			for _, m in ipairs(candidates(char)) do
+				local mr = rootOf(m)
+				local k = 0
+				for _, d in ipairs(dirs) do
+					local along = math.clamp(flat(mr.Position - origin):Dot(d), 0, range)
+					local pt = origin + d * along
+					pt = Vector3.new(pt.X, mr.Position.Y, pt.Z)
+					if gap(m, pt) <= SPINE_WIDTH then k += 1 end
+				end
+				k = math.min(k, cap)
+				if k > 0 and not sapBlocked(origin, m) then
+					table.insert(judged, {m = m, k = k})
+					table.insert(hits, m.Name .. "=" .. k)
+				end
+			end
+			local t2 = now()
+			if r == 1 then
+				local knocked = {}
+				if knock > 0 and knockR > 0 then
+					for _, m in ipairs(candidates(char)) do
+						if near(char, m, knockR) and not sapBlocked(root, m) and not shielded(m, t2) then
+							if shove(char, m, knock, t2) then table.insert(knocked, m.Name) end
+						end
+					end
+				end
+				char:SetAttribute("DiloNovaHits1", table.concat(hits, "|"))
+				char:SetAttribute("DiloNovaKnocked", table.concat(knocked, "|"))
+				char:SetAttribute("DiloNovaRing1At", t2) -- the first ring leaves
+			else
+				char:SetAttribute("DiloNovaHits2", table.concat(hits, "|"))
+				char:SetAttribute("DiloNovaRing2At", t2) -- the second ring leaves
+			end
+			local ringNo = r
+			task.delay(sFlight, function()
+				local t3 = now()
+				local slowed = {}
+				for _, j in ipairs(judged) do
+					if char.Parent and stillTarget(char, j.m) then
+						local dealt = 0
+						for _ = 1, j.k do dealt += damage(char, player, j.m, dmg, "dilospine", t3) or 0 end
+						if dealt > 0 then count("DiloReworkHits", j.k) end
+						if ringNo >= 2 and slowTime > 0 and slowTarget(j.m, slowMul, t3 + slowTime, t3) then
+							j.m:SetAttribute("DiloFrostUntil", t3 + slowTime)
+							j.m:SetAttribute("DiloFrostAt", t3) -- last: DiloReworkFX frost
+							table.insert(slowed, j.m.Name)
+						end
+					end
+				end
+				if ringNo >= 2 then char:SetAttribute("DiloNovaSlowed", table.concat(slowed, "|")) end
+			end)
+		end
+	end
+
+	-- Antidote Blast ---------------------------------------------------------------------------------------------------------
+	local function cleanse(c, t2)
+		local cleared = {}
+		for _, tag in ipairs(CLEAR_TAGS) do
+			if num(c, tag, 0) > t2 then c:SetAttribute(tag, t2) table.insert(cleared, tag) end
+		end
+		if script:GetAttribute("DiloPumpClearMoreEnabled") ~= false then
+			for _, tag in ipairs(CLEAR_MORE) do
+				if num(c, tag, 0) > t2 then
+					c:SetAttribute(tag, t2)
+					table.insert(cleared, tag)
+					if tag == "DebuffUntil" then c:SetAttribute("DebuffState", "none") end
+				end
+			end
+		end
+		return cleared
+	end
+	local function heal(c, hp)
+		local hum = c:FindFirstChildOfClass("Humanoid")
+		if not (hum and hum.Health > 0) then return 0 end
+		local before = hum.Health
+		hum.Health = math.min(hum.MaxHealth, before + math.max(0, hp))
+		return hum.Health - before
+	end
+	reworkBlast = function(player, stamp)
+		local char, t = check(player, stamp, "dpump", "DiloPartPump")
+		if not char then return end
+		ok(char, "DiloPartPump", t)
+		count("DiloReworkBlasts")
+		local free = breakFree("dpump")
+		if free and (num(char, "StunnedUntil", 0) > t or num(char, "DazedUntil", 0) > t) then count("DiloMovesBreakFree") end
+		local radius = math.max(0, num(char, "DiloPartPumpRadius", 25))
+		local knockR = math.max(0, num(char, "DiloPartPumpKnockRadius", 14))
+		char:SetAttribute("DiloBlastWindup", PUMP_WINDUP)
+		char:SetAttribute("DiloBlastRadius", radius)
+		char:SetAttribute("DiloBlastKnockRadius", knockR)
+		char:SetAttribute("DiloBlastAt", t) -- last: pose / FX / sound (the vent primes)
+		task.wait(PUMP_WINDUP)
+		if char:GetAttribute("DiloBlastAt") ~= t then return end
+		if not canStill(char, free) then cancel(char, "DiloPartPump") return end
+		local t2 = now()
+		local hp = math.max(0, num(char, "DiloPartPumpHeal", 20))
+		local cleared = cleanse(char, t2)
+		count("DiloMovesCleared", #cleared)
+		local healed = {char.Name .. "=" .. math.floor(heal(char, hp) * 10 + 0.5) / 10}
+		count("DiloReworkHeals")
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local c = pl.Character
+			if c and c ~= char and ally(char, c) and near(char, c, radius) then
+				local hum = c:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 then
+					cleanse(c, t2)
+					local got = heal(c, hp)
+					table.insert(healed, c.Name .. "=" .. math.floor(got * 10 + 0.5) / 10)
+					c:SetAttribute("DiloBlastHealHp", math.floor(got * 10 + 0.5) / 10)
+					c:SetAttribute("DiloBlastHealAt", t2) -- last: DiloReworkFX heal
+					count("DiloReworkHeals")
+				end
+			end
+		end
+		local hits = {}
+		local knock = math.max(0, num(char, "DiloPartPumpKnock", 16))
+		local daze = math.max(0, num(char, "DiloPartPumpDaze", 0.5))
+		local root = rootOf(char)
+		if knockR > 0 then
+			for _, m in ipairs(candidates(char)) do
+				if near(char, m, knockR) and not sapBlocked(root, m) and not shielded(m, t2) then
+					if knock > 0 then shove(char, m, knock, t2) end
+					if daze > 0 then
+						m:SetAttribute("DazedUntil", math.max(num(m, "DazedUntil", 0), t2 + daze))
+						m:SetAttribute("DazedBy", char.Name)
+						m:SetAttribute("DazedAt", t2)
+						count("DiloReworkDazes")
+					end
+					table.insert(hits, m.Name)
+				end
+			end
+		end
+		char:SetAttribute("DiloBlastHealed", table.concat(healed, "|"))
+		char:SetAttribute("DiloBlastHits", table.concat(hits, "|"))
+		char:SetAttribute("DiloBlastCleared", table.concat(cleared, "|"))
+		char:SetAttribute("DiloBlastJoltAt", t2) -- the jolt
+	end
+
+	-- Venom Wake -------------------------------------------------------------------------------------------------------------
+	reworkWake = function(player, stamp, moveDir)
+		local c0 = player.Character
+		if c0 then jetsPublish(c0, now()) end
+		if moveDir ~= nil and (typeof(moveDir) ~= "Vector3" or moveDir ~= moveDir) then
+			if c0 then
+				c0:SetAttribute("DiloPartJetsServerResult", "badArg")
+				c0:SetAttribute("DiloPartJetsServerResultAt", now())
+			end
+			return
+		end
+		local char, t = check(player, stamp, "djets", "DiloPartJets")
+		if not char then return end
+		local left, st = jetsLeft(char, t)
+		if left <= 0 then
+			char:SetAttribute("DiloPartJetsServerResult", "cooldown")
+			char:SetAttribute("DiloPartJetsServerResultAt", t)
+			return
+		end
+		local root = rootOf(char)
+		local s = char:GetScale()
+		local dir = typeof(moveDir) == "Vector3" and flat(moveDir) or Vector3.zero
+		if dir.Magnitude > 0.1 then dir = dir.Unit else
+			dir = flat(root.CFrame.LookVector)
+			dir = dir.Magnitude > 1e-3 and dir.Unit or -Vector3.zAxis
+		end
+		local range = math.max(0, num(char, "DiloPartJetsDist", 25))
+		local from = root.Position
+		local hit = workspace:Raycast(from, dir * range, worldOnly())
+		local dist = hit and math.max(0, flat(hit.Position - from).Magnitude - 3 * s / 2) or range
+		if dist < JETS_MIN then
+			char:SetAttribute("DiloJetsResult", "blocked")
+			char:SetAttribute("DiloPartJetsServerResult", "blocked")
+			char:SetAttribute("DiloPartJetsServerResultAt", t)
+			return
+		end
+		local to = from + dir * dist
+		local g0, g1 = groundY(from, nil), groundY(to, nil)
+		if g0 and g1 then to = Vector3.new(to.X, g1 + (from.Y - g0), to.Z) end
+		table.insert(st.refills, t + math.max(0.5, num(char, "DiloPartJetsCooldown", 6)))
+		char:SetAttribute("DiloPartJetsServerResult", "ok")
+		char:SetAttribute("DiloPartJetsServerResultAt", t)
+		jetsPublish(char, t)
+		count("DiloMovesJets")
+		count("DiloReworkWakes")
+		local time = math.clamp(dist / (v18() and JETS_SPEED_V18 or JETS_SPEED), 0.15, 0.3)
+		local delay = script:GetAttribute("DiloJetsInstantEnabled") ~= false and 0 or JETS_DELAY
+		char:SetAttribute("DiloJetsFrom", from)
+		char:SetAttribute("DiloJetsTo", to)
+		char:SetAttribute("DiloJetsDelay", delay)
+		char:SetAttribute("DiloJetsTime", time)
+		char:SetAttribute("DiloJetsResult", "dash")
+		char:SetAttribute("DiloWakeOn", true) -- v1.21: the old jets FX skip this dash
+		char:SetAttribute("DiloJetsAt", t) -- last: DiloJetsLaunch + FX + pose
+		local trail = math.max(0, num(char, "DiloPartJetsTrail", 5))
+		if trail <= 0 then return end
+		local slowMul = math.clamp(num(char, "DiloPartJetsSlowMul", 0.7), 0.05, 1)
+		local slowTime = math.max(0, num(char, "DiloPartJetsSlowTime", 1))
+		task.spawn(function()
+			task.wait(delay + time)
+			if not char.Parent then return end
+			local t0 = now()
+			char:SetAttribute("DiloJetsTrailUntil", t0 + trail)
+			local width = TRAIL_WIDTH * s / 2
+			while char.Parent and now() < t0 + trail do
+				local tt = now()
+				for _, m in ipairs(candidates(char)) do
+					local p = rootOf(m).Position
+					if segGap(p, from, to) <= width and math.abs(p.Y - from.Y) <= CLOUD_HEIGHT then
+						venom(char, m)
+						if slowTime > 0 and slowTarget(m, slowMul, tt + TRAIL_TICK + slowTime, tt) then
+							m:SetAttribute("DiloWakeSlowUntil", tt + TRAIL_TICK + slowTime)
+							m:SetAttribute("DiloWakeSlowAt", tt) -- last: DiloReworkFX ooze
+						end
+					end
+				end
+				task.wait(TRAIL_TICK)
+			end
+		end)
+	end
+end

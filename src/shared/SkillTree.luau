@@ -3856,4 +3856,54 @@ function SkillTree.tenoV2Refund(saved, price)
 	return n * price
 end
 
+
+-- v2.3 (Dilo Parts Rework v1.0, MDA-639 / MDA-640, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 1; Kepu 2026-12-10 19:19
+--   ability picks (docs/mockups/dilo_parts_rework_v0.1.html), 22:44 "A A A. Build it" (looks, docs/mockups/dilo_rework_films_v0.1),
+--   23:10 red-team "Cap 3 per ring", "Drop it" (no immunity), "Keep ids"): with SkillTree.DILO_REWORK (true) the Dilo's dspine /
+--   dpump / djets keep their ids (owners keep them, no refund) and become:
+--   * dspine "Barb Nova" (defense): dSpineCount 12, dSpineDamage 7, dSpineRange 44, dSpineVenom false, dSpineCooldown 12, plus
+--     dNovaRings 2, dNovaGap 0.4, dNovaKnock 14, dNovaKnockRadius 14, dNovaSlowMul 0.7, dNovaSlowTime 1.5, dNovaMaxHits 3.
+--   * dpump "Antidote Blast" (defense): dPumpHeal 20, dPumpImmune 0, dPumpCooldown 18, plus dBlastRadius 25, dBlastKnock 16,
+--     dBlastKnockRadius 14, dBlastDaze 0.5.
+--   * djets "Venom Wake" (speed): the dash numbers unchanged (dJetsDist / Charges / Cooldown), dJetsTrail 5 on every dash, plus
+--     dWakeSlowMul 0.7, dWakeSlowTime 1.
+--   Texts: one text each, steps 2-4 "No upgrade (parts are unlocked whole)" (as the Teno v2.1 parts). Dilo only; the new fields
+--   are 0 (muls 1) for other dinos or an unbought part. DILO_REWORK = false -> 2.2 exactly.
+SkillTree.DILO_REWORK = true
+SkillTree.DILO_REWORK_NAMES = {dspine = "Barb Nova", dpump = "Antidote Blast", djets = "Venom Wake"}
+SkillTree.DILO_REWORK_TEXTS = {
+	dspine = "Button: two rings of 12 barbs burst out all around, 7 damage per barb. The first ring knocks back everything within 14 studs; the second slows whatever it hits 30% for 1.5 s. Recharges in 12 s",
+	dpump = "Button: works even while stunned. Your vent blasts antidote: you and squadmates within 25 studs heal 20 and lose every debuff, and enemies within 14 studs are thrown back and dazed 0.5 s. Recharges in 18 s",
+	djets = "Button: your hip ramjets fire you 65 studs the way you move, 3 charges. Every dash leaves a venom trail for 5 s: enemies on it are poisoned and slowed 30%",
+}
+if SkillTree.DILO_REWORK and SkillTree.PATHS.dspine then
+	local NO_UP = "No upgrade (parts are unlocked whole)"
+	for id, name in pairs(SkillTree.DILO_REWORK_NAMES) do
+		local p = SkillTree.PATHS[id]
+		if p then
+			p.name = name
+			p.steps = {SkillTree.DILO_REWORK_TEXTS[id], NO_UP, NO_UP, NO_UP}
+		end
+	end
+end
+do
+	local effectsPre23 = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = effectsPre23(steps, dino)
+		if type(e) ~= "table" or not SkillTree.DILO_REWORK or not SkillTree.PATHS.dspine then return e end
+		local s = dino == "Dilo" and SkillTree.sanitize(steps, dino) or {}
+		local sp, pu, j = (s.dspine or 0) >= 1, (s.dpump or 0) >= 1, (s.djets or 0) >= 1
+		e.dSpineCount, e.dSpineDamage, e.dSpineRange = sp and 12 or 0, sp and 7 or 0, sp and 44 or 0
+		e.dSpineVenom, e.dSpineCooldown = false, sp and 12 or 0
+		e.dNovaRings, e.dNovaGap = sp and 2 or 0, sp and 0.4 or 0
+		e.dNovaKnock, e.dNovaKnockRadius = sp and 14 or 0, sp and 14 or 0
+		e.dNovaSlowMul, e.dNovaSlowTime, e.dNovaMaxHits = sp and 0.7 or 1, sp and 1.5 or 0, sp and 3 or 0
+		e.dPumpHeal, e.dPumpImmune, e.dPumpCooldown = pu and 20 or 0, 0, pu and 18 or 0
+		e.dBlastRadius, e.dBlastKnock, e.dBlastKnockRadius, e.dBlastDaze = pu and 25 or 0, pu and 16 or 0, pu and 14 or 0, pu and 0.5 or 0
+		e.dJetsTrail = j and 5 or 0
+		e.dWakeSlowMul, e.dWakeSlowTime = j and 0.7 or 1, j and 1 or 0
+		return e
+	end
+end
+
 return SkillTree
