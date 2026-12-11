@@ -46,6 +46,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
 .stage.phone canvas { aspect-ratio: 750 / 381; } /* v0.7: the iPhone 17 Pro landscape viewport the game camera was measured on */
 .cap { position: absolute; left: 12px; bottom: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
+@media (max-width: 700px) { .cap { position: static; padding: 8px 0 0; } .cap b { font-size: 14px !important; } .clock { font-size: 10px; padding: 2px 6px; right: 8px; top: 8px; } .stage { border-radius: 10px; } }
 .cap b { font: 700 clamp(14px, 2.2vw, 20px)/1.2 var(--display); background: rgba(13,15,20,.82); border-radius: 12px; padding: 7px 14px; text-align: center; max-width: 100%; }
 .camhud { position: absolute; left: 12px; top: 12px; font: 700 12px var(--body); background: rgba(13,15,20,.82); color: #fff; border-radius: 8px; padding: 5px 10px; line-height: 1.5; pointer-events: none; font-variant-numeric: tabular-nums; }
 .camhud button { pointer-events: auto; }
@@ -69,22 +70,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 <main>
   <header>
     <h1><span>Teno</span> · Drill Burrow as built, pick the ending <span id="ver" style="color:var(--muted);font-size:.6em"></span></h1>
-    <p class="lede">Drill Burrow (Nose Dive) as it is built in Studio. One call is still open: what happens when you <b>don't</b> tap again and it comes up on its own after 2.6 s. <b>A</b> (built now): it bursts the same as a tap. <b>B</b>: it comes up quietly, so only a tap hits. Use 0.3×, the scrubber or the phase chips to stop on any frame, the camera buttons to look from any side (in <b>Player camera</b> you aim it yourself like in game: drag to turn and look up or down, wheel or pinch to zoom, Q to swap shoulder; same distance, height, side offset, field of view and phone screen shape as the game's shoulder camera), and <b>Pick</b> the one you want.</p>
+    <p class="lede">Drill Burrow as built. <b>A</b>: coming up on its own after 2.6 s bursts like a tap (built now). <b>B</b>: only a tap bursts. In <b>Player camera</b>, drag to aim like in game.</p>
   </header>
   <div class="moves" role="group" aria-label="Move" id="moves"></div>
   <div class="row" id="varRow"></div>
   <div class="row">
     <button class="btn go" id="play" aria-pressed="true">Pause</button>
     <span class="lbl">Speed</span><button class="btn" data-speed="1" aria-pressed="true">1×</button><button class="btn" data-speed="0.3" aria-pressed="false">0.3×</button>
-    <span class="lbl" style="margin-left:6px">Target</span><button class="btn" data-side="front" aria-pressed="true">In front</button><button class="btn" data-side="back" aria-pressed="false">Behind</button>
+    <span class="lbl" style="margin-left:6px;display:none">Target</span><button class="btn" data-side="front" aria-pressed="true">In front</button><button class="btn" data-side="back" aria-pressed="false">Behind</button>
     <span class="lbl" style="margin-left:6px">Camera</span>
     <button class="btn" data-view="side" aria-pressed="true">Side</button><button class="btn" data-view="three" aria-pressed="false">3/4</button>
     <button class="btn" data-view="game" aria-pressed="false">Player camera</button><button class="btn" data-view="top" aria-pressed="false">Top</button>
+    <button class="btn" id="pcReset" hidden>Reset view</button><button class="btn" id="pcSwap" hidden>Swap shoulder</button>
   </div>
   <div class="stage">
     <canvas id="cv" aria-label="3D Teno doing the selected move"></canvas>
     <div class="clock" id="clock"></div>
-    <div class="camhud" id="camhud" hidden></div>
     <div class="cap"><b id="cap"></b></div>
   </div>
   <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub the move">
@@ -1809,8 +1810,7 @@ renderAll();
 
 // ---------- v0.7b: the player camera you aim yourself (as ShoulderCam 1.9 in game) ----------
 const PC = {yaw: 0, pitch: -12, zoom: 1, side: 1};
-function pcHud() { const el = $("camhud"); el.hidden = view !== "game"; if (el.hidden) return;
-  el.innerHTML = `Drag to aim · wheel / pinch to zoom · Q swaps shoulder<br>turn ${PC.yaw.toFixed(0)}° · tilt ${PC.pitch.toFixed(0)}° · zoom ${PC.zoom.toFixed(2)} · ${PC.side > 0 ? "right" : "left"} shoulder <button class="btn" id="pcReset" style="padding:2px 8px;margin-left:6px">Reset</button> <button class="btn" id="pcSwap" style="padding:2px 8px">Swap</button>`; }
+function pcHud() { const on = view === "game"; $("pcReset").hidden = !on; $("pcSwap").hidden = !on; }
 { let drag = null; const pts = new Map(); let pinch0 = null;
   cv.addEventListener("pointerdown", e => { if (view !== "game") return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); cv.setPointerCapture(e.pointerId); drag = {x: e.clientX, y: e.clientY, touch: e.pointerType === "touch"}; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = {d: Math.hypot(a.x - b.x, a.y - b.y), z: PC.zoom}; } });
   cv.addEventListener("pointermove", e => { if (view !== "game" || !pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
