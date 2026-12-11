@@ -303,7 +303,16 @@ local function squadmate(a, b)
 	end
 	return false
 end
+-- TheriMovesServer v1.16 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute TheriMovesRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("TheriMovesRiftHiddenEnabled") == nil then script:SetAttribute("TheriMovesRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("TheriMovesRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayAffect(source, target)
+	if riftHidden(target) then return false end -- v1.16
 	if squadmate(source, target) then return false end
 	if script:GetAttribute("TheriMovesModeRulesEnabled") == false then return true end
 	local tpl = Players:GetPlayerFromCharacter(target)
@@ -1498,3 +1507,4 @@ script:SetAttribute("TheriMovesServerVersion", "1.15") -- v1.15 AimLock (one 30 
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("TheriMovesServerVersion", "1.16") -- v1.16 rift-hidden targets skipped (MDA-655)

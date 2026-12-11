@@ -21,9 +21,14 @@
 --   to 80 with no lock. While the shared folder's attribute AimLockOwnRangeEnabled ~= false (AimLockShare 1.1, default true):
 --   M.ownRange() is true and pick() with a maxRange locks out to that maxRange (the shot's own range) instead of
 --   min(AimLockReach, maxRange); pick() without a maxRange still uses AimLockReach (40). false = 1.0 exactly.
+-- v1.2 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 + "Lock-on / targeting"): hidden(m) is also true while
+--   the model's TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is
+--   in the future, while the shared folder's attribute AimLockRiftHiddenEnabled ~= false (AimLockShare 1.2, default true).
+--   false = 1.1 exactly. Servers that call hidden(m) in their own target picks get the same rule.
 local M = {}
 M.Version = "1.0"
 M.Version = "1.1" -- v1.1 own-range lock (see the note above)
+M.Version = "1.2" -- v1.2 rift-hidden dinos are hidden
 M.CONE = 30
 M.REACH = 40
 
@@ -53,6 +58,11 @@ function M.hidden(m)
 	if typeof(m) ~= "Instance" then return true end
 	local cu = tonumber(m:GetAttribute("CloakedUntil"))
 	if cu and cu > now() then return true end
+	local ru = tonumber(m:GetAttribute("TrooRiftHiddenUntil")) -- v1.2
+	if ru and ru > now() then
+		local f = folder()
+		if not (f and f:GetAttribute("AimLockRiftHiddenEnabled") == false) then return true end
+	end
 	return m:GetAttribute("Hidden") == true
 end
 

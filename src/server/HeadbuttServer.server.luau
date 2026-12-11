@@ -460,7 +460,16 @@ local function squadmate(a, b)
 	return false
 end
 -- target checks
+-- HeadbuttServer v1.24 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute HeadbuttRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("HeadbuttRiftHiddenEnabled") == nil then script:SetAttribute("HeadbuttRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("HeadbuttRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function targetOk(model)
+	if riftHidden(model) then return false end -- v1.24
 	if typeof(model) ~= "Instance" or not model:IsA("Model") or not model:IsDescendantOf(workspace) then return false end
 	local hb = model:FindFirstChild("Hitboxes")
 	if not hb then return false end
@@ -833,3 +842,4 @@ script:SetAttribute("HeadbuttServerVersion", "1.23") -- v1.23 bot shove landing 
 --   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
 --   sets the bot on the tree top). Switch: script attribute HeadbuttSkipTreesEnabled (default true, read per use; false = v1.22).
 --   Diagnostics: script HeadbuttTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), HeadbuttLastLift (studs).
+script:SetAttribute("HeadbuttServerVersion", "1.24") -- v1.24 rift-hidden targets skipped (MDA-655)

@@ -259,7 +259,17 @@ local function alive(char)
 end
 
 -- the latchable model a hitbox part belongs to (nil if none)
+-- PounceServer v1.22 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute PounceRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("PounceRiftHiddenEnabled") == nil then script:SetAttribute("PounceRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("PounceRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function targetOf(part)
+	local mdl = part.Parent and part.Parent.Parent
+	if riftHidden(mdl) then return nil end -- v1.22
 	local folder = part.Parent
 	if not (folder and folder.Name == "Hitboxes") then return nil end
 	local model = folder.Parent
@@ -657,3 +667,4 @@ Players.PlayerRemoving:Connect(function(player)
 		pending[player.Character] = nil
 	end
 end)
+script:SetAttribute("PounceServerVersion", "1.22") -- v1.22 rift-hidden targets skipped (MDA-655)

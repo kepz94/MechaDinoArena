@@ -249,7 +249,16 @@ local function now() return workspace:GetServerTimeNow() end
 local ModeRules = require(ServerStorage:WaitForChild("DinoArcade"):WaitForChild("ModeRules"))
 local MODE = ModeRules.currentMode()
 script:SetAttribute("HerreraMovesMode", MODE)
+-- HerreraMovesServer v1.17 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute HerreraMovesRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("HerreraMovesRiftHiddenEnabled") == nil then script:SetAttribute("HerreraMovesRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("HerreraMovesRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayAffect(source, target)
+	if riftHidden(target) then return false end -- v1.17
 	if script:GetAttribute("HerreraMovesModeRulesEnabled") == false then return true end
 	local tpl = Players:GetPlayerFromCharacter(target)
 	local spl = Players:GetPlayerFromCharacter(source)
@@ -1140,3 +1149,4 @@ script:SetAttribute("HerreraMovesServerVersion", "1.16") -- v1.16 Goo locks out 
 --   "Each shot's own range", "Straight ahead as now"): while AimLock.ownRange() (AimLock 1.1, AimLockShared AimLockOwnRangeEnabled
 --   ~= false, default true) the AimLock pick gets this shot's own range as maxRange, so it locks as far as the shot goes. No lock = the
 --   shot goes as before. false = the previous version exactly.
+script:SetAttribute("HerreraMovesServerVersion", "1.17") -- v1.17 rift-hidden targets skipped (MDA-655)

@@ -1,4 +1,4 @@
--- SkillTree v2.2 (2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
+-- SkillTree v2.4 (2.4 Troodon Portal Rift 247 / 333 studs + hidden text: TROO_RIFT_LONG / TROO_RIFT_HIDE_TEXT, MDA-653; 2.3 Dilo Parts Rework: DILO_REWORK, MDA-640; 2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
 -- checks and what a build does. MDA-11, plan docs/plans/SKILLTREES_v1.0.md Task 1, ADR "Skill trees own XP and replace
 -- class stat points". Pure: no Instance access. Used by SkillServer 1.0 / SkillEffects 1.0 (server) and, through the copy
 -- SkillServer puts in ReplicatedStorage.SkillShared, by SkillScreen 1.0 (client).
@@ -3902,6 +3902,48 @@ do
 		e.dBlastRadius, e.dBlastKnock, e.dBlastKnockRadius, e.dBlastDaze = pu and 25 or 0, pu and 16 or 0, pu and 14 or 0, pu and 0.5 or 0
 		e.dJetsTrail = j and 5 or 0
 		e.dWakeSlowMul, e.dWakeSlowTime = j and 0.7 or 1, j and 1 or 0
+		return e
+	end
+end
+
+-- v2.4 (Troodon Parts Rework v1.0 Task 1, MDA-652 / MDA-653, plan docs/plans/TROODON_PARTS_REWORK_v1.0.md; Kepu 2026-12-11 15:33
+--   "make the portal distance a third longer" -> "247 / 333"): with SkillTree.TROO_RIFT_LONG (true) the Portal Rift's
+--   oRiftLength 185 / 250 becomes 247 / 333 (SkillTree.RIFT_LONG_MAP, exact values; anything else is left alone) and the texts
+--   swap "185 studs" -> "247 studs", "250 studs" -> "333 studs" (SkillTree.RIFT_LONG_TEXTS; a miss counts in
+--   SkillTree.RIFT_LONG_TEXT_MISSES, expected 0). With SkillTree.TROO_RIFT_HIDE_TEXT (true) the step-1 text also says the troodon
+--   is hidden while it runs and travellers are hidden (TrooMovesServer 1.17, its own switch TrooRiftHideEnabled). Both false ->
+--   2.3 exactly.
+SkillTree.TROO_RIFT_LONG = true
+SkillTree.TROO_RIFT_HIDE_TEXT = true
+SkillTree.RIFT_LONG_MAP = {[185] = 247, [250] = 333}
+SkillTree.RIFT_LONG_TEXTS = {
+	{"oportal", 1, "run up to 185 studs", "run up to 247 studs", "long"},
+	{"oportal", 2, "The rift reaches 250 studs", "The rift reaches 333 studs", "long"},
+	{"oportal", 1, "at 5x run speed, untouchable.", "at 5x run speed, hidden and untouchable. You are hidden and untouchable while you run (up to 4 s).", "hide"},
+}
+SkillTree.RIFT_LONG_TEXT_MISSES = 0
+if SkillTree.PATHS.oportal then
+	for _, row in ipairs(SkillTree.RIFT_LONG_TEXTS) do
+		if (row[5] == "long" and SkillTree.TROO_RIFT_LONG) or (row[5] == "hide" and SkillTree.TROO_RIFT_HIDE_TEXT) then
+			local path = SkillTree.PATHS[row[1]]
+			local text = path and path.steps and path.steps[row[2]]
+			local a, b
+			if type(text) == "string" then a, b = text:find(row[3], 1, true) end
+			if a then
+				path.steps[row[2]] = text:sub(1, a - 1) .. row[4] .. text:sub(b + 1)
+			else
+				SkillTree.RIFT_LONG_TEXT_MISSES += 1
+			end
+		end
+	end
+end
+do
+	local effectsPre24 = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = effectsPre24(steps, dino)
+		if type(e) ~= "table" or not SkillTree.TROO_RIFT_LONG then return e end
+		local v = SkillTree.RIFT_LONG_MAP[e.oRiftLength]
+		if v then e.oRiftLength = v end
 		return e
 	end
 end

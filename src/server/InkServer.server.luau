@@ -190,7 +190,16 @@ local function enabled() return script:GetAttribute("InkServerEnabled") ~= false
 local ModeRules = require(game:GetService("ServerStorage"):WaitForChild("DinoArcade"):WaitForChild("ModeRules"))
 local MODE = ModeRules.currentMode()
 script:SetAttribute("InkMode", MODE)
+-- InkServer v1.12 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute InkRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("InkRiftHiddenEnabled") == nil then script:SetAttribute("InkRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("InkRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayAffect(source, target)
+	if riftHidden(target) then return false end -- v1.12
 	if script:GetAttribute("InkModeRulesEnabled") == false then return true end
 	local tpl = Players:GetPlayerFromCharacter(target)
 	local spl = Players:GetPlayerFromCharacter(source)
@@ -864,3 +873,4 @@ script:SetAttribute("InkServerVersion", "1.11") -- v1.11 AimLock (one 30 deg / 4
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("InkServerVersion", "1.12") -- v1.12 rift-hidden targets skipped (MDA-655)

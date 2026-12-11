@@ -180,7 +180,16 @@ local function isAlly(z, m)
 	if testAlly(m) then return true end
 	return squadmate(srcChar(z), m)
 end
+-- TrooAttackServer v1.15 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute TrooAttackRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("TrooAttackRiftHiddenEnabled") == nil then script:SetAttribute("TrooAttackRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("TrooAttackRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayHarm(z, target)
+	if riftHidden(target) then return false end -- v1.15
 	if isAlly(z, target) then return false end
 	if script:GetAttribute("TrooAttackModeRulesEnabled") == false then return true end
 	local tpl = Players:GetPlayerFromCharacter(target)
@@ -1172,3 +1181,4 @@ script:SetAttribute("TrooAttackServerVersion", "1.14") -- v1.14 the pod locks ou
 --   "Each shot's own range", "Straight ahead as now"): while AimLock.ownRange() (AimLock 1.1, AimLockShared AimLockOwnRangeEnabled
 --   ~= false, default true) the AimLock pick gets this shot's own range as maxRange, so it locks as far as the shot goes. No lock = the
 --   shot goes as before. false = the previous version exactly.
+script:SetAttribute("TrooAttackServerVersion", "1.15") -- v1.15 rift-hidden targets skipped (MDA-655)

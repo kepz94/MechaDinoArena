@@ -23,6 +23,10 @@ local RunService = game:GetService("RunService")
 
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 the push stops before entering the map
+VERSION = "1.2" -- v1.2 no push while rift-hidden (MDA-656)
+-- v1.2 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 red-team "Skip shoves"): a push that arrives while this dino's
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17) is ahead does not move it (HeadbuttShoveState "riftHidden"). Switch: character
+--   attribute HeadbuttShoveRiftHiddenEnabled (default true, read per push; false = 1.1).
 local FRESH = 1
 local ACCEL = 20000 -- studs/s^2 the push may use (force limit = mass x this); Studio test: 2500 moved 10.7 of 40 studs,
 -- 8000 35.9, 20000 39.2 (the humanoid's ground grip fights the push). Override: character attribute HeadbuttShoveAccel.
@@ -81,6 +85,10 @@ end
 local token = 0
 local function onShove()
 	if char:GetAttribute("HeadbuttShoveEnabled") == false then return end
+	if char:GetAttribute("HeadbuttShoveRiftHiddenEnabled") ~= false and (tonumber(char:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow() then
+		char:SetAttribute("HeadbuttShoveState", "riftHidden") -- v1.2: hidden in a Portal Rift, not moved
+		return
+	end
 	local at, from = char:GetAttribute("HeadbuttShoveAt"), char:GetAttribute("HeadbuttShoveFrom")
 	local dist, time = tonumber(char:GetAttribute("HeadbuttShoveDist")), tonumber(char:GetAttribute("HeadbuttShoveTime"))
 	if typeof(at) ~= "number" or typeof(from) ~= "Vector3" or not dist or not time or time <= 0 then return end

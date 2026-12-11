@@ -273,7 +273,16 @@ local function squadmate(a, b)
 	end
 	return false
 end
+-- HookServer v1.16 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute HookRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("HookRiftHiddenEnabled") == nil then script:SetAttribute("HookRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("HookRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function isTarget(m, self)
+	if riftHidden(m) then return nil end -- v1.16
 	if not (m:IsA("Model") and m ~= self and m:IsDescendantOf(workspace)) then return nil end
 	local hb = m:FindFirstChild("Hitboxes")
 	if not hb or m:GetAttribute("Bitable") ~= true then return nil end
@@ -792,3 +801,4 @@ script:SetAttribute("HookServerVersion", "1.15") -- v1.15 AimLock (one 30 deg / 
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("HookServerVersion", "1.16") -- v1.16 rift-hidden targets skipped (MDA-655)

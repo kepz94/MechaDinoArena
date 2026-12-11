@@ -24,6 +24,10 @@ local RunService = game:GetService("RunService")
 
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 filler bots: bots drawn too (BotChars)
+VERSION = "1.2" -- v1.2 no trail on a rift-hidden dino (MDA-656)
+-- v1.2 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 red-team "No cosmetic trail"): a dino whose TrooRiftHiddenUntil
+--   (server time, TrooMovesServer 1.17: placing or travelling a Portal Rift) is ahead draws no trail (its handle is dropped, a new
+--   one starts when the window ends). Switch: script attribute TrailFXRiftHiddenEnabled (default true, read every frame; false = 1.1).
 script:SetAttribute("TrailFXVersion", VERSION)
 for k, v in pairs({TrailFXEnabled = true, TrailFXRange = 150, TrailMoveSpeed = 2, TrailFXMaxBits = 24, TrailFXMaxTotal = 120, TrailFXSoft = "auto"}) do
 	if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
@@ -78,6 +82,8 @@ RunService.RenderStepped:Connect(function(dt)
 			local want = on and type(id) == "string" and TL.LOOKS[id] ~= nil and hrp ~= nil and hum ~= nil and hum.Health > 0
 				and pl:GetAttribute("InMenu") ~= true and pl:GetAttribute("PrParked") ~= true
 				and (hrp.Position - camPos).Magnitude <= range
+				and not (script:GetAttribute("TrailFXRiftHiddenEnabled") ~= false
+					and (tonumber(char:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()) -- v1.2
 			local e = handles[char]
 			if e and (not want or e.id ~= id) then drop(char) e = nil end
 			if want and not e then

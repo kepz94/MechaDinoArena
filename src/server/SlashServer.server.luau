@@ -291,7 +291,16 @@ local function setResult(char, r)
 end
 
 -- target checks (HeadbuttServer's)
+-- SlashServer v1.14 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute SlashRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("SlashRiftHiddenEnabled") == nil then script:SetAttribute("SlashRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("SlashRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function targetOk(model)
+	if riftHidden(model) then return false end -- v1.14
 	if typeof(model) ~= "Instance" or not model:IsA("Model") or not model:IsDescendantOf(workspace) then return false end
 	local hb = model:FindFirstChild("Hitboxes")
 	if not hb then return false end
@@ -740,3 +749,4 @@ local function onPlayer(player)
 end
 Players.PlayerAdded:Connect(onPlayer)
 for _, p in ipairs(Players:GetPlayers()) do onPlayer(p) end
+script:SetAttribute("SlashServerVersion", "1.14") -- v1.14 rift-hidden targets skipped (MDA-655)

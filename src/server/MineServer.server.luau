@@ -196,7 +196,16 @@ local MODE = ModeRules.currentMode()
 script:SetAttribute("MineMode", MODE)
 script:SetAttribute("MineModeBlocks", 0)
 if script:GetAttribute("MineModeRulesEnabled") == nil then script:SetAttribute("MineModeRulesEnabled", true) end
+-- MineServer v1.16 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute MineRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("MineRiftHiddenEnabled") == nil then script:SetAttribute("MineRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("MineRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayAffect(source, target)
+	if riftHidden(target) then return false end -- v1.16
 	if script:GetAttribute("MineModeRulesEnabled") == false then
 		return true
 	else
@@ -932,3 +941,4 @@ script:SetAttribute("MineServerVersion", "1.15") -- v1.15 bot launch landing ski
 --   JungleTree_57 read its canopy at y 53.0 over a root at 17.7, lift -35.3 -> slid under the map; a landing ray on a canopy
 --   sets the bot on the tree top). Switch: script attribute MineSkipTreesEnabled (default true, read per use; false = v1.14).
 --   Diagnostics: script MineTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), MineLastLift (studs).
+script:SetAttribute("MineServerVersion", "1.16") -- v1.16 rift-hidden targets skipped (MDA-655)

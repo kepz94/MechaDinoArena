@@ -183,7 +183,16 @@ local function squadmate(a, b)
 	end
 	return squadMod.sameChar(a, b) == true
 end
+-- TrooSlotServer v1.5 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute TrooSlotRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("TrooSlotRiftHiddenEnabled") == nil then script:SetAttribute("TrooSlotRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("TrooSlotRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayHarm(source, target)
+	if riftHidden(target) then return false end -- v1.5
 	if squadmate(source, target) then
 		count("TrooSlotSquadSkips")
 		return false
@@ -969,3 +978,4 @@ script:SetAttribute("TrooSlotServerVersion", "1.4") -- v1.4 AimLock (one 30 deg 
 --   and actions should be unplayable ... during the count down", pick "A · Locked everywhere"): every request from a player whose
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
+script:SetAttribute("TrooSlotServerVersion", "1.5") -- v1.5 rift-hidden targets skipped (MDA-655)

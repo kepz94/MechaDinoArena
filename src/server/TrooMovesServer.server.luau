@@ -373,7 +373,16 @@ local function squadmate(a, b)
 	end
 	return squadMod.sameChar(a, b) == true
 end
+-- TrooMovesServer v1.17 (Troodon Parts Rework v1.0 Task 3, MDA-655; Kepu 2026-12-11 15:33 "nobody able to hit it"): a target whose
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: a troodon placing a Portal Rift, anyone travelling one) is ahead is
+--   skipped. Switch: script attribute TrooMovesRiftHiddenEnabled (default true, read per check; false = the previous version).
+if script:GetAttribute("TrooMovesRiftHiddenEnabled") == nil then script:SetAttribute("TrooMovesRiftHiddenEnabled", true) end
+local function riftHidden(m)
+	return script:GetAttribute("TrooMovesRiftHiddenEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function mayHarm(source, target)
+	if riftHidden(target) then return false end -- v1.17
 	if squadmate(source, target) then
 		count("TrooMovesSquadSkips")
 		return false
@@ -1213,15 +1222,96 @@ end)
 do
 	local RIFT_CFG = {riftBoostMin = 1.25, riftBoostMax = 1.55, riftMinWalk = 10, riftSample = 3, riftPlaceMax = 15, riftRadius = 6,
 		riftLock = 1, riftSpeedMul = 5, riftLen = 250, riftTime = 30, riftCooldown = 45}
+	RIFT_CFG.riftLenLong, RIFT_CFG.riftHideDelay, RIFT_CFG.riftHidePlaceMax = 333, 0.15, 4 -- v1.17
 	for k, v in pairs(RIFT_CFG) do
 		CFG[k] = v
 		if script:GetAttribute("TrooMoves_" .. k) == nil then script:SetAttribute("TrooMoves_" .. k, v) end
 	end
-	for k, v in pairs({TrooPortalRiftEnabled = true, TrooMoves_riftBotsEnabled = false, TrooMovesRiftSafeEnabled = true}) do
+	for k, v in pairs({TrooPortalRiftEnabled = true, TrooMoves_riftBotsEnabled = false, TrooMovesRiftSafeEnabled = true,
+		TrooRiftLongEnabled = true, TrooRiftHideEnabled = true}) do -- v1.17: + TrooRiftLongEnabled / TrooRiftHideEnabled
 		if script:GetAttribute(k) == nil then script:SetAttribute(k, v) end
 	end
 	local rifts = {} -- [owner char] = {phase "placing" / "open", pts, cum, len, maxLen, a, b, t0, untilT, lift, users}
 	local travelling = setmetatable({}, {__mode = "k"})
+	-- v1.17 hidden window (see the v1.17 notes at the end) -----------------------------------------------------------------
+	local function hideOn() return script:GetAttribute("TrooRiftHideEnabled") ~= false end
+	local HIDE_TAGS = {"StunnedUntil", "DazedUntil", "InkedUntil", "TrooSleepUntil", "ScreechSlowUntil", "MineSlowUntil",
+		"HeadbuttSlowUntil", "SmokeSlowUntil", "CaltropSlowUntil", "GooSlowUntil", "TenoSlowUntil", "TrooSlowUntil", "DiloFrostUntil",
+		"DiloWakeSlowUntil", "TheriSnaredUntil", "TenoBellowedUntil", "TenoWeakUntil", "NoJumpUntil", "SilencedUntil", "VenomUntil",
+		"SkillBleedUntil", "SlashBleedUntil", "CaltropBleedUntil", "DebuffUntil", "TrooMarkedUntil", "DiloScopeMarkUntil",
+		"TrooHealCutUntil"}
+	local tagWatched = setmetatable({}, {__mode = "k"})
+	local function watchTags(m)
+		if tagWatched[m] then return end
+		tagWatched[m] = true
+		for _, tag in ipairs(HIDE_TAGS) do
+			m:GetAttributeChangedSignal(tag):Connect(function()
+				if not hideOn() then return end
+				local t = now()
+				if num(m, "TrooRiftHiddenUntil", 0) <= t or num(m, tag, 0) <= t then return end
+				task.defer(function()
+					local t2 = now()
+					if num(m, "TrooRiftHiddenUntil", 0) > t2 and num(m, tag, 0) > t2 then
+						m:SetAttribute(tag, t2)
+						m:SetAttribute("TrooRiftBlockTag", tag)
+						m:SetAttribute("TrooRiftBlockAt", t2) -- last: diagnostics
+						count("TrooRiftBlocks")
+					end
+				end)
+			end)
+		end
+	end
+	local hideField = setmetatable({}, {__mode = "k"})
+	local function setHidden(m, untilT, owner) -- owner = the placing troodon (travellers already have TrooRiftField)
+		watchTags(m)
+		if owner and not hideField[m] then
+			local ff = Instance.new("ForceField")
+			ff.Name, ff.Visible = "TrooRiftHideField", false
+			ff.Parent = m
+			hideField[m] = ff
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			if Players:GetPlayerFromCharacter(m) and hum then pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false) end)
+			else m:SetAttribute("StunBreakImmuneUntil", math.max(num(m, "StunBreakImmuneUntil", 0), untilT)) end
+		end
+		m:SetAttribute("TrooRiftHiddenUntil", untilT)
+		m:SetAttribute("TrooRiftHideAt", now()) -- last: TrooRiftHideFX
+		count("TrooRiftHides")
+	end
+	local function endHidden(m, t)
+		if not m.Parent then return end
+		if num(m, "TrooRiftHiddenUntil", 0) > t then m:SetAttribute("TrooRiftHiddenUntil", t) end
+		local ff = hideField[m]
+		if ff then
+			hideField[m] = nil
+			if ff.Parent then ff:Destroy() end
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			if Players:GetPlayerFromCharacter(m) and hum and hum.Parent and not travelling[m]
+				and not (m:GetAttribute("TrooLastFeatherReady") == true or num(m, "TrooLastFeatherUntil", 0) > now()) then
+				pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true) end)
+			end
+		end
+	end
+	do -- collision group "TrooRiftHidden": Default's collisions, minus the dino body / box groups and itself (TrooRiftHideFX 1.0
+		-- puts a hidden owner's own parts in it on its own client, which owns their physics)
+		local PhysicsService = game:GetService("PhysicsService")
+		local GROUP = "TrooRiftHidden"
+		local function copyGroups()
+			local ok = pcall(function()
+				if not PhysicsService:IsCollisionGroupRegistered(GROUP) then PhysicsService:RegisterCollisionGroup(GROUP) end
+				for _, g in ipairs(PhysicsService:GetRegisteredCollisionGroups()) do
+					if g.name ~= GROUP then
+						PhysicsService:CollisionGroupSetCollidable(GROUP, g.name, PhysicsService:CollisionGroupsAreCollidable("Default", g.name))
+					end
+				end
+				PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, false)
+				for _, n in ipairs({"DinoHitbox", "HerreraBody", "SlashDash", "PracticeBotBox", "PracticeBotBody"}) do
+					if PhysicsService:IsCollisionGroupRegistered(n) then PhysicsService:CollisionGroupSetCollidable(GROUP, n, false) end
+				end
+			end)
+			script:SetAttribute("TrooRiftHiddenGroup", ok and "ready" or "failed")
+		end
+		if hideOn() then copyGroups() task.delay(4, copyGroups) task.delay(20, copyGroups) else script:SetAttribute("TrooRiftHiddenGroup", "off") end
+	end
 	local function groundOf(p) return Vector3.new(p.X, groundY(p, p.Y - 3), p.Z) end
 	local function placingOff(char)
 		char:SetAttribute("TrooRiftPlacing", false)
@@ -1232,6 +1322,16 @@ do
 		if not char.Parent then return end
 		placingOff(char)
 		char:SetAttribute("TrooPartPortalReadyAt", t) -- nothing used
+		if rf.hide then -- v1.17: the hidden run ends; a cancel while hidden (not a death) uses the full recharge
+			endHidden(char, t)
+			if why ~= "dead" then
+				local cd = num(char, "TrooPartPortalRiftCooldown", 0)
+				if cd <= 0 then cd = cfg("riftCooldown") end
+				char:SetAttribute("TrooPartPortalRechargeUsed", cd)
+				char:SetAttribute("TrooPartPortalReadyAt", t + cd)
+				count("TrooRiftHideCancelCosts")
+			end
+		end
 		result(char, "TrooPartPortal", "cancelled", t)
 		char:SetAttribute("TrooRiftCancelWhy", why)
 		char:SetAttribute("TrooRiftCancelAt", t) -- last: TrooPartsFX
@@ -1243,6 +1343,7 @@ do
 		rifts[char] = nil
 		if char.Parent then
 			if rf.phase == "placing" then placingOff(char) end
+			if rf.hide then endHidden(char, t) end -- v1.17
 			char:SetAttribute("TrooRiftEndAt", t) -- last: TrooPartsFX
 		end
 	end
@@ -1277,6 +1378,7 @@ do
 			table.insert(enc, ("%.1f,%.1f,%.1f"):format(g.X, g.Y, g.Z))
 		end
 		placingOff(char)
+		if rf.hide then endHidden(char, t) end -- v1.17: visible again as end B opens
 		result(char, "TrooPartPortal", "ok", t)
 		char:SetAttribute("TrooPartPortalRechargeUsed", cd)
 		char:SetAttribute("TrooPartPortalReadyAt", t + cd)
@@ -1301,7 +1403,7 @@ do
 		if not spotFree(a) then result(char, "TrooPartPortal", "blocked", t) return end
 		closeRift(char, t) -- an older rift of this troodon closes
 		local maxLen = num(char, "TrooPartPortalRiftLength", 0)
-		if maxLen <= 0 then maxLen = cfg("riftLen") end
+		if maxLen <= 0 then maxLen = script:GetAttribute("TrooRiftLongEnabled") ~= false and cfg("riftLenLong") or cfg("riftLen") end -- v1.17
 		rifts[char] = {phase = "placing", pts = {root.Position}, len = 0, maxLen = maxLen, a = a, t0 = t, lift = root.Position.Y - a.Y, users = {}}
 		char:SetAttribute("TrooPartPortalRechargeUsed", nil)
 		result(char, "TrooPartPortal", "placing", t)
@@ -1310,6 +1412,15 @@ do
 		char:SetAttribute("TrooRiftSpeedMul", cfg("riftBoostMin"))
 		char:SetAttribute("TrooRiftPlacing", true)
 		char:SetAttribute("TrooRiftAt", t) -- last: TrooPartsFX
+		if hideOn() then -- v1.17: hidden from end A opening (riftHideDelay) to end B, at most riftHidePlaceMax s of placing
+			local rf = rifts[char]
+			rf.hide = true
+			task.delay(math.max(0, cfg("riftHideDelay")), function()
+				if rifts[char] == rf and rf.phase == "placing" and char.Parent then
+					setHidden(char, rf.t0 + cfg("riftHidePlaceMax") + 0.1, true)
+				end
+			end)
+		end
 	end
 	local function pointAt(rf, d)
 		local pts, cum = rf.pts, rf.cum
@@ -1344,6 +1455,7 @@ do
 		m:SetAttribute("TrooRiftTravelSpeed", math.floor(speed * 10 + 0.5) / 10)
 		m:SetAttribute("TrooRiftTravelBy", owner.Name)
 		m:SetAttribute("TrooRiftTravelUntil", t + dur + 0.1)
+		if hideOn() then setHidden(m, t + dur + 0.1, false) end -- v1.17
 		m:SetAttribute("TrooRiftTravelAt", t) -- last: TrooPartsFX streak
 		task.spawn(function()
 			local t0 = os.clock()
@@ -1372,6 +1484,7 @@ do
 			end
 			travelling[m] = nil
 			local te = now()
+			endHidden(m, te) -- v1.17
 			m:SetAttribute("TrooPortalLockUntil", te + math.max(0, cfg("riftLock")))
 			m:SetAttribute("TrooRiftTravelEndAt", te)
 			m:SetAttribute("TrooRiftTravelTime", math.floor((os.clock() - t0) * 1000 + 0.5) / 1000)
@@ -1400,7 +1513,7 @@ do
 						if owner:GetAttribute("TrooRiftSpeedMul") ~= mul then owner:SetAttribute("TrooRiftSpeedMul", mul) end
 						owner:SetAttribute("TrooRiftWalked", math.floor(rf.len))
 					end
-					if rf.len >= rf.maxLen or t - rf.t0 >= cfg("riftPlaceMax") then finish(owner, rf, t) end
+					if rf.len >= rf.maxLen or t - rf.t0 >= (rf.hide and cfg("riftHidePlaceMax") or cfg("riftPlaceMax")) then finish(owner, rf, t) end -- v1.17: 4 s when hidden
 				end
 			elseif t >= rf.untilT or not owner.Parent or script:GetAttribute("TrooPortalRiftEnabled") == false then
 				closeRift(owner, t)
@@ -1516,7 +1629,8 @@ do
 			st.last = h
 			if drop <= 0 then syncDead(char, st) return end
 			local t = now()
-			if num(char, "TrooRiftTravelUntil", 0) > t and script:GetAttribute("TrooMovesRiftSafeEnabled") ~= false then -- v1.10: untouchable on the rift
+			if (num(char, "TrooRiftTravelUntil", 0) > t or (num(char, "TrooRiftHiddenUntil", 0) > t and script:GetAttribute("TrooRiftHideEnabled") ~= false))
+				and script:GetAttribute("TrooMovesRiftSafeEnabled") ~= false then -- v1.10: untouchable on the rift; v1.17: + the hidden window
 				local v = math.min(hum.MaxHealth, math.max(h, 0) + drop)
 				st.own, st.last = v, v
 				hum.Health = v
@@ -1648,3 +1762,31 @@ script:SetAttribute("TrooMovesServerVersion", "1.16") -- v1.16 shed shove / port
 --   sets the bot on the tree top). Switch: script attribute TrooMovesSkipTreesEnabled (default true, read per use; false = v1.15).
 --   Diagnostics: script TrooMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), TrooMovesLastLift (studs);
 --   both from the Shed shove only (the portal height is not counted).
+script:SetAttribute("TrooMovesServerVersion", "1.17") -- v1.17 Portal Rift hidden + untouchable, 333 studs (MDA-653 / MDA-654)
+-- v1.17 (Troodon Parts Rework v1.0 Tasks 1-2, plan docs/plans/TROODON_PARTS_REWORK_v1.0.md, MDA-652; Kepu 2026-12-11 15:33
+--   "once the troodon enters its portal animation it should be invisible and nobody able to hit it. Anyone who enters the portal
+--   when they travel to the exit should also be hidden and unable to be hit" + "make the portal distance a third longer"; answers
+--   "Placing run + travel", "Nothing at all", "Damage, Stuns slows pins, Lock-on / targeting"; red-team 16:11 "4 s cap + cancel
+--   costs"):
+--   * Length: with script attribute TrooRiftLongEnabled (default true, read at each press 1) a troodon with no
+--     TrooPartPortalRiftLength runs up to TrooMoves_riftLenLong (333) studs instead of riftLen (250). The part's own length comes
+--     from SkillTree 2.4 (247 / 333).
+--   * Hidden window (script attribute TrooRiftHideEnabled, default true, read at each event; false = 1.16 exactly, travel still
+--     refunds damage as 1.10): character TrooRiftHiddenUntil (server time) + TrooRiftHideAt (last, the start).
+--     Owner: from press 1 + TrooMoves_riftHideDelay (0.15 s, the tail slap / end A) until end B opens (TrooRiftOpenAt), the cancel
+--     (TrooRiftCancelAt) or the close; at most TrooMoves_riftHidePlaceMax (4) s of placing: the placing ends there (finish(), as
+--     riftPlaceMax 15 s did). A cancel while hidden ("short": under riftMinWalk walked, or no free end B) uses the full recharge
+--     (TrooPartPortalReadyAt = now + the rift cooldown, TrooPartPortalRechargeUsed); a death still cancels free. The owner also
+--     gets an invisible ForceField "TrooRiftHideField" and the Dead state off (players; bots: StunBreakImmuneUntil) for the window.
+--     Travellers: from the trip's start to its end (TrooRiftTravelUntil), set back to now at TrooRiftTravelEndAt.
+--   * Untouchable inside the window: the 1.10 health refund also runs while TrooRiftHiddenUntil is ahead (switch
+--     TrooMovesRiftSafeEnabled as before); any of HIDE_TAGS (stun / daze / ink / sleep / slows / snare / bellow / weak / no-jump /
+--     silence / venom / bleeds / roar debuff / marks / heal cut, the target-side tags written by the servers) moved into the future
+--     is set back to now (task.defer; the DiloMovesServer watchImmune pattern): TrooRiftBlockTag, TrooRiftBlockAt. Two-sided holds
+--     (pins, hooks, tethers, grabs) are refused at their source instead (Task 3). Lock-on: AimLock 1.2 reads TrooRiftHiddenUntil.
+--   * Collision group "TrooRiftHidden" registered here (Default's collisions minus DinoHitbox, HerreraBody, SlashDash, PracticeBotBox,
+--     PracticeBotBody and itself; copied at start, after 4 s and after 20 s (PracticeBots registers its groups later), the SlashServer
+--     1.2 pattern); TrooRiftHideFX 1.0 puts a hidden owner's parts in it on its own client. Other players' HumanoidRootParts are in
+--     Default (the world's group), so a hidden troodon can still touch another player's root box; their Hitboxes no longer block it.
+--     Diagnostic: script TrooRiftHiddenGroup ("ready" / "failed" / "off").
+--   Diagnostics: script TrooRiftHides, TrooRiftBlocks, TrooRiftHideCancelCosts (+ TrooRiftSaves as before).

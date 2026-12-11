@@ -113,6 +113,10 @@ M.Version = "2.3" -- v2.3 onto the point when no enemy is alive
 M.Version = "2.4" -- v2.4 feeler rays
 M.Version = "2.5" -- v2.5 main attack first
 M.Version = "2.6" -- v2.6 glide + stun breaker hooks
+M.Version = "2.7" -- v2.7 rift-hidden targets never seen
+-- v2.7 (Troodon Parts Rework v1.0 Task 3, MDA-655): canSee() is false for a target whose TrooRiftHiddenUntil (server time,
+--   TrooMovesServer 1.17) is ahead, at any range. Switch: PracticeServer script attribute PracticeRiftHiddenEnabled (missing or
+--   true = on; false = 2.6).
 local Climb = nil -- v2.2
 do
 	local mod = script.Parent and script.Parent:FindFirstChild("PracticeClimb")
@@ -201,6 +205,9 @@ local function canSee(fromRoot, target, sight, cone)
 	if dist > sight then return false end
 	local cloaked = (tonumber(target:GetAttribute("CloakedUntil")) or 0) > now() or target:GetAttribute("Hidden") == true
 	if cloaked and dist > NEAR_CLOAK then return false end
+	if (tonumber(target:GetAttribute("TrooRiftHiddenUntil")) or 0) > now() and script.Parent:GetAttribute("PracticeRiftHiddenEnabled") ~= false then
+		return false -- v2.7: hidden in a Portal Rift: never seen (MDA-655)
+	end
 	if dist > NEAR and cone then
 		local look = flat(fromRoot.CFrame.LookVector)
 		if look.Magnitude > 1e-3 and dist > 1e-3 and look.Unit:Dot(d.Unit) < math.cos(math.rad(cone / 2)) then return false end

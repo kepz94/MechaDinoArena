@@ -120,6 +120,14 @@ VERSION = "1.4" -- v1.4 Portal Rift looks (MDA-375)
 VERSION = "1.5" -- v1.5 lantern hit look: Shock Cannon stun look + body arcs (MDA-377)
 VERSION = "1.6" -- v1.6 loud Arc Lantern: heavy chain bolts + hit flash + SHOCKED mark (MDA-508)
 VERSION = "1.7" -- v1.7 filler bots: bots drawn too (BotChars)
+VERSION = "1.8" -- v1.8 no rift trail / streak on a rift-hidden dino (MDA-656)
+-- v1.8 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 "Nothing at all", red-team "Hide both"): with script attribute
+--   TrooPartsFX_riftHiddenEnabled (default true, read at each event; false = 1.7):
+--   * placing: when the troodon's TrooRiftHideAt arrives (TrooMovesServer 1.17, end A open) while its TrooRiftHiddenUntil is ahead,
+--     the placing feather Trail and its falling-feather emitter are destroyed (not just disabled, so TrooRiftHideFX 1.0's restore
+--     can never turn them back on);
+--   * travel: a traveller whose TrooRiftHiddenUntil is ahead at its TrooRiftTravelAt gets the entry flash only (no streak Trail,
+--     no glow ball, no light).
 -- v1.6 (MDA-508, plan docs/plans/TROODON_SAP_LANTERN_v1.0.md Task 4, mockup docs/mockups/troodon_lantern_sap_v0.1.html pick "B ·
 --   Shocked mark"; Kepu 2026-11-13 15:08 "show more electricity especially if it's bouncing on to other dinos, it needs to be
 --   visibly obvious that the Dino took the hit and got a debuff"). While script attribute TrooPartsFX_lanternLoudEnabled ~= false
@@ -133,6 +141,7 @@ VERSION = "1.7" -- v1.7 filler bots: bots drawn too (BotChars)
 --     the root, half the model's height + shockTagUp 5.5 studs up, over the name / health tag); both go when the
 --     stun ends or is broken. Diagnostic: script TrooPartsFXShockMarks (count).
 script:SetAttribute("TrooPartsFXVersion", VERSION)
+if script:GetAttribute("TrooPartsFX_riftHiddenEnabled") == nil then script:SetAttribute("TrooPartsFX_riftHiddenEnabled", true) end -- v1.8
 local CFG = {menderWindup = 0.45, menderFly = 0.75, menderBack = 0.75, menderOrbit = 3.5, menderTick = 0.25, lanternWindup = 0.42,
 	lanternLinger = 0.9, lanternArc = 6, sapWindup = 0.34, sapArc = 7, sapReturn = 1.15, shedWindup = 0.15, shedFling = 0.7,
 	shedRadius = 6, portalWindup1 = 0.4, portalWindup2 = 0.52, portalFly1 = 0.35, portalFly2 = 0.8, portalRing = 3, portalUp = 3.5,
@@ -1452,6 +1461,13 @@ local function riftStart(char, at) -- wind-up: the tail rings glow; action: ring
 			em.Enabled = false
 		end
 	end))
+	table.insert(st.conns, char:GetAttributeChangedSignal("TrooRiftHideAt"):Connect(function() -- v1.8
+		if script:GetAttribute("TrooPartsFX_riftHiddenEnabled") == false then return end
+		if (num(char:GetAttribute("TrooRiftHiddenUntil")) or 0) <= now() then return end
+		if tr.Parent then tr:Destroy() end
+		if em.Parent then em:Destroy() end
+		diag("oportal", "hidden")
+	end))
 end
 local function riftOpen(char) -- result: ring B opens at the far end and the rift line lies along the walked path
 	local st = rifts[char]
@@ -1489,6 +1505,10 @@ local function riftTravel(m) -- any dino on the rift: a teal streak on it until 
 	if not r then return end
 	local s = m:GetScale()
 	if typeof(from) == "Vector3" then flashBall(from + Vector3.new(0, 3 * s / 2, 0), TEAL_L, 2, 8 * s / 2, 0.25) end
+	if script:GetAttribute("TrooPartsFX_riftHiddenEnabled") ~= false and (num(m:GetAttribute("TrooRiftHiddenUntil")) or 0) > now() then
+		diag("oportal", "travelHidden") -- v1.8: hidden traveller, the flash only
+		return
+	end
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Position, a1.Position = Vector3.new(0, 1.5 * s / 2, 0), Vector3.new(0, -1.5 * s / 2, 0)
 	a0.Parent, a1.Parent = r, r

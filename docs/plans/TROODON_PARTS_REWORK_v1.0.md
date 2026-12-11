@@ -13,13 +13,13 @@
 **Architecture:** the Dilo Parts Rework pattern, with no new looks (the kit stays TrooKitLooksV2 1.0):
 - **Body:** TrooPose gets the 10 picked tracks behind one switch, each keyed off the stamps it already listens to. The Portal Rift track keys off TrooRiftAt / TrooRiftOpenAt, because today's TrooPortalAt is never written by the rift.
 - **Effects:** one new LocalScript, TrooReworkFX 1.0, draws the 7 picked effects off today's server stamps. The old scripts (TrooPartsFX, TrooSlotFX, TrooFX) skip a part's old look while TrooReworkFX owns it, through one flag per part.
-- **Portal Rift rules:** TrooMovesServer 1.13 writes a hidden window (TrooRiftHiddenUntil) on the troodon while it places and on every traveller. It also gives back damage and pushes back debuff tags inside that window (the Dilo immunity-watcher pattern).
+- **Portal Rift rules:** TrooMovesServer 1.17 writes a hidden window (TrooRiftHiddenUntil) on the troodon while it places and on every traveller. It also gives back damage and pushes back debuff tags inside that window (the Dilo immunity-watcher pattern).
   - AimLock 1.2 treats the window like a cloak, so lock-on skips them.
   - A new client, TrooRiftHideFX 1.0 (the CloakFX pattern, CloakFX not edited), draws them: nothing for others, ghosted at 0.6 for the owner.
 - **Length:** SkillTree 2.4 changes oRiftLength to 247 / 333, plus the text. TrooMovesServer riftLen becomes 333.
 
 ## Global Constraints
-- **Version tags:** next versions at build time, each in the script header + docs/VERSIONS.md + docs/ATTRIBUTES.md. SkillTree 2.4, TrooMovesServer 1.13, AimLock 1.2 (+ AimLockShare 1.2 for its switch), TrooPose 1.8, TrooReworkFX 1.0 (new), TrooRiftHideFX 1.0 (new), TrooPartsFX 1.8, TrooSlotFX 1.2, TrooFX 1.4, plus the servers in Task 3 (one minor version each).
+- **Version tags:** next versions at build time, each in the script header + docs/VERSIONS.md + docs/ATTRIBUTES.md. SkillTree 2.4, TrooMovesServer 1.17, AimLock 1.2 (+ AimLockShare 1.2 for its switch), TrooPose 1.8, TrooReworkFX 1.0 (new), TrooRiftHideFX 1.0 (new), TrooPartsFX 1.8, TrooSlotFX 1.2, TrooFX 1.4, plus the servers in Task 3 (one minor version each).
 - **Additive, behind switches (default true; false = today's version exactly):**
   - SkillTree.TROO_RIFT_LONG.
   - TrooMovesServer: TrooRiftHideEnabled, TrooRiftLongEnabled.
@@ -86,7 +86,7 @@
 
 ## Tasks (build order)
 1. **SkillTree 2.4 + rift length** · Logic + Wired. TROO_RIFT_LONG block: oRiftLength 247 / 333 + RIFT_TEXTS; TrooMovesServer riftLen 333 behind TrooRiftLongEnabled. Acceptance: SkillEffects writes TrooPartPortalRiftLength 333 at star (247 at II); a 333-stud run places in Play; switch off = 185 / 250.
-2. **TrooMovesServer 1.13: hidden + untouchable** · Wired.
+2. **TrooMovesServer 1.17: hidden + untouchable** · Wired.
    - Steps:
      1. Grep every server writer of a target-side "*Until" debuff tag and list it in the header: stuns, dazes, inks, sleeps, slows, snares, holds, tethers, marks, bleeds, venom.
      2. Write the hidden window stamps per the map.
@@ -99,7 +99,7 @@
    - One guarded line in each server that picks its own target, each listed by grep at build: PounceServer, HookServer, TetherServer, TenoMovesServer grab, TheriMovesServer snare, MicroMissileServer, HerreraMissileServer, TrooMovesServer lantern chain, TrooSlotServer sleep split + sentry, ScreechServer cone, BotServer target.
    - Acceptance: lock bracket never on a hidden dino (AimLockHUD); each listed system ignores a hidden dummy in Play.
 4. **TrooRiftHideFX 1.0 + give-aways** · Wired.
-   - The owner's client puts its own parts in collision group "TrooRiftHidden" while hidden (TrooMovesServer 1.13 registers it as SlashServer 1.2 registers SlashDash: Default's collisions except DinoHitbox and itself).
+   - The owner's client puts its own parts in collision group "TrooRiftHidden" while hidden (TrooMovesServer 1.17 registers it as SlashServer 1.2 registers SlashDash: Default's collisions except DinoHitbox and itself).
    - HeadbuttShove / HookPull (client receivers) ignore a shove / pull on their own hidden dino; TrailFX skips a hidden dino's trail. Footsteps / sounds unchanged (Kepu did not pick silent). The CloakFX loop with LTM 1 / 0.6.
    - Off on the hidden model: every BillboardGui; every Highlight whose Adornee is in it (scan the workspace FX folders); CastShadow; Humanoid DisplayDistanceType.
    - TrooPartsFX 1.8: no placing feather trail and no travel streak while hidden.

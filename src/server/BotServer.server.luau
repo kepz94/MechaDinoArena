@@ -1774,8 +1774,17 @@ local function inked(b)
 	local u = b.model and b.model:GetAttribute("InkedUntil")
 	return typeof(u) == "number" and u > workspace:GetServerTimeNow()
 end
+-- v1.31 (Troodon Parts Rework v1.0 Task 3, MDA-655): a player whose TrooRiftHiddenUntil (server time, TrooMovesServer 1.17: placing
+--   or travelling a Portal Rift) is ahead is not a target, at any range. Switch: script attribute BotRiftHiddenEnabled (default
+--   true, read per check; false = 1.30).
+if script:GetAttribute("BotRiftHiddenEnabled") == nil then script:SetAttribute("BotRiftHiddenEnabled", true) end
+local function riftHidden(char)
+	return script:GetAttribute("BotRiftHiddenEnabled") ~= false
+		and (tonumber(char:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow()
+end
 local function playerAllowed(b, char)
 	return char:GetAttribute("Hidden") ~= true and not cloaked(char) -- v1.15
+		and not riftHidden(char) -- v1.31
 		and not smoked(char) -- v1.22
 		and not inked(b) -- v1.18
 		and not (b.pack and get("BotPacksEnabled") and char:GetAttribute("Species") == "TRex" and not smallRex(char))
@@ -3182,3 +3191,4 @@ while true do
 	end
 	script:SetAttribute("BotCount", #botFolder:GetChildren())
 end
+script:SetAttribute("BotServerVersion", "1.31") -- v1.31 rift-hidden players are not targets (MDA-655)

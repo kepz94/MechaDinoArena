@@ -11,6 +11,10 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local VERSION = "1.0"
+VERSION = "1.1" -- v1.1 no pull while rift-hidden (MDA-656)
+-- v1.1 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 red-team "Skip shoves"): a pull that arrives while this dino's
+--   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17) is ahead does not move it (HookPullState "riftHidden"). Switch: character
+--   attribute HookPullRiftHiddenEnabled (default true, read per pull; false = 1.0).
 local FRESH = 1
 local MAX_SPEED = 260
 local ACCEL = 20000 -- studs/s^2 x mass force limit (as HeadbuttShove 1.0)
@@ -44,6 +48,10 @@ end
 local token = 0
 local function onPull()
 	if char:GetAttribute("HookPullEnabled") == false then return end
+	if char:GetAttribute("HookPullRiftHiddenEnabled") ~= false and (tonumber(char:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow() then
+		char:SetAttribute("HookPullState", "riftHidden") -- v1.1: hidden in a Portal Rift, not moved
+		return
+	end
 	local at, by = char:GetAttribute("HookPullAt"), char:GetAttribute("HookPullBy")
 	local gap, time = tonumber(char:GetAttribute("HookPullGap")), tonumber(char:GetAttribute("HookPullTime"))
 	if typeof(at) ~= "number" or type(by) ~= "string" or not gap or not time or time <= 0 then return end

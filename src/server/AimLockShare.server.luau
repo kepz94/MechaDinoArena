@@ -47,3 +47,14 @@ end
 mirrorOwn()
 script:GetAttributeChangedSignal("AimLockOwnRangeEnabled"):Connect(mirrorOwn)
 script:SetAttribute("AimLockShareState", "ok")
+-- v1.2 (Troodon Parts Rework v1.0 Task 3, MDA-655, AimLock 1.2): one more mirrored setting, AimLockRiftHiddenEnabled (default
+--   true: a dino with TrooRiftHiddenUntil ahead is hidden to every lock; false = AimLock 1.1). Same mirror rule.
+script:SetAttribute("AimLockShareVersion", "1.2")
+if script:GetAttribute("AimLockRiftHiddenEnabled") == nil then script:SetAttribute("AimLockRiftHiddenEnabled", true) end
+local function mirrorRift()
+	if f:GetAttribute("AimLockRiftHiddenEnabled") ~= script:GetAttribute("AimLockRiftHiddenEnabled") then
+		f:SetAttribute("AimLockRiftHiddenEnabled", script:GetAttribute("AimLockRiftHiddenEnabled"))
+	end
+end
+mirrorRift()
+script:GetAttributeChangedSignal("AimLockRiftHiddenEnabled"):Connect(mirrorRift)
