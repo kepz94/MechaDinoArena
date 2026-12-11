@@ -1851,7 +1851,8 @@ $("scrub").addEventListener("input", e => { tt = +e.target.value / 1000 * VV().l
 // test hooks (Playwright): set a frame and read the numbers
 window.__teno = {set(v, s, time, cam, mv) { if (mv) cur = MOVES.findIndex(m => m.id === mv); variant = v; side = s; tt = time; playing = false; if (cam) view = cam; document.querySelector(".stage").classList.toggle("phone", view === "game"); document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === view)); reset(); renderAll(); syncPlay(); }, st, get miss() { return ikMiss; }};
 window.__tt = x => { tt = x; };
-const PICKS = {};
+const PICKS = {look: "B", drill: "A"}; // Kepu 2026-12-10 18:30 "Drill look: B Three drills / Ending: A Burst on time-out"
+window.__lookPick = "three";
 function showPicks() { const p = MOVES.filter(m => PICKS[m.id]).map(m => m.name + " " + PICKS[m.id]).join(" · "); const el = document.getElementById("picks"); if (el) el.textContent = p ? "Picked: " + p : ""; }
 document.addEventListener("click", e => { if (e.target.id !== "pickBtn") return; PICKS[M().id] = variant; if (M().id === "look") window.__lookPick = {A: "nose", B: "three", C: "arms"}[variant]; showPicks();
   const txt = MOVES.map(m => m.name + ": " + (PICKS[m.id] ? PICKS[m.id] + " " + VM[m.id][PICKS[m.id]].name.split(" · ")[1] : "no pick")).join("\n");
