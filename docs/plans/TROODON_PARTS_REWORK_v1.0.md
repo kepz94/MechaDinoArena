@@ -117,7 +117,7 @@
 - **Publish 3:** Tasks 6-9 (the 7 effects). Captures first.
 - Each publishes only on Kepu's "publish".
 
-## Red-team (2026-12-11) and Kepu's calls (16:2x)
+## Red-team (2026-12-11) and Kepu's calls (16:11)
 1. **Free 15 s invisibility.** After press 1 the troodon could stand still hidden and unhittable for up to 15 s, then cancel under 10 studs with nothing used and repeat (or capture a point unseen). Call: **4 s cap + cancel costs**.
 2. **The body gives it away.** Call: **No bumping** (pass-through collision group) + **No cosmetic trail**. Footsteps stay (not picked).
 3. **Shoves.** A player's own client moves its body, so knockbacks still pushed the hidden troodon. Call: **skip shoves** (HeadbuttShove / HookPull receivers).
