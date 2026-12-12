@@ -43,6 +43,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VERSION = "1.1"
 VERSION = "1.2" -- v1.2 green lock ring on a double-tapped teammate
 VERSION = "1.3" -- v1.3 bots' pods drawn
+VERSION = "1.4" -- v1.4 TrooReworkFX 1.0 owns a Bloom Tank troodon's zone (MDA-660)
+-- v1.4 (Troodon Parts Rework v1.0 build 3, MDA-660; Kepu 2026-12-11 14:53 pick Bloom Tank "Bubbling pool"): a troodon with
+--   TrooPartBloomEnabled == true gets no splat / zone from this script while LocalPlayer TrooReworkFXOwns_bloom is true
+--   (TrooReworkFX 1.0 draws the pool) and script attribute TrooFXReworkSkipEnabled ~= false (default true; false = 1.3), read at
+--   each TrooZoneAt. Every other zone, the pod, hits, heals, puffs and the lock ring are unchanged.
 -- v1.2 (MDA-439, plan docs/plans/DILO_TROO_TUNE_v1.0.md Task 5): while your own throw is in the hands and its double tap came
 --   (TrooLocalAllyAt >= TrooLocalAt, TrooAttackTest 1.2), the lock ring goes to the closest living squadmate / Hardpoint teammate
 --   (SquadRules.sameChar) within TrooAllyAngle (45, this script's attribute) degrees and TrooPodRange x scale studs, in green
@@ -235,6 +240,8 @@ end
 local zonesShowing = 0
 local function spawnZone(char)
 	if not on("TrooFXZoneEnabled") then return end
+	if char:GetAttribute("TrooPartBloomEnabled") == true and script:GetAttribute("TrooFXReworkSkipEnabled") ~= false
+		and Players.LocalPlayer:GetAttribute("TrooReworkFXOwns_bloom") == true then return end -- v1.4
 	local at, untilT, c = num(char, "TrooZoneAt"), num(char, "TrooZoneUntil"), char:GetAttribute("TrooZoneCenter")
 	if not at or not untilT or typeof(c) ~= "Vector3" or now() >= untilT then return end
 	local k = scaleK(char)

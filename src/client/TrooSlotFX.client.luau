@@ -40,6 +40,16 @@ local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 
 local VERSION = "1.1"
+VERSION = "1.2" -- v1.2 TrooReworkFX 1.0 owns the burst / sleep dart / sentry shot / bloom pulse looks (MDA-659 / MDA-660)
+-- v1.2 (Troodon Parts Rework v1.0 build 3, MDA-659 / MDA-660; Kepu 2026-12-11 14:53 picks Giant flower / Dream mist / Laser sentry /
+--   Bubbling pool): when LocalPlayer TrooReworkFXOwns_<burst|sleep|sentry|bloom> is true (TrooReworkFX 1.0, its part switch on)
+--   and script attribute TrooSlotFX_reworkSkipEnabled ~= false (default true; false = 1.1), read at each event, these looks are
+--   not drawn: the TrooBurstLandAt burst (Blossom Nova / 1.0 rings; the bud still regrows), the TrooSleepFireAt and
+--   TrooSleepSplitAt darts, each TrooSentryShotAt bolt, the TrooBloomPulseAt rings. The throws, the boost / cut / sleep marks,
+--   the wake flash, the sentry's end sparks and the Shield Dome are unchanged.
+local function reworkOwns(id) -- v1.2: TrooReworkFX 1.0 draws this part's look
+	return script:GetAttribute("TrooSlotFX_reworkSkipEnabled") ~= false and Players.LocalPlayer:GetAttribute("TrooReworkFXOwns_" .. id) == true
+end
 script:SetAttribute("TrooSlotFXVersion", VERSION)
 for _, k in ipairs({"TrooSlotFXEnabled", "TrooSlotFX_obloomEnabled", "TrooSlotFX_oburstEnabled", "TrooSlotFX_odomeEnabled",
 	"TrooSlotFX_osleepEnabled", "TrooSlotFX_osentryEnabled"}) do
@@ -421,7 +431,9 @@ local function watchChar(char)
 		if typeof(to) ~= "Vector3" then return end
 		local R = num(char, "TrooPartBurstRadius") or 20
 		local s = scaleOf(char)
-		if novaOn() then -- v1.1
+		if reworkOwns("burst") then -- v1.2
+			diag("oburst", "rework")
+		elseif novaOn() then -- v1.1
 			blossomNova(to, R, s)
 		else
 			diag("oburst", "burst")
@@ -448,7 +460,7 @@ local function watchChar(char)
 		if u then regrow(char, "osentry", u + 0.4) end
 	end)
 	char:GetAttributeChangedSignal("TrooSleepFireAt"):Connect(function()
-		if not on("osleep") then return end
+		if not on("osleep") or reworkOwns("sleep") then return end -- v1.2
 		local from, to, flight = char:GetAttribute("TrooSleepFrom"), char:GetAttribute("TrooSleepTo"), num(char, "TrooSleepFlight")
 		if typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" or not flight then return end
 		local s = scaleOf(char)
@@ -461,13 +473,13 @@ local function watchChar(char)
 		end)
 	end)
 	char:GetAttributeChangedSignal("TrooSleepSplitAt"):Connect(function()
-		if not on("osleep") then return end
+		if not on("osleep") or reworkOwns("sleep") then return end -- v1.2
 		local from, to = char:GetAttribute("TrooSleepSplitFrom"), char:GetAttribute("TrooSleepSplitTo")
 		if typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" then return end
 		arc(from, to, 0.2, 0, VIOLET, 0.4 * scaleOf(char), VIOLET, function() flash(to, 4 * scaleOf(char), Color3.fromHex("e2ccff"), 0.3) end)
 	end)
 	char:GetAttributeChangedSignal("TrooBloomPulseAt"):Connect(function()
-		if not on("obloom") then return end
+		if not on("obloom") or reworkOwns("bloom") then return end -- v1.2
 		local c, R = char:GetAttribute("TrooBloomPulseCenter"), num(char, "TrooBloomPulseRadius")
 		if typeof(c) ~= "Vector3" or not R then return end
 		diag("obloom", "pulse")
@@ -624,7 +636,7 @@ end
 local function watchSentry(m)
 	if not m:IsA("Model") then return end
 	m:GetAttributeChangedSignal("TrooSentryShotAt"):Connect(function()
-		if not on("osentry") then return end
+		if not on("osentry") or reworkOwns("sentry") then return end -- v1.2
 		local from, to, flight = m:GetAttribute("TrooSentryShotFrom"), m:GetAttribute("TrooSentryShotTo"), num(m, "TrooSentryShotFlight")
 		if typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" or not flight then return end
 		diag("osentry", "shot")

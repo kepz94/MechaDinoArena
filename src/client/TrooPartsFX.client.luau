@@ -121,6 +121,17 @@ VERSION = "1.5" -- v1.5 lantern hit look: Shock Cannon stun look + body arcs (MD
 VERSION = "1.6" -- v1.6 loud Arc Lantern: heavy chain bolts + hit flash + SHOCKED mark (MDA-508)
 VERSION = "1.7" -- v1.7 filler bots: bots drawn too (BotChars)
 VERSION = "1.8" -- v1.8 no rift trail / streak on a rift-hidden dino (MDA-656)
+VERSION = "1.9" -- v1.9 TrooReworkFX 1.0 owns the lantern / sap / rift looks (MDA-658)
+-- v1.9 (Troodon Parts Rework v1.0 build 3, MDA-658; Kepu 2026-12-11 14:53 picks Tesla tower / Resin crystal / Space tear): when
+--   LocalPlayer TrooReworkFXOwns_<lantern|sap|portal> is true (set by TrooReworkFX 1.0 while its part switch is on) and script
+--   attribute TrooPartsFX_reworkSkipEnabled ~= false (default true; false = 1.8), read at each event:
+--   * Arc Lantern: the landing look (burst, orb, ground ring, 3 short arcs) and each zap's bolt / orb / flash / crackle / sparks
+--     are not drawn (TrooReworkFX draws the tower and the forked chain bolts); the wind-up, the flying lantern, the stun crackle +
+--     body arcs + SHOCKED tag (shockLook) and the recovery stay.
+--   * Sap Wall: the pod's splat flash / ring / embers and every new wall's look (watchWall) are not drawn; the wind-up, the pod
+--     flight and the pod piece's return stay.
+--   * Portal Rift: ring A, the placing Trail / feathers, ring B, the rift line and its motes are not drawn; the tail rings' glow
+--     and hiding, their return and the traveller's entry flash / streak stay.
 -- v1.8 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 "Nothing at all", red-team "Hide both"): with script attribute
 --   TrooPartsFX_riftHiddenEnabled (default true, read at each event; false = 1.7):
 --   * placing: when the troodon's TrooRiftHideAt arrives (TrooMovesServer 1.17, end A open) while its TrooRiftHiddenUntil is ahead,
@@ -344,6 +355,9 @@ end
 local function num(v) return typeof(v) == "number" and v or nil end
 -- v1.1 helpers --------------------------------------------------------------------------------------------------------------
 local function lookOn(k) return script:GetAttribute("TrooPartsFX_" .. k .. "LookEnabled") ~= false end
+local function reworkOwns(id) -- v1.9: TrooReworkFX 1.0 draws this part's look
+	return script:GetAttribute("TrooPartsFX_reworkSkipEnabled") ~= false and Players.LocalPlayer:GetAttribute("TrooReworkFXOwns_" .. id) == true
+end
 local WARM, SET, DUST, MOTE = Color3.fromHex("FFB43A"), Color3.fromHex("D9821C"), Color3.fromHex("E8C08A"), Color3.fromHex("FFE7A8")
 local function orb(pos, d1, color, dur) -- the mockup's orb / MineServer's MineBurst: a Neon ball that grows and fades
 	local b = ball(d1 * 0.15, color)
@@ -723,8 +737,8 @@ local function lanternStart(char, at)
 			core.CFrame = CFrame.new(to)
 			TweenService:Create(shell, TweenInfo.new(0.25), {Transparency = 0.8}):Play()
 			TweenService:Create(l, TweenInfo.new(0.25), {Range = 18, Brightness = 4}):Play()
-			burst(to, VOLT, 14, 6, 0.4, 0.4)
-			if lookOn("zap") then -- v1.1: the mockup's landing: orb 4, ground ring 16, 3 short arcs from the lantern
+			if not reworkOwns("lantern") then burst(to, VOLT, 14, 6, 0.4, 0.4) end -- v1.9
+			if lookOn("zap") and not reworkOwns("lantern") then -- v1.1: the mockup's landing: orb 4, ground ring 16, 3 short arcs from the lantern
 				local k0 = s / 2
 				orb(to, 8 * k0, VOLT, 0.3)
 				groundRing(to - Vector3.new(0, 0.8 * k0, 0), VOLT, 2 * k0, 16 * k0, 0.5)
@@ -929,7 +943,9 @@ local function lanternZap(char)
 		if st and st.core.Parent then return st.core.Position end
 		return nil
 	end
-	if lookOn("zap") then -- v1.1: the mockup's chain zap + MineBurst-style orb, flash, crackle, sparks
+	if reworkOwns("lantern") then -- v1.9: TrooReworkFX draws the chain bolts
+		diag("olantern", "zapRework")
+	elseif lookOn("zap") then -- v1.1: the mockup's chain zap + MineBurst-style orb, flash, crackle, sparks
 		local k0 = char:GetScale() / 2
 		if loudOn() then -- v1.6: heavy travelling bolt + forks + white flash
 			loudBolt(fromFn, function() return tr.Parent and tr.Position or nil end, k0)
@@ -973,9 +989,11 @@ local function sapStart(char, at)
 		if typeof(to) ~= "Vector3" then to = from end
 		arcFly(pod, from, to + Vector3.new(0, 0.5, 0), num(char:GetAttribute("TrooSapFlight")) or 0.5, cfg("sapArc") * s / 2, function()
 			diag("osapwall", "result")
-			flashBall(to + Vector3.new(0, 1, 0), FLASH, 2 * s / 2, 9 * s / 2, 0.35)
-			groundRing(to, AMBER, 2 * s / 2, 10 * s / 2, 0.45)
-			burst(to + Vector3.new(0, 1, 0), EMBER, 24, 12, 0.5, 0.7)
+			if not reworkOwns("sap") then -- v1.9
+				flashBall(to + Vector3.new(0, 1, 0), FLASH, 2 * s / 2, 9 * s / 2, 0.35)
+				groundRing(to, AMBER, 2 * s / 2, 10 * s / 2, 0.45)
+				burst(to + Vector3.new(0, 1, 0), EMBER, 24, 12, 0.5, 0.7)
+			end
 			pod:Destroy()
 		end)
 		delayTo(at + cfg("sapReturn"), function() hide(carry, false) end)
@@ -1091,6 +1109,7 @@ local function watchWall2(m) -- v1.1: the mockup's sap wall (rise, wet -> set, r
 end
 local function watchWall(m)
 	if not (m:IsA("Model") and m.Name == "SapWall") or not on("osapwall") then return end
+	if reworkOwns("sap") then diag("osapwall", "wallRework") return end -- v1.9
 	if lookOn("sap") then watchWall2(m) return end -- v1.1
 	local segs = {}
 	local rims = {}
@@ -1435,6 +1454,7 @@ local function riftStart(char, at) -- wind-up: the tail rings glow; action: ring
 	hide(both, true)
 	diag("oportal", "action")
 	local lv = Vector3.new(r0.CFrame.LookVector.X, 0, r0.CFrame.LookVector.Z)
+	if reworkOwns("portal") then diag("oportal", "actionRework") return end -- v1.9: TrooReworkFX draws the tears
 	table.insert(st.rings, standRing(a, lv, s))
 	-- the feather trail while placing: a teal Trail on the root + feathers shed behind it
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -1472,6 +1492,7 @@ end
 local function riftOpen(char) -- result: ring B opens at the far end and the rift line lies along the walked path
 	local st = rifts[char]
 	if not st or not riftLook() then return end
+	if reworkOwns("portal") then diag("oportal", "resultRework") return end -- v1.9
 	local s = char:GetScale()
 	local pts = {}
 	for x, y, z in string.gmatch(tostring(char:GetAttribute("TrooRiftPath") or ""), "([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)") do
