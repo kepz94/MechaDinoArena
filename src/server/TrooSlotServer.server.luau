@@ -979,3 +979,407 @@ script:SetAttribute("TrooSlotServerVersion", "1.4") -- v1.4 AimLock (one 30 deg 
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("TrooSlotServerVersion", "1.5") -- v1.5 rift-hidden targets skipped (MDA-655)
+-- v1.6 (Troodon new parts v1.0 Tasks 3 + 4, MDA-666 / MDA-667, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; SkillTree 2.7 /
+--   SkillEffects 1.68; Kepu 2026-12-11 red-team calls "★ set", "Pop on latch", "Swap as is", "30% slower"): two more button
+--   parts, through check() / ok() / mayHarm() / damage() / slow() / botHook() as the others. Read at start: script attribute
+--   TrooSlotNewPartsEnabled (default true; false = 1.5 exactly: no remotes, no handlers). Per part (read per press, check()'s
+--   on()): TrooSlot_oorbitEnabled, TrooSlot_oswapEnabled (default true).
+-- * Orbit Pods, remote DinoTrooOrbitRequest(stamp); character TrooPartOrbit* (Pods 4, Radius 12, Time 6, Damage 10, Knock 6,
+--   SlowMul 0.7, SlowTime 1, Close 4, Fling 40, Cooldown 11.9). Press: ok(), TrooOrbitAt = t (last stamp of the press: TrooPose
+--   Flare). Pods leave at t + TrooSlot_orbitWindup (0.32), reach the circle at + TrooSlot_orbitOut (0.24) more (dep = t + 0.56)
+--   and live until TrooOrbitUntil = dep + Time. Pod k (0-based) is at angle -pi/2 + 2pi (u - dep) / TrooSlot_orbitTurn (1.6) +
+--   k 2pi / Pods around the Troodon's root (flat), Radius studs out; the client draws the same clock from TrooOrbitDepAt /
+--   TrooOrbitTurn / TrooOrbitRadius / TrooOrbitPods / TrooOrbitAlive ("1111", "1" = still circling). Every Heartbeat from dep:
+--   - latch / pin: every dino latched on or pinning the Troodon (PounceLatched + PounceLatchPart into it, any mode) pops the
+--     nearest live pod on it at once and gets ShakeOffReason "orbitpods" + ShakeOffAt (PounceServer / BotServer release it);
+--   - too close: an enemy (mayHarm) whose root is within Close + its radius (flat) of the Troodon's root pops the nearest pod;
+--   - touch: an enemy within TrooSlot_orbitPodR (1.2) + its radius (flat) of a live pod, roots within TrooSlot_orbitVert (8) +
+--     half its height (vertical), pops that pod. Its radius = half the smaller flat side of its bounding box, 1.5 .. 8.
+--   A pop: the pod is gone (TrooOrbitAlive), damage Damage (KilledWith "orbitpods", damage() rules: armor, takenMul, shields),
+--   knocked Knock studs away from the Troodon over 0.3 s (TenoMovesServer 1.27 knockHit, copied: players HeadbuttShoveFrom /
+--   Dist / Time / At, bots an anchored glide) and slow(SlowMul, + SlowTime). A target with EnergyShieldUntil or TenoShieldUntil
+--   ahead: the pod is still spent, no damage / knock / slow, kind "blocked". The same dino pops again only after
+--   TrooSlot_orbitRepop (0.35) s. Stamps: target TrooOrbitHitKind ("pop" / "blocked"), TrooOrbitHitBy, TrooOrbitHitAt (last)
+--   + stampHit(m, "orbit"); Troodon TrooOrbitPopIdx, TrooOrbitPopPos, TrooOrbitPopTarget, TrooOrbitPopAt (last).
+--   Stunned / pinned: the pods keep circling. Death, leaving or the switch off: pods end (TrooOrbitUntil = now, TrooOrbitAlive
+--   all "0"). End (Fling > 0): each live pod flies TrooSlot_orbitFlingTime (0.3) s to the nearest enemy within Fling studs of
+--   the Troodon (flat, clear line) and pops on it there (same hit); stamps TrooOrbitFling<k>To / Target, TrooOrbitFlingPods
+--   (the live mask), TrooOrbitFlingAt (last). A press while pods are up starts over (the old ones end).
+-- * Swap Pod, remote DinoTrooSwapRequest(stamp, aimDir, aimPoint); character TrooPartSwap* (Range 81, Speed 120, Daze 0.5, Squad
+--   true, Cooldown 11.9). Press: ok(), TrooSwapAt = t (TrooPose Overhand). At + TrooSlot_swapWindup (0.34) (canStill, else
+--   "cancelled"): the pod leaves the hand point along the aim (flat) at Speed; target = AimLock pick (as the Sleep Dart) among
+--   enemies (mayHarm) and, with Squad, squadmates; no target -> the ray to the first wall or Range. Stamps TrooSwapFrom, TrooSwapTo,
+--   TrooSwapFlight, TrooSwapTarget, TrooSwapFireAt (last). On arrival: a target that is still there and swappable (not anchored,
+--   not latched / pinning (PounceLatched), not PinHeld, TenoGrabHeldUntil / HookHeldUntil not ahead, no EnergyShieldUntil /
+--   TenoShieldUntil ahead, not rift-hidden; enemies also mayHarm) -> TrooSwapHitAt, and TrooSlot_swapDelay (0.1) s later both
+--   are pivoted to each other's spot, each keeping its facing and its own root height above its feet (bounding box), so a
+--   Troodon in the air sends the target to that air spot (Kepu "Swap as is"); an enemy gets DazedUntil = max(current, now +
+--   Daze) and stampHit "swap". Stamps TrooSwapMeFrom / MeTo (the Troodon's roots), TrooSwapDoneAt (last); target
+--   TrooSwappedAt. Not swappable -> "blocked": target TrooSwapBlockedAt; a miss (no target / it left / Troodon dead) ->
+--   "miss". Both give half the recharge back: ReadyAt = min(ReadyAt, press + Cooldown / 2). Result in TrooPartSwapResult.
+-- Diagnostics (script): TrooSlotOrbits, TrooSlotOrbitPops, TrooSlotOrbitBlocked, TrooSlotOrbitShakes, TrooSlotOrbitFlings,
+--   TrooSlotSwaps, TrooSlotSwapMisses, TrooSlotSwapBlocked.
+if script:GetAttribute("TrooSlotNewPartsEnabled") == nil then script:SetAttribute("TrooSlotNewPartsEnabled", true) end
+if script:GetAttribute("TrooSlotNewPartsEnabled") ~= false then
+	local NCFG = {orbitWindup = 0.32, orbitOut = 0.24, orbitTurn = 1.6, orbitPodR = 1.2, orbitVert = 8, orbitRepop = 0.35,
+		orbitFlingTime = 0.3, swapWindup = 0.34, swapDelay = 0.1}
+	for k, v in pairs(NCFG) do
+		if script:GetAttribute("TrooSlot_" .. k) == nil then script:SetAttribute("TrooSlot_" .. k, v) end
+	end
+	for _, id in ipairs({"oorbit", "oswap"}) do
+		if script:GetAttribute("TrooSlot_" .. id .. "Enabled") == nil then script:SetAttribute("TrooSlot_" .. id .. "Enabled", true) end
+	end
+	for _, k in ipairs({"TrooSlotOrbits", "TrooSlotOrbitPops", "TrooSlotOrbitBlocked", "TrooSlotOrbitShakes", "TrooSlotOrbitFlings",
+		"TrooSlotSwaps", "TrooSlotSwapMisses", "TrooSlotSwapBlocked"}) do script:SetAttribute(k, 0) end
+	local function ncfg(k) return tonumber(script:GetAttribute("TrooSlot_" .. k)) or NCFG[k] end
+	local function tenoShielded(m, t) return num(m, "TenoShieldUntil", 0) > t end
+	local function sizeOf(m)
+		local ok2, cf, size = pcall(function() return m:GetBoundingBox() end)
+		if not ok2 or not size then return 3, 6, nil end
+		return math.clamp(math.min(size.X, size.Z) / 2, 1.5, 8), size.Y, cf.Position.Y - size.Y / 2
+	end
+	local KNOCK_TIME = 0.3
+	local function knock(m, dir, dist, t) -- TenoMovesServer 1.27 knockHit (copied)
+		local mRoot = rootOf(m)
+		if not mRoot or dist <= 0 then return false end
+		dir = flat(dir)
+		if dir.Magnitude < 1e-3 then dir = -flat(mRoot.CFrame.LookVector) end
+		if dir.Magnitude < 1e-3 then return false end
+		dir = dir.Unit
+		if Players:GetPlayerFromCharacter(m) then
+			m:SetAttribute("HeadbuttShoveFrom", mRoot.Position - dir * 4)
+			m:SetAttribute("HeadbuttShoveDist", dist)
+			m:SetAttribute("HeadbuttShoveTime", KNOCK_TIME)
+			m:SetAttribute("HeadbuttShoveAt", t) -- last: HeadbuttShove pushes it
+			return true
+		elseif m:GetAttribute("PounceLatched") == true or mRoot.Anchored then
+			return false
+		end
+		local start = mRoot.Position
+		local lift = start.Y - groundY(start, start.Y - 3)
+		local land = start + dir * dist
+		local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+		local rot = mRoot.CFrame - mRoot.Position
+		mRoot.Anchored = true
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < KNOCK_TIME do
+				local u = math.clamp((os.clock() - t0) / KNOCK_TIME, 0, 1)
+				if not mRoot.Parent then return end
+				mRoot.CFrame = CFrame.new(start:Lerp(landPos, 1 - (1 - u) * (1 - u))) * rot
+				task.wait()
+			end
+			if mRoot.Parent then
+				mRoot.CFrame = CFrame.new(landPos) * rot
+				if num(m, "StunnedUntil", 0) <= now() and m:GetAttribute("TenoGrabHeldUntil") == nil then mRoot.Anchored = false end
+			end
+		end)
+		return true
+	end
+	local function holdersOn(char) -- TenoMovesServer 1.27 holdersOn (copied): dinos latched on / pinning char
+		local out = {}
+		local all = {}
+		for _, pl in ipairs(Players:GetPlayers()) do if pl.Character then table.insert(all, pl.Character) end end
+		for _, b in ipairs(bots()) do table.insert(all, b) end
+		for _, m in ipairs(all) do
+			if m ~= char and m:GetAttribute("PounceLatched") == true then
+				local v = m:FindFirstChild("PounceLatchPart")
+				if v and v:IsA("ObjectValue") and v.Value ~= nil and v.Value:IsDescendantOf(char) then table.insert(out, m) end
+			end
+		end
+		return out
+	end
+
+	-- Orbit Pods ---------------------------------------------------------------------------------------------------------------
+	local orbits = setmetatable({}, {__mode = "k"})
+	local function mask(alive) local s = {} for i = 1, #alive do s[i] = alive[i] and "1" or "0" end return table.concat(s) end
+	local function podAngle(st, k, u) return -math.pi / 2 + 2 * math.pi * (u - st.dep) / st.turn + (k - 1) * 2 * math.pi / st.n end
+	local function endOrbit(char, st, why)
+		if orbits[char] ~= st then return end
+		orbits[char] = nil
+		if st.conn then st.conn:Disconnect() end
+		if char.Parent then
+			for i = 1, st.n do st.alive[i] = false end
+			char:SetAttribute("TrooOrbitAlive", mask(st.alive))
+			char:SetAttribute("TrooOrbitEndWhy", why)
+			char:SetAttribute("TrooOrbitUntil", math.min(num(char, "TrooOrbitUntil", 0), now()))
+		end
+	end
+	local function pop(char, player, st, k, m, pos, t, shake)
+		st.alive[k] = false
+		st.last[m] = t
+		char:SetAttribute("TrooOrbitAlive", mask(st.alive))
+		local kind = "pop"
+		if shielded(m, t) or tenoShielded(m, t) then
+			kind = "blocked"
+			count("TrooSlotOrbitBlocked")
+		else
+			damage(char, player, m, num(char, "TrooPartOrbitDamage", 10), "orbitpods", t)
+			local r, mr = rootOf(char), rootOf(m)
+			if r and mr then knock(m, mr.Position - r.Position, num(char, "TrooPartOrbitKnock", 6), t) end
+			slow(m, math.clamp(num(char, "TrooPartOrbitSlowMul", 0.7), 0.05, 1), t + num(char, "TrooPartOrbitSlowTime", 1))
+			count("TrooSlotOrbitPops")
+		end
+		if shake then
+			m:SetAttribute("ShakeOffReason", "orbitpods")
+			m:SetAttribute("ShakeOffAt", t) -- last: PounceServer / BotServer release the latch / pin
+			count("TrooSlotOrbitShakes")
+		end
+		m:SetAttribute("TrooOrbitHitKind", kind)
+		m:SetAttribute("TrooOrbitHitBy", char.Name)
+		m:SetAttribute("TrooOrbitHitAt", t) -- last: TrooNewPartsFX POP / -10 / SLOW / BLOCKED
+		stampHit(m, "orbit", char.Name, t)
+		char:SetAttribute("TrooOrbitPopIdx", k - 1)
+		char:SetAttribute("TrooOrbitPopPos", pos)
+		char:SetAttribute("TrooOrbitPopTarget", m.Name)
+		char:SetAttribute("TrooOrbitPopAt", t) -- last
+	end
+	local function fling(char, player, st)
+		local fl = num(char, "TrooPartOrbitFling", 0)
+		local r = rootOf(char)
+		if fl <= 0 or not r or not char.Parent then return end
+		local live = {}
+		for k = 1, st.n do if st.alive[k] then table.insert(live, k) end end
+		if #live == 0 then return end
+		local best, bd
+		for _, m in ipairs(enemies(char)) do
+			local mr = rootOf(m)
+			local d = mr and flat(mr.Position - r.Position).Magnitude
+			if d and d <= fl and (not bd or d < bd) and clearLine(r.Position, chestOf(m)) then best, bd = m, d end
+		end
+		if not best then return end
+		local t = now()
+		for _, k in ipairs(live) do
+			char:SetAttribute("TrooOrbitFling" .. (k - 1) .. "To", chestOf(best))
+			char:SetAttribute("TrooOrbitFling" .. (k - 1) .. "Target", best.Name)
+		end
+		char:SetAttribute("TrooOrbitFlingPods", mask(st.alive))
+		char:SetAttribute("TrooOrbitFlingAt", t) -- last
+		count("TrooSlotOrbitFlings")
+		task.delay(ncfg("orbitFlingTime"), function()
+			local tl = now()
+			for _, k in ipairs(live) do
+				if best.Parent and isTarget(best, char) and mayHarm(char, best) then
+					pop(char, player, st, k, best, chestOf(best), tl, false)
+					st.last[best] = nil
+				end
+			end
+		end)
+	end
+	local function startOrbit(char, player, t)
+		local old = orbits[char]
+		if old then endOrbit(char, old, "again") end
+		local n = math.max(1, math.floor(num(char, "TrooPartOrbitPods", 4) + 0.5))
+		local st = {n = n, alive = {}, last = setmetatable({}, {__mode = "k"}), turn = math.max(0.2, ncfg("orbitTurn")),
+			dep = t + ncfg("orbitWindup") + ncfg("orbitOut"), R = num(char, "TrooPartOrbitRadius", 12)}
+		st.untilT = st.dep + num(char, "TrooPartOrbitTime", 6)
+		for i = 1, n do st.alive[i] = true end
+		orbits[char] = st
+		char:SetAttribute("TrooOrbitPods", n)
+		char:SetAttribute("TrooOrbitRadius", st.R)
+		char:SetAttribute("TrooOrbitTurn", st.turn)
+		char:SetAttribute("TrooOrbitAlive", mask(st.alive))
+		char:SetAttribute("TrooOrbitDepAt", st.dep)
+		char:SetAttribute("TrooOrbitUntil", st.untilT)
+		char:SetAttribute("TrooOrbitAt", t) -- last: poses / FX
+		count("TrooSlotOrbits")
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		st.conn = RunService.Heartbeat:Connect(function()
+			local u = now()
+			if orbits[char] ~= st then return end
+			if not char.Parent or not hum or hum.Health <= 0 or not rootOf(char) then endOrbit(char, st, "dead") return end
+			if script:GetAttribute("TrooSlotServerEnabled") == false or script:GetAttribute("TrooSlot_oorbitEnabled") == false then
+				endOrbit(char, st, "off") return
+			end
+			if u >= st.untilT then
+				orbits[char] = nil
+				if st.conn then st.conn:Disconnect() end
+				char:SetAttribute("TrooOrbitEndWhy", "time")
+				fling(char, player, st)
+				return
+			end
+			if u < st.dep then return end
+			local r = rootOf(char).Position
+			local function nearestLive(p)
+				local bk, bd
+				for k = 1, st.n do
+					if st.alive[k] then
+						local a = podAngle(st, k, u)
+						local pp = r + Vector3.new(math.cos(a) * st.R, 0, math.sin(a) * st.R)
+						local d = flat(pp - p).Magnitude
+						if not bd or d < bd then bk, bd = k, d end
+					end
+				end
+				return bk
+			end
+			-- latch / pin holders (any mode: they are on the Troodon)
+			for _, m in ipairs(holdersOn(char)) do
+				local mr = rootOf(m)
+				if mr and (u - (st.last[m] or -9)) >= ncfg("orbitRepop") then
+					local k = nearestLive(mr.Position)
+					if not k then break end
+					pop(char, player, st, k, m, mr.Position, u, true)
+				end
+			end
+			local close = num(char, "TrooPartOrbitClose", 4)
+			for _, m in ipairs(enemies(char)) do
+				local mr = rootOf(m)
+				if mr and (u - (st.last[m] or -9)) >= ncfg("orbitRepop") then
+					local dflat = flat(mr.Position - r).Magnitude
+					if dflat <= st.R + 12 then
+						local rad, h = sizeOf(m)
+						if close > 0 and dflat <= close + rad then
+							local k = nearestLive(mr.Position)
+							if k then pop(char, player, st, k, m, mr.Position, u, false) end
+						else
+							for k = 1, st.n do
+								if st.alive[k] then
+									local a = podAngle(st, k, u)
+									local pp = r + Vector3.new(math.cos(a) * st.R, 0, math.sin(a) * st.R)
+									if flat(pp - mr.Position).Magnitude <= ncfg("orbitPodR") + rad and math.abs(mr.Position.Y - r.Y) <= ncfg("orbitVert") + h / 2 then
+										pop(char, player, st, k, m, pp, u, false)
+										break
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			local any = false
+			for k = 1, st.n do if st.alive[k] then any = true end end
+			if not any then
+				orbits[char] = nil
+				if st.conn then st.conn:Disconnect() end
+				char:SetAttribute("TrooOrbitEndWhy", "spent")
+				char:SetAttribute("TrooOrbitUntil", u)
+			end
+		end)
+	end
+	botHook(remote("DinoTrooOrbitRequest")):Connect(function(player, stamp)
+		local char, t = check(player, stamp, "oorbit", "TrooPartOrbit", nil, nil)
+		if not char then return end
+		ok(char, "TrooPartOrbit", t)
+		startOrbit(char, player, t)
+	end)
+
+	-- Swap Pod -----------------------------------------------------------------------------------------------------------------
+	local function swappable(char, m, t)
+		local mr = rootOf(m)
+		if not mr or mr.Anchored then return false end
+		if m:GetAttribute("PounceLatched") == true or m:GetAttribute("PinHeld") == true then return false end
+		if num(m, "TenoGrabHeldUntil", 0) > t or num(m, "HookHeldUntil", 0) > t then return false end
+		if shielded(m, t) or tenoShielded(m, t) or riftHidden(m) then return false end
+		return true
+	end
+	local function swapPick(char, from, dir, range, squad)
+		local list = {}
+		for _, m in ipairs(everyone(char)) do
+			if mayHarm(char, m) or (squad and squadmate(char, m) and not riftHidden(m)) then table.insert(list, m) end
+		end
+		local al = aimLock()
+		if al then
+			local r = char:FindFirstChild("HumanoidRootPart")
+			return (al.pick(list, r and r.Position or from, dir, function(m) local c = chestOf(m) return c ~= nil and clearLine(from, c) end, range))
+		end
+		local cosA = math.cos(math.rad(SHOT_ASSIST_DEG))
+		local best, bestScore
+		for _, m in ipairs(list) do
+			local c = chestOf(m)
+			local v = c and flat(c - from)
+			local d = v and v.Magnitude or 0
+			if c and d > 1e-3 and d <= range then
+				local dot = v.Unit:Dot(dir)
+				if dot >= cosA and clearLine(from, c) then
+					local score = d * (2 - dot)
+					if not bestScore or score < bestScore then best, bestScore = m, score end
+				end
+			end
+		end
+		return best
+	end
+	local function halfBack(char, t0, why, t)
+		local cd = math.max(0.5, num(char, "TrooPartSwapCooldown", 11.9))
+		char:SetAttribute("TrooPartSwapReadyAt", math.min(num(char, "TrooPartSwapReadyAt", t0 + cd), t0 + cd / 2))
+		char:SetAttribute("TrooPartSwapResult", why)
+		char:SetAttribute("TrooPartSwapResultAt", t)
+		count(why == "blocked" and "TrooSlotSwapBlocked" or "TrooSlotSwapMisses")
+	end
+	local function feetUp(m) -- the root's height above the model's lowest point
+		local _, _, bottom = sizeOf(m)
+		local r = rootOf(m)
+		if not bottom or not r then return 3 end
+		return math.max(0, r.Position.Y - bottom)
+	end
+	botHook(remote("DinoTrooSwapRequest")):Connect(function(player, stamp, aimDir, aimPoint)
+		local char, t = check(player, stamp, "oswap", "TrooPartSwap", aimDir, aimPoint)
+		if not char then return end
+		ok(char, "TrooPartSwap", t)
+		char:SetAttribute("TrooSwapAt", t) -- last: poses (the Overhand throw)
+		task.delay(ncfg("swapWindup"), function()
+			if not canStill(char) then result(char, "TrooPartSwap", "cancelled", now()) return end
+			local tf = now()
+			local range = math.max(1, num(char, "TrooPartSwapRange", 81))
+			local from = handPos(char)
+			local dir = heading(char, aimDir)
+			local squad = char:GetAttribute("TrooPartSwapSquad") == true
+			local target = swapPick(char, from, dir, range, squad)
+			local to
+			if target then
+				to = chestOf(target)
+			else
+				to = from + dir * range
+				local hit = workspace:Raycast(from, dir * range, worldExclude())
+				if hit then to = hit.Position end
+				if SapWall.blocks(from, to) then to = from:Lerp(to, 0.5) end
+			end
+			local flight = (to - from).Magnitude / math.max(1, num(char, "TrooPartSwapSpeed", 120))
+			char:SetAttribute("TrooSwapFrom", from)
+			char:SetAttribute("TrooSwapTo", to)
+			char:SetAttribute("TrooSwapFlight", flight)
+			char:SetAttribute("TrooSwapTarget", target and target.Name or "")
+			char:SetAttribute("TrooSwapFireAt", tf) -- last: TrooNewPartsFX pod flight
+			task.wait(flight)
+			local th = now()
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if not target or not char.Parent or not hum or hum.Health <= 0 or not rootOf(char)
+				or not (target.Parent and isTarget(target, char)) then halfBack(char, t, "miss", th) return end
+			local enemy = mayHarm(char, target)
+			if not enemy and not (squad and squadmate(char, target)) then halfBack(char, t, "miss", th) return end
+			if not swappable(char, target, th) then
+				target:SetAttribute("TrooSwapBlockedAt", th)
+				halfBack(char, t, "blocked", th)
+				return
+			end
+			char:SetAttribute("TrooSwapHitAt", th)
+			task.wait(ncfg("swapDelay"))
+			local ts = now()
+			local hum2 = char:FindFirstChildOfClass("Humanoid")
+			if not char.Parent or not hum2 or hum2.Health <= 0 or not target.Parent or not swappable(char, target, ts) then
+				halfBack(char, t, "miss", ts) return
+			end
+			local myRoot, tRoot = rootOf(char), rootOf(target)
+			if not myRoot or not tRoot then halfBack(char, t, "miss", ts) return end
+			local myPos, tPos = myRoot.Position, tRoot.Position
+			local myUp, tUp = feetUp(char), feetUp(target)
+			local myNew = Vector3.new(tPos.X, tPos.Y - tUp + myUp, tPos.Z)
+			local tNew = Vector3.new(myPos.X, myPos.Y - myUp + tUp, myPos.Z)
+			local myRot, tRot = myRoot.CFrame - myPos, tRoot.CFrame - tPos
+			char:PivotTo(CFrame.new(myNew) * myRot * (myRoot.CFrame:ToObjectSpace(char:GetPivot())))
+			target:PivotTo(CFrame.new(tNew) * tRot * (tRoot.CFrame:ToObjectSpace(target:GetPivot())))
+			for _, r in ipairs({myRoot, tRoot}) do pcall(function() r.AssemblyLinearVelocity = Vector3.zero end) end
+			if enemy then
+				target:SetAttribute("DazedUntil", math.max(num(target, "DazedUntil", 0), ts + num(char, "TrooPartSwapDaze", 0.5)))
+				stampHit(target, "swap", char.Name, ts)
+			end
+			target:SetAttribute("TrooSwappedAt", ts)
+			char:SetAttribute("TrooSwapMeFrom", myPos)
+			char:SetAttribute("TrooSwapMeTo", myNew)
+			char:SetAttribute("TrooPartSwapResult", "swap")
+			char:SetAttribute("TrooPartSwapResultAt", ts)
+			char:SetAttribute("TrooSwapDoneAt", ts) -- last: poses (the skid) / FX (Warp streak)
+			count("TrooSlotSwaps")
+		end)
+	end)
+	script:SetAttribute("TrooSlotServerVersion", "1.6") -- v1.6 Orbit Pods + Swap Pod (MDA-666 / MDA-667)
+end
