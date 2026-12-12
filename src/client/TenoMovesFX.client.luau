@@ -583,7 +583,8 @@ local function watch4(char)
 					if typeof(ended) == "number" and ended >= coatAt then return false end
 					if typeof(u) == "number" and serverNow() >= u then return false end
 					p.CFrame = bp.CFrame
-					p.Transparency = shellAlpha(char, sh)
+					p.Transparency = (char:GetAttribute("TenoDrillUnder") == true and script:GetAttribute("TenoMovesFXShieldUnderHideEnabled") ~= false)
+						and 1 or shellAlpha(char, sh) -- v1.13: hidden while burrowed
 					return true
 				end)
 			end
@@ -1507,6 +1508,7 @@ do
 		local bit = part("TenoDrillTip", Enum.PartType.Cylinder, Vector3.new(2.6, 1.2, 1.2) * s, CFrame.new(0, -1000, 0), STEEL, 0)
 		bit.Material = Enum.Material.Metal
 		local hot = part("TenoDrillTipHot", Enum.PartType.Ball, Vector3.one * 0.9 * s, CFrame.new(0, -1000, 0), ORANGE, 0)
+		if script:GetAttribute("TenoMovesFXDrillNoBitEnabled") ~= false then bit.Transparency, hot.Transparency = 1, 1 end -- v1.13: no bit poking out
 		local halo = part("TenoDrillHalo", Enum.PartType.Cylinder, Vector3.new(0.2, 4.4, 4.4) * s, CFrame.new(0, -1000, 0), CORE, 0.65)
 		local lastTrail, lastClod, lastPos, spin = 0, 0, nil, 0
 		follow(mound, function(p)
@@ -1598,4 +1600,99 @@ do
 	Players.PlayerAdded:Connect(onPlayerD)
 	for _, p in ipairs(Players:GetPlayers()) do onPlayerD(p) end
 	if BC then BC.watch(script, onPlayerD) end
+end
+
+-- v1.13 (Kepu 2026-12-11 18:39 after playing the Teno: "theres a weird canon that is surfacing over the ground when i do that
+--   burrowing move", "if i shield before burrowing it shows my purple teno above ground", "literally cant tell if they landed"):
+--   * Drill Burrow, under: the steel bit (TenoDrillTip) and its hot tip ball no longer poke out in front of the mound (the picked
+--     mockup "A · Nose Dive" shows only the racing dirt mound). Switch: script attribute TenoMovesFXDrillNoBitEnabled (default true,
+--     read at each dive; false = 1.12).
+--   * Shield Armor plates (TenoShieldPlate) are held at Transparency 1 while the character's TenoDrillUnder is true. Switch: script
+--     attribute TenoMovesFXShieldUnderHideEnabled (default true, read every frame).
+--   * Hit flash: every dino hit by Fault Line (TenoFaultHitName), Saw Claw (TenoSawHitName) or the burrow burst (TenoDrillTargets)
+--     gets a white Highlight (fill 0 -> 1, outline 0 -> 1 over HIT_FLASH 0.35 s) and a "HIT" tag over it; Shield Armor's blocked hits
+--     (TenoMudBlockAt) put a purple "BLOCKED" tag over the Teno (rising 3 studs, 0.6 s). Switch: script attribute
+--     TenoMovesFXHitMarkEnabled (default true, read at each stamp). Diagnostics: TenoMovesFXLast "hitMark" / "blockMark".
+player:SetAttribute("TenoMovesFXVersion", "1.13")
+if script:GetAttribute("TenoMovesFXHitMarkEnabled") == nil then script:SetAttribute("TenoMovesFXHitMarkEnabled", true) end
+if script:GetAttribute("TenoMovesFXDrillNoBitEnabled") == nil then script:SetAttribute("TenoMovesFXDrillNoBitEnabled", true) end
+if script:GetAttribute("TenoMovesFXShieldUnderHideEnabled") == nil then script:SetAttribute("TenoMovesFXShieldUnderHideEnabled", true) end
+do
+	local HIT_FLASH = 0.35
+	local PURPLE, WHITE = Color3.fromRGB(190, 120, 255), Color3.new(1, 1, 1)
+	local function onM() return on() and script:GetAttribute("TenoMovesFXHitMarkEnabled") ~= false end
+	local function modelNamed(name)
+		if type(name) ~= "string" or name == "" then return nil end
+		local pl = Players:FindFirstChild(name)
+		if pl and pl:IsA("Player") and pl.Character then return pl.Character end
+		local isl = workspace:FindFirstChild("DinoIsland")
+		local b = isl and isl:FindFirstChild("Bots")
+		local m = b and b:FindFirstChild(name)
+		if m and m:IsA("Model") then return m end
+		m = workspace:FindFirstChild(name)
+		return (m and m:IsA("Model")) and m or nil
+	end
+	local function tag(model, text, color, rise, life)
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		local anchor = part("TenoHitTag", Enum.PartType.Block, Vector3.one * 0.2, CFrame.new(root.Position + Vector3.new(0, model:GetExtentsSize().Y * 0.6, 0)), WHITE, 1)
+		local g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromOffset(120, 40)
+		g.AlwaysOnTop = true
+		g.LightInfluence = 0
+		g.Adornee = anchor
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.Font = Enum.Font.GothamBlack
+		l.TextScaled = true
+		l.Text = text
+		l.TextColor3 = color
+		l.TextStrokeTransparency = 0.2
+		l.Parent = g
+		g.Parent = anchor
+		local p0 = anchor.Position
+		TweenService:Create(anchor, TweenInfo.new(life), {Position = p0 + Vector3.new(0, rise, 0)}):Play()
+		TweenService:Create(l, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+		task.delay(life + 0.05, function() anchor:Destroy() end)
+	end
+	local function hitMark(model)
+		if not model then return end
+		local h = Instance.new("Highlight")
+		h.Name = "TenoHitFlash"
+		h.Adornee = model
+		h.FillColor, h.OutlineColor = WHITE, WHITE
+		h.FillTransparency, h.OutlineTransparency = 0, 0
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = fx()
+		TweenService:Create(h, TweenInfo.new(HIT_FLASH), {FillTransparency = 1, OutlineTransparency = 1}):Play()
+		task.delay(HIT_FLASH + 0.05, function() h:Destroy() end)
+		tag(model, "HIT", WHITE, 3, 0.5)
+		count("hitMark")
+	end
+	local function watchM(char)
+		char:GetAttributeChangedSignal("TenoFaultHitAt"):Connect(function()
+			if onM() and fresh(char, "TenoFaultHitAt") then hitMark(modelNamed(char:GetAttribute("TenoFaultHitName"))) end
+		end)
+		char:GetAttributeChangedSignal("TenoSawHitAt"):Connect(function()
+			if onM() and fresh(char, "TenoSawHitAt") then hitMark(modelNamed(char:GetAttribute("TenoSawHitName"))) end
+		end)
+		char:GetAttributeChangedSignal("TenoDrillUpAt"):Connect(function()
+			if not (onM() and fresh(char, "TenoDrillUpAt")) or char:GetAttribute("TenoDrillEndWhy") == "dead" then return end
+			for _, m in ipairs(namesOf(char, "TenoDrillTargets")) do hitMark(m) end
+		end)
+		char:GetAttributeChangedSignal("TenoMudBlockAt"):Connect(function()
+			if onM() and fresh(char, "TenoMudBlockAt") then
+				tag(char, "BLOCKED", PURPLE, 3, 0.6)
+				count("blockMark")
+			end
+		end)
+	end
+	local function onPlayerM(p)
+		p.CharacterAdded:Connect(watchM)
+		if p.Character then watchM(p.Character) end
+	end
+	Players.PlayerAdded:Connect(onPlayerM)
+	for _, p in ipairs(Players:GetPlayers()) do onPlayerM(p) end
+	if BC then BC.watch(script, onPlayerM) end
 end

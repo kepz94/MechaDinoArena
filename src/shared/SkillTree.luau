@@ -1,4 +1,4 @@
--- SkillTree v2.5 (2.5 Portal Rift hidden placing text "up to 5.5 s": TROO_RIFT_HIDE_55, MDA-652; 2.4 Troodon Portal Rift 247 / 333 studs + hidden text: TROO_RIFT_LONG / TROO_RIFT_HIDE_TEXT, MDA-653; 2.3 Dilo Parts Rework: DILO_REWORK, MDA-640; 2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
+-- SkillTree v2.6 (2.6 Teno: Fault Line 80, Saw Claw 100, Drill Burrow burst 50 + 15-stud knockbacks text, Shield Armor 30 s: TENO_FIX_1211, Kepu 2026-12-11 18:39; 2.5 Portal Rift hidden placing text "up to 5.5 s": TROO_RIFT_HIDE_55, MDA-652; 2.4 Troodon Portal Rift 247 / 333 studs + hidden text: TROO_RIFT_LONG / TROO_RIFT_HIDE_TEXT, MDA-653; 2.3 Dilo Parts Rework: DILO_REWORK, MDA-640; 2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
 -- checks and what a build does. MDA-11, plan docs/plans/SKILLTREES_v1.0.md Task 1, ADR "Skill trees own XP and replace
 -- class stat points". Pure: no Instance access. Used by SkillServer 1.0 / SkillEffects 1.0 (server) and, through the copy
 -- SkillServer puts in ReplicatedStorage.SkillShared, by SkillScreen 1.0 (client).
@@ -3960,6 +3960,51 @@ do
 		if type(e) ~= "table" or not SkillTree.TROO_RIFT_LONG then return e end
 		local v = SkillTree.RIFT_LONG_MAP[e.oRiftLength]
 		if v then e.oRiftLength = v end
+		return e
+	end
+end
+
+-- v2.6 (Kepu 2026-12-11 18:39 after playing the Teno: "all the new moves we added for the teno need the distance to be doubled as well
+--   as an actual effect on dinos that are hit" + "make the cooldown a bit longer" on the shield; answers "30 s", "15 studs", "burst
+--   radius to 50 studs"): with SkillTree.TENO_FIX_1211 (true), Teno only, exact values (SkillTree.TENO_FIX_MAP; anything else is
+--   left alone): faultLength 40 -> 80, sawRange 50 -> 100, drillRadius 10 -> 50, mudCooldown 20 -> 30. TenoMovesServer 1.27 adds
+--   the 15-stud knockback (its own switch). Texts swapped by SkillTree.TENO_FIX_TEXTS (a miss counts in SkillTree.TENO_FIX_MISSES,
+--   expected 0). False -> 2.5 exactly.
+SkillTree.TENO_FIX_1211 = true
+SkillTree.TENO_FIX_MAP = {faultLength = {[40] = 80}, sawRange = {[50] = 100}, drillRadius = {[10] = 50}, mudCooldown = {[20] = 30}}
+SkillTree.TENO_FIX_TEXTS = {
+	{"tfault", 1, "A rock wave runs 40 studs straight ahead: 15 damage and slowed 40% for 2 s to every enemy on it.",
+		"A rock wave runs 80 studs straight ahead: 15 damage, knocked back 15 studs and slowed 40% for 2 s to every enemy on it."},
+	{"tsaw", 1, "throw your forearm saw 50 studs. It flies back to you, hitting on the way out and on the way back: 10 + 10 damage.",
+		"throw your forearm saw 100 studs. It flies back to you, hitting on the way out and on the way back: 10 + 10 damage, each hit knocks back 15 studs."},
+	{"tdrill", 1, "Tap again to burst up: 10 damage and a knock-up within 10 studs.",
+		"Tap again to burst up: 10 damage, a knock-up and a 15-stud knockback within 50 studs."},
+	{"tmud", 1, "Recharges in 20 s", "Recharges in 30 s"},
+	{"tmud", 1, "blocks your next 3 hits completely,", "blocks your next 3 hits completely (no damage, stun, knockback, slow, latch or grab),"},
+}
+SkillTree.TENO_FIX_MISSES = 0
+if SkillTree.TENO_FIX_1211 then
+	for _, row in ipairs(SkillTree.TENO_FIX_TEXTS) do
+		local path = SkillTree.PATHS[row[1]]
+		local text = path and path.steps and path.steps[row[2]]
+		local a, b
+		if type(text) == "string" then a, b = text:find(row[3], 1, true) end
+		if a then
+			path.steps[row[2]] = text:sub(1, a - 1) .. row[4] .. text:sub(b + 1)
+		else
+			SkillTree.TENO_FIX_MISSES += 1
+		end
+	end
+end
+do
+	local effectsPre26 = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = effectsPre26(steps, dino)
+		if type(e) ~= "table" or not SkillTree.TENO_FIX_1211 or dino ~= "Teno" then return e end
+		for k, map in pairs(SkillTree.TENO_FIX_MAP) do
+			local v = map[e[k]]
+			if v then e[k] = v end
+		end
 		return e
 	end
 end

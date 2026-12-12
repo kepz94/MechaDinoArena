@@ -28,6 +28,16 @@ local RunService = game:GetService("RunService")
 
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 grab reach step
+VERSION = "1.2" -- v1.2 Drill Burrow: hitboxes pass through the ground
+-- v1.2 (Kepu 2026-12-11 18:39 "the ground attack where we burrow gets stuck on uneven surfaces ... allow it to travel across anything
+--   the teno would normally be able to walk over without jumping"). Studio (Play, Teno at scale 2): while burrowed TenoPose holds the
+--   DIVE pose (RootJoint -45, nose down), so Hitbox_Head (DinoHitboxes, CanCollide true, group DinoHitbox, which collides with
+--   Default) rested on the ground and propped the whole body up (root 9.8 studs over the ground under "under" vs 6.8 standing); its
+--   box caught every bump and ledge. Now, while the local player's Teno has TenoDrillState "lock" / "dive" / "under", or for
+--   DRILL_UP_HOLD (0.9) s after TenoDrillUpAt (the BURST_UP pose swings the tail down), every Hitbox_* part of its Hitboxes folder that
+--   collides is set CanCollide false on this client (the owner simulates its own character) and put back to true after. Hits are
+--   unchanged (CanQuery is not touched). Switch: script attribute TenoDrillClipEnabled (default true, read each frame). Diagnostic:
+--   character TenoDrillClipActive.
 local LAND_RISE = 2
 local TAIL_DOWN = {tland = true, tmortar = true, tgrab = true, tleap = true}
 if script:GetAttribute("TenoTailClipEnabled") == nil then script:SetAttribute("TenoTailClipEnabled", true) end
@@ -134,3 +144,32 @@ RunService.Heartbeat:Connect(function()
 	c:SetAttribute("TenoGrabStepDone", math.floor(stepMoved * 100 + 0.5) / 100)
 end)
 if player.Character then task.spawn(watch, player.Character) end
+-- v1.2: Drill Burrow hitbox clip
+if script:GetAttribute("TenoDrillClipEnabled") == nil then script:SetAttribute("TenoDrillClipEnabled", true) end
+local DRILL_LIVE, DRILL_UP_HOLD = {lock = true, dive = true, under = true}, 0.9
+local dChar, dClipped = nil, {}
+local function dRestore()
+	for p in pairs(dClipped) do if p.Parent then p.CanCollide = true end end
+	dClipped = {}
+	if dChar and dChar:GetAttribute("TenoDrillClipActive") then dChar:SetAttribute("TenoDrillClipActive", false) end
+end
+RunService.Stepped:Connect(function()
+	local c = player.Character
+	if c ~= dChar then dRestore() dChar = c end
+	if not c then return end
+	local up = tonumber(c:GetAttribute("TenoDrillUpAt"))
+	local want = script:GetAttribute("TenoDrillClipEnabled") ~= false and c:GetAttribute("Species") == "Teno"
+		and (DRILL_LIVE[c:GetAttribute("TenoDrillState") or ""] == true
+			or (up ~= nil and workspace:GetServerTimeNow() - up >= 0 and workspace:GetServerTimeNow() - up < DRILL_UP_HOLD))
+	if want then
+		local f = c:FindFirstChild("Hitboxes")
+		if f then
+			for _, p in ipairs(f:GetChildren()) do
+				if p:IsA("BasePart") and p.Name:sub(1, 7) == "Hitbox_" and p.CanCollide then p.CanCollide = false dClipped[p] = true end
+			end
+		end
+		if not c:GetAttribute("TenoDrillClipActive") then c:SetAttribute("TenoDrillClipActive", true) end
+	elseif next(dClipped) then
+		dRestore()
+	end
+end)

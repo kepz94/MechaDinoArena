@@ -134,6 +134,8 @@ local function riftHidden(m)
 end
 local function mayAffect(source, target)
 	if riftHidden(target) then return false end -- v1.8
+	if script:GetAttribute("TetherTenoShieldEnabled") ~= false and typeof(target) == "Instance"
+		and (tonumber(target:GetAttribute("TenoShieldUntil")) or 0) > workspace:GetServerTimeNow() then return false end -- v1.9
 	if script:GetAttribute("TetherModeRulesEnabled") == false then return true end
 	local tpl = Players:GetPlayerFromCharacter(target)
 	local spl = Players:GetPlayerFromCharacter(source)
@@ -680,3 +682,6 @@ script:SetAttribute("TetherServerVersion", "1.7") -- v1.7 pre-match lock
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("TetherServerVersion", "1.8") -- v1.8 rift-hidden targets skipped (MDA-655)
+script:SetAttribute("TetherServerVersion", "1.9") -- v1.9 a Teno behind its Shield Armor is skipped
+-- v1.9 (Kepu 2026-12-11 18:39, Shield Armor answer "Everything"): a target whose TenoShieldUntil (server time, TenoMovesServer 1.27)
+--   is ahead is skipped. Switch: script attribute TetherTenoShieldEnabled (default true, read per check; false = 1.8).

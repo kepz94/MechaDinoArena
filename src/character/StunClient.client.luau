@@ -59,6 +59,11 @@ local ISLAND_LIMIT = 230   -- v1.1: |X| / |Z| the landing point is kept within (
 local VERSION = "1.3"      -- v1.3
 VERSION = "1.4"            -- v1.4 late toss
 VERSION = "1.5"            -- v1.5 stands up for Antidote Blast
+VERSION = "1.6"            -- v1.6 no stun / toss / pin behind Shield Armor
+-- v1.6 (Kepu 2026-12-11 18:39 "i can get tail slammed by other tenos still or latched by raptors", Shield Armor answer "Everything"):
+--   while this dino's TenoShieldUntil (server time, TenoMovesServer 1.27, which also sets the stun tags back to now) is ahead, a stun
+--   or pin is not played here (no lying down, no toss, not anchored). Switch: script attribute StunTenoShieldEnabled (default true,
+--   read every frame; false = 1.5).
 local BLAST_FRESH, BLAST_UP = 1.5, 0.2 -- v1.5
 if script:GetAttribute("StunBlastStandEnabled") == nil then script:SetAttribute("StunBlastStandEnabled", true) end -- v1.5
 local blastStandAt, blastFromCF, blastStands = nil, nil, 0 -- v1.5
@@ -142,6 +147,9 @@ local function step()
 	local untilT = char:GetAttribute("StunnedUntil")
 	local stunned = typeof(untilT) == "number" and untilT > now
 	local pinned = not stunned and char:GetAttribute("PinHeld") == true and script:GetAttribute("StunPinHoldEnabled") ~= false -- v1.3
+	if script:GetAttribute("StunTenoShieldEnabled") ~= false and (tonumber(char:GetAttribute("TenoShieldUntil")) or 0) > now then -- v1.6
+		stunned, pinned = false, false
+	end
 	if pinned then
 		if state ~= "pinned" then
 			if state ~= "stunned" and state ~= "tossed" then

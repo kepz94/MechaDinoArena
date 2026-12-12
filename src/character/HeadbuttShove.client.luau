@@ -24,6 +24,10 @@ local RunService = game:GetService("RunService")
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 the push stops before entering the map
 VERSION = "1.2" -- v1.2 no push while rift-hidden (MDA-656)
+VERSION = "1.3" -- v1.3 no push behind Shield Armor
+-- v1.3 (Kepu 2026-12-11 18:39, Shield Armor answer "Everything"): a push that arrives while this dino's TenoShieldUntil (server time,
+--   TenoMovesServer 1.27) is ahead does not move it (HeadbuttShoveState "shielded"). Switch: character attribute
+--   HeadbuttShoveTenoShieldEnabled (default true, read per push; false = 1.2).
 -- v1.2 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 red-team "Skip shoves"): a push that arrives while this dino's
 --   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17) is ahead does not move it (HeadbuttShoveState "riftHidden"). Switch: character
 --   attribute HeadbuttShoveRiftHiddenEnabled (default true, read per push; false = 1.1).
@@ -87,6 +91,10 @@ local function onShove()
 	if char:GetAttribute("HeadbuttShoveEnabled") == false then return end
 	if char:GetAttribute("HeadbuttShoveRiftHiddenEnabled") ~= false and (tonumber(char:GetAttribute("TrooRiftHiddenUntil")) or 0) > workspace:GetServerTimeNow() then
 		char:SetAttribute("HeadbuttShoveState", "riftHidden") -- v1.2: hidden in a Portal Rift, not moved
+		return
+	end
+	if char:GetAttribute("HeadbuttShoveTenoShieldEnabled") ~= false and (tonumber(char:GetAttribute("TenoShieldUntil")) or 0) > workspace:GetServerTimeNow() then
+		char:SetAttribute("HeadbuttShoveState", "shielded") -- v1.3: behind Shield Armor, not moved
 		return
 	end
 	local at, from = char:GetAttribute("HeadbuttShoveAt"), char:GetAttribute("HeadbuttShoveFrom")

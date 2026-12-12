@@ -509,6 +509,11 @@ local function gap(m, pos) -- nearest distance from a point to the target's hitb
 	return best
 end
 local function shielded(m, t) return num(m, "EnergyShieldUntil", 0) > t end
+-- v1.27: Shield Armor's window (TenoShieldUntil, see the v1.27 notes) counts as shielded for the Teno's own grabs and knockbacks
+if script:GetAttribute("TenoMovesShieldAllEnabled") == nil then script:SetAttribute("TenoMovesShieldAllEnabled", true) end
+local function tenoShieldUp(m, t)
+	return script:GetAttribute("TenoMovesShieldAllEnabled") ~= false and num(m, "TenoShieldUntil", 0) > (t or now())
+end
 local function takenMul(m, t)
 	local mul = 1
 	local u, dm = m:GetAttribute("DebuffUntil"), m:GetAttribute("DebuffDamageTakenMul")
@@ -765,7 +770,7 @@ local function pickGrab(char, t)
 		local sp = speciesOf(m)
 		local mr = rootOf(m)
 		local okSize = SMALL[sp] or (big and BIG[sp])
-		if okSize and not shielded(m, t) and (not mr.Anchored or latchedOnMe(m, char)) then
+		if okSize and not shielded(m, t) and not tenoShieldUp(m, t) and (not mr.Anchored or latchedOnMe(m, char)) then -- v1.27: + Shield Armor
 			local lp = root.CFrame:PointToObjectSpace(mr.Position)
 			if anyDir or lp.Z >= 0 or latchedOnMe(m, char) then -- behind or beside the hips (v1.2: any direction)
 				local d = math.huge
@@ -1495,6 +1500,7 @@ local function mudEnd(char, st, reason)
 	if st.ff then st.ff:Destroy() end
 	local t = now()
 	if not char.Parent then return end
+	if st.all then char:SetAttribute("TenoShieldUntil", t) end -- v1.27
 	char:SetAttribute("TenoMudHitsLeft", 0)
 	if reason ~= "time" then char:SetAttribute("TenoMudUntil", t) end
 	char:SetAttribute("TenoMudEndReason", reason)
@@ -1518,6 +1524,96 @@ local function mudBlock(char, st)
 	mudSlowAround(char, num(char, "TenoMudSlowRadius", 0), num(char, "TenoMudSlowMul", 1), num(char, "TenoMudSlowTime", 0), t)
 	char:SetAttribute("TenoMudBlockAt", t)
 	if st.hitsLeft <= 0 then mudEnd(char, st, "hits") end
+end
+-- v1.27: Shield Armor stops everything while it is up (see the v1.27 notes)
+local SHIELD_TAGS = {"StunnedUntil", "DazedUntil", "InkedUntil", "TrooSleepUntil", "ScreechSlowUntil", "MineSlowUntil",
+	"HeadbuttSlowUntil", "SmokeSlowUntil", "CaltropSlowUntil", "GooSlowUntil", "TenoSlowUntil", "TrooSlowUntil", "DiloFrostUntil",
+	"DiloWakeSlowUntil", "TheriSnaredUntil", "TenoBellowedUntil", "TenoWeakUntil", "NoJumpUntil", "SilencedUntil", "VenomUntil",
+	"SkillBleedUntil", "SlashBleedUntil", "CaltropBleedUntil", "DebuffUntil", "TrooMarkedUntil", "DiloScopeMarkUntil",
+	"TrooHealCutUntil", "HookHeldUntil"}
+local function holdersOn(char) -- every dino latched on or pinning this one (PounceServer / BotServer latches, any mode)
+	local out = {}
+	local all = {}
+	for _, pl in ipairs(Players:GetPlayers()) do if pl.Character then table.insert(all, pl.Character) end end
+	for _, b in ipairs(bots()) do table.insert(all, b) end
+	for _, m in ipairs(all) do
+		if m ~= char and m:GetAttribute("PounceLatched") == true then
+			local v = m:FindFirstChild("PounceLatchPart")
+			if v and v:IsA("ObjectValue") and v.Value ~= nil and v.Value:IsDescendantOf(char) then table.insert(out, m) end
+		end
+	end
+	return out
+end
+local function shieldAll(char, st)
+	if script:GetAttribute("TenoMovesShieldAllEnabled") == false then return end
+	st.all = true
+	char:SetAttribute("TenoShieldUntil", st.untilT)
+	-- damage that skips the ForceField is given back at once (the drill's refund)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		local last, own = hum.Health, nil
+		table.insert(st.conns, hum.HealthChanged:Connect(function(h)
+			if own and math.abs(h - own) < 1e-3 then own = nil last = h return end
+			local drop = (last or h) - h
+			last = h
+			if drop > 0 and h > 0 and not st.done then
+				local new = math.min(hum.MaxHealth, h + drop)
+				own, last = new, new
+				hum.Health = new
+				count("TenoMovesShieldRefunds")
+				mudBlock(char, st)
+			end
+		end))
+	end
+	if tonumber(char:GetAttribute("DummyHealth")) then
+		local lastD, ownD = tonumber(char:GetAttribute("DummyHealth")), nil
+		table.insert(st.conns, char:GetAttributeChangedSignal("DummyHealth"):Connect(function()
+			local v = tonumber(char:GetAttribute("DummyHealth"))
+			if not v then return end
+			if ownD and math.abs(v - ownD) < 1e-3 then ownD = nil lastD = v return end
+			local drop = (lastD or v) - v
+			lastD = v
+			if drop > 0 and v > 0 and not st.done then
+				local new = math.min(num(char, "DummyMaxHealth", v + drop), v + drop)
+				ownD, lastD = new, new
+				char:SetAttribute("DummyHealth", new)
+				count("TenoMovesShieldRefunds")
+				mudBlock(char, st)
+			end
+		end))
+	end
+	-- stuns, slows, dazes, snares, hook holds ... moved into the future are set back to now (TrooMovesServer 1.17's rift pattern)
+	for _, tag in ipairs(SHIELD_TAGS) do
+		table.insert(st.conns, char:GetAttributeChangedSignal(tag):Connect(function()
+			if st.done or num(char, tag, 0) <= now() then return end
+			task.defer(function()
+				local t2 = now()
+				if not st.done and num(char, tag, 0) > t2 then
+					char:SetAttribute(tag, t2)
+					char:SetAttribute("TenoShieldBlockTag", tag)
+					count("TenoMovesShieldTagBlocks")
+					mudBlock(char, st)
+				end
+			end)
+		end))
+	end
+	-- latches and pins are shaken off at once
+	table.insert(st.conns, RunService.Heartbeat:Connect(function()
+		if st.done then return end
+		local t = now()
+		local any = false
+		for _, m in ipairs(holdersOn(char)) do
+			if num(m, "ShakeOffAt", -math.huge) < t - 0.25 then
+				m:SetAttribute("ShakeOffReason", "shield")
+				m:SetAttribute("ShakeOffAt", t) -- last: PounceServer / BotServer release the latch
+				any = true
+			end
+		end
+		if any then
+			count("TenoMovesShieldShakes")
+			mudBlock(char, st)
+		end
+	end))
 end
 botHook(mudRemote):Connect(function(player, stamp)
 	local char, t = check(player, stamp, "tmud", "TenoMud", {})
@@ -1552,6 +1648,7 @@ botHook(mudRemote):Connect(function(player, stamp)
 		end
 		char:SetAttribute("TenoMudHitsLeft", st.hitsLeft)
 		char:SetAttribute("TenoMudUntil", st.untilT)
+		shieldAll(char, st) -- v1.27
 		char:SetAttribute("TenoMudCoatAt", tc) -- last: FX
 		task.spawn(function()
 			while not st.done do
@@ -1928,6 +2025,51 @@ script:SetAttribute("TenoMovesServerVersion", "1.23") -- v1.23 AimLock (one 30 d
 --     for the client hit bursts (TenoMovesFX 1.9).
 --   Switches: script attributes TenoMoves_tfaultEnabled, TenoMoves_tsawEnabled (on(); default on). Diagnostics: script
 --   TenoMovesFaults, TenoMovesSaws (counts).
+-- v1.27: the 15-stud knockback of Fault Line, Saw Claw and the burrow burst (see the v1.27 notes)
+if script:GetAttribute("TenoMovesKnockEnabled") == nil then script:SetAttribute("TenoMovesKnockEnabled", true) end
+if script:GetAttribute("TenoMoves_knockDist") == nil then script:SetAttribute("TenoMoves_knockDist", 15) end
+local KNOCK_TIME = 0.3
+local function knockOn() return script:GetAttribute("TenoMovesKnockEnabled") ~= false end
+local function knockHit(m, dir, t) -- pushes m TenoMoves_knockDist studs along dir (flat); not a shielded target
+	if not knockOn() or shielded(m, t) or tenoShieldUp(m, t) then return false end
+	local mRoot = rootOf(m)
+	local dist = tonumber(script:GetAttribute("TenoMoves_knockDist")) or 15
+	if not mRoot or dist <= 0 then return false end
+	dir = flat(dir)
+	if dir.Magnitude < 1e-3 then dir = -flat(mRoot.CFrame.LookVector) end
+	if dir.Magnitude < 1e-3 then return false end
+	dir = dir.Unit
+	count("TenoMovesKnocks")
+	if Players:GetPlayerFromCharacter(m) then
+		m:SetAttribute("HeadbuttShoveFrom", mRoot.Position - dir * 4)
+		m:SetAttribute("HeadbuttShoveDist", dist)
+		m:SetAttribute("HeadbuttShoveTime", KNOCK_TIME)
+		m:SetAttribute("HeadbuttShoveAt", t) -- last: HeadbuttShove pushes it
+		return true
+	elseif m:GetAttribute("PounceLatched") == true or mRoot.Anchored then
+		return false
+	end
+	local start = mRoot.Position
+	local lift = start.Y - groundY(start, start.Y - 3)
+	local land = start + dir * dist
+	local landPos = Vector3.new(land.X, groundY(land, start.Y - lift) + lift, land.Z)
+	local rot = mRoot.CFrame - mRoot.Position
+	mRoot.Anchored = true
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < KNOCK_TIME do
+			local u = math.clamp((os.clock() - t0) / KNOCK_TIME, 0, 1)
+			if not mRoot.Parent then return end
+			mRoot.CFrame = CFrame.new(start:Lerp(landPos, 1 - (1 - u) * (1 - u))) * rot
+			task.wait()
+		end
+		if mRoot.Parent then
+			mRoot.CFrame = CFrame.new(landPos) * rot
+			if num(m, "StunnedUntil", 0) <= now() and m:GetAttribute("TenoGrabHeldUntil") == nil then mRoot.Anchored = false end
+		end
+	end)
+	return true
+end
 script:SetAttribute("TenoMovesServerVersion", "1.24") -- v1.24 Fault Line + Saw Claw (Teno Parts v2.0)
 do
 	local faultRemote, sawRemote = remote("DinoTenoFaultRequest"), remote("DinoTenoSawRequest")
@@ -2029,6 +2171,8 @@ do
 								addName(names, m)
 								damage(char, player, m, dmg, "faultline", tn)
 								slow(m, smul, tn + stime, tn)
+								knockHit(m, dir, tn) -- v1.27
+								char:SetAttribute("TenoFaultHitName", m.Name) -- v1.27: TenoMovesFX flashes it
 								char:SetAttribute("TenoFaultHitPos", mr.Position)
 								char:SetAttribute("TenoFaultHitAt", tn) -- last: the hit burst (FX)
 							end
@@ -2086,6 +2230,9 @@ do
 						n += 1
 						addName(names, m)
 						damage(char, player, m, dmg, "sawclaw", tn)
+						local cr, mr = rootOf(char), rootOf(m) -- v1.27: knocked away from the Teno
+						knockHit(m, (mr and cr) and (mr.Position - cr.Position) or dir, tn)
+						char:SetAttribute("TenoSawHitName", m.Name) -- v1.27: TenoMovesFX flashes it
 						char:SetAttribute("TenoSawHitPos", pos)
 						char:SetAttribute("TenoSawHitAt", tn) -- last: the hit sparks (FX)
 					end
@@ -2175,6 +2322,7 @@ do
 	local drillRemote = remote("DinoTenoDrillRequest")
 	local DRILL_LOCK, DRILL_DIVE = 0.35, 0.85
 	local DRILL_TOSS, DRILL_TOSS_TIME, DRILL_TOSS_PEAK = 2, 0.6, 4
+	if script:GetAttribute("TenoMovesKnockEnabled") ~= false then DRILL_TOSS = tonumber(script:GetAttribute("TenoMoves_knockDist")) or 15 end -- v1.27 (read at start)
 	local FIELD = "TenoDrillField"
 	local states = {} -- [char] = {state, t0, underAt, player, field, conns, own, last, ownD, lastD, isBot, hidWas, seen}
 	local function stOf(char)
@@ -2424,3 +2572,20 @@ do
 	end)
 end
 script:SetAttribute("TenoMovesServerVersion", "1.26") -- v1.26 rift-hidden targets skipped (MDA-655)
+script:SetAttribute("TenoMovesServerVersion", "1.27") -- v1.27 Shield Armor stops everything, 15-stud knockbacks (Kepu 2026-12-11)
+-- v1.27 (Kepu 2026-12-11 18:39 after playing the Teno; answers "30 s", "Everything", "15 studs", "burst radius to 50 studs"; ranges
+--   and the 30 s cooldown are SkillTree 2.6's numbers):
+--   * Shield Armor (switch TenoMovesShieldAllEnabled, default true, read at each coat; false = 1.26): while it is up the character's
+--     TenoShieldUntil (server time) = its end (set back to now when it ends early) and, besides the ForceField: every Humanoid
+--     health drop (and a bot's DummyHealth drop) is given back at once; any of SHIELD_TAGS (stun / daze / ink / sleep / slows /
+--     snare / bellow / weak / no-jump / silence / venom / bleeds / roar debuff / marks / heal cut / hook hold) moved into the
+--     future is set back to now (TenoShieldBlockTag); every dino latched on or pinning it is shaken off at once (ShakeOffReason
+--     "shield"). Each of those counts as a blocked hit (mudBlock, 0.15 s apart as before), so the shield still breaks after its
+--     TenoMudHits hits or at its time. The Teno's own Tail Grab skips a target with TenoShieldUntil ahead. Knockbacks on the owner's
+--     client: HeadbuttShove 1.3 / StunClient 1.6 skip while TenoShieldUntil is ahead; HookServer 1.17 / TetherServer 1.9 skip it
+--     as a target. Diagnostics: script TenoMovesShieldRefunds, TenoMovesShieldTagBlocks, TenoMovesShieldShakes.
+--   * Knockback (switch TenoMovesKnockEnabled, default true, read per hit; distance script attribute TenoMoves_knockDist 15): each
+--     Fault Line hit pushes the target TenoMoves_knockDist studs along the wave, each Saw Claw hit (out and back) pushes it away from
+--     the Teno (players: HeadbuttShove stamps over 0.3 s; bots: an anchored glide), not a shielded target (Energy Shield or Shield
+--     Armor). The burrow burst's toss goes TenoMoves_knockDist studs (was 2; read at start). Each Fault / Saw hit also writes
+--     TenoFaultHitName / TenoSawHitName (before the hit stamp) for TenoMovesFX 1.13's hit flash. Diagnostic: TenoMovesKnocks.

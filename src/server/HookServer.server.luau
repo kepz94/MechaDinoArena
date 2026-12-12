@@ -283,6 +283,8 @@ local function riftHidden(m)
 end
 local function isTarget(m, self)
 	if riftHidden(m) then return nil end -- v1.16
+	if script:GetAttribute("HookTenoShieldEnabled") ~= false and typeof(m) == "Instance"
+		and (tonumber(m:GetAttribute("TenoShieldUntil")) or 0) > workspace:GetServerTimeNow() then return nil end -- v1.17
 	if not (m:IsA("Model") and m ~= self and m:IsDescendantOf(workspace)) then return nil end
 	local hb = m:FindFirstChild("Hitboxes")
 	if not hb or m:GetAttribute("Bitable") ~= true then return nil end
@@ -802,3 +804,7 @@ script:SetAttribute("HookServerVersion", "1.15") -- v1.15 AimLock (one 30 deg / 
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("HookServerVersion", "1.16") -- v1.16 rift-hidden targets skipped (MDA-655)
+script:SetAttribute("HookServerVersion", "1.17") -- v1.17 a Teno behind its Shield Armor is skipped
+-- v1.17 (Kepu 2026-12-11 18:39 "make it reflect what an actual damn shield looks like", answer "Everything": no latch / pin / grab): a
+--   target whose TenoShieldUntil (server time, TenoMovesServer 1.27: Shield Armor up) is ahead is skipped (no hook hit, no hold).
+--   Switch: script attribute HookTenoShieldEnabled (default true, read per check; false = 1.16).
