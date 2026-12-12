@@ -31,10 +31,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local VERSION = "1.0"
+if script:GetAttribute("TrooKitV2NewPartsEnabled") ~= false then VERSION = "1.1" end -- v1.1 Orbit Pods + Swap Pod looks
 script:SetAttribute("TrooKitV2ServerVersion", VERSION)
 if script:GetAttribute("TrooKitV2Enabled") == nil then script:SetAttribute("TrooKitV2Enabled", true) end
 
 local IDS = {"omender", "olantern", "osapwall", "oshed", "oportal", "obloom", "oburst", "odome", "osleep", "osentry"}
+-- v1.1 (Troodon new parts v1.0 Task 5, MDA-668, plan docs/plans/TROODON_NEW_PARTS_v1.0.md): two more ids, dressed the same way
+--   from TrooKitLooksV2 1.1's appended rows: OPart_oorbit -> oorbit (Orbit Pods: the Back drum on the right thigh), OPart_oswap ->
+--   oswap (Swap Pod: the Crest beacon on the head); their OPart models (TrooPartsServer 1.3) carry no old look, so nothing is hidden
+--   and nothing moved. Lab cards for both. Switches (script attributes, default true): TrooKitV2NewPartsEnabled (read at start;
+--   false = 1.0), TrooKitV2OorbitEnabled, TrooKitV2OswapEnabled (read when a model appears).
+if script:GetAttribute("TrooKitV2NewPartsEnabled") == nil then script:SetAttribute("TrooKitV2NewPartsEnabled", true) end
+if script:GetAttribute("TrooKitV2NewPartsEnabled") ~= false then
+	table.insert(IDS, "oorbit")
+	table.insert(IDS, "oswap")
+	for _, f in ipairs({"Oorbit", "Oswap"}) do
+		if script:GetAttribute("TrooKitV2" .. f .. "Enabled") == nil then script:SetAttribute("TrooKitV2" .. f .. "Enabled", true) end
+	end
+end
 local KEYS = {}
 for _, id in ipairs(IDS) do
 	KEYS["OPart_" .. id] = {key = id, flag = id:sub(1, 1):upper() .. id:sub(2)}

@@ -42,6 +42,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local VERSION = "1.0"
 VERSION = "1.1" -- v1.1 Studio fit tryout attribute
 VERSION = "1.2" -- v1.2 the troodon slot parts' looks (TrooSlotLooks 1.0)
+VERSION = "1.3" -- v1.3 Orbit Pods + Swap Pod part models (MDA-668)
 -- v1.2 (troodon slot parts, plan docs/plans/TROODON_SLOTPARTS_v1.0.md T3, MDA-380): ServerStorage.DinoArcade.TrooSlotLooks 1.0
 --   (generated from docs/mockups/troodon_slotparts_v0.1.html) joins LOOKS, and PARTS gains obloom (TrooPartBloomEnabled: the
 --   passive, on when bought), oburst (TrooPartBurstEnabled), odome (TrooPartDomeEnabled), osleep (TrooPartSleepEnabled),
@@ -122,6 +123,21 @@ if script:GetAttribute("TrooPartsSlotLooksEnabled") ~= false then
 		script:SetAttribute("TrooSlotLooksVersion", "missing")
 		warn("TrooPartsServer: TrooSlotLooks not loaded: " .. tostring(data))
 	end
+end
+-- v1.3 (Troodon new parts v1.0 Task 5, MDA-668, plan docs/plans/TROODON_NEW_PARTS_v1.0.md): two more part models, built while
+--   their SkillEffects 1.68 flag is on (bought AND slotted): OPart_oorbit (TrooPartOrbitEnabled) and OPart_oswap
+--   (TrooPartSwapEnabled), each with TrooParts_<id>Enabled and its Lab card (BuildPreview_<id>). They have no look of their own
+--   (empty LOOKS rows): TrooKitV2Server 1.1 dresses them with TrooKitLooksV2 1.1's rows (the Back drum, the Crest beacon).
+--   Switch: script attribute TrooPartsNewPartsEnabled (default true, read at start; false = 1.2).
+if script:GetAttribute("TrooPartsNewPartsEnabled") == nil then script:SetAttribute("TrooPartsNewPartsEnabled", true) end
+if script:GetAttribute("TrooPartsNewPartsEnabled") ~= false then
+	for _, p in ipairs({{id = "oorbit", flag = "TrooPartOrbitEnabled"}, {id = "oswap", flag = "TrooPartSwapEnabled"}}) do
+		LOOKS[p.id] = LOOKS[p.id] or {pieces = {}, marks = {}}
+		table.insert(PARTS, p)
+		if script:GetAttribute("TrooParts_" .. p.id .. "Enabled") == nil then script:SetAttribute("TrooParts_" .. p.id .. "Enabled", true) end
+	end
+else
+	script:SetAttribute("TrooPartsServerVersion", "1.2")
 end
 -- the segment roots' rest CFrames (TroodonModelData, scale 1): the fit layer's model-space shift is turned into them
 local SEG = {}

@@ -19,7 +19,7 @@
 --   loaded dart), OT_Turret (the back turret) > OT_LegPiv0-2 (fold about their local X) + OT_Head (turns about Y).
 -- Scale: k = Torso.Torso_chest.Size.Y / 1.66 (1.66 = its height in this space).
 local M = {}
-M.Version = "1.0"
+M.Version = "1.1" -- v1.1 appends TrooNewPartLooks rows (see the v1.1 note above M.PIECES)
 M.RING_SEGS = 10
 local R0 = {0, 0, 1, 0, 1, 0, -1, 0, 0}
 M.SEG_REST = { -- each segment Root's rest position in this space (all share the rotation R0)
@@ -211,6 +211,25 @@ local ROWS = {
 {"osleep","OZ_Riser","B","Head",false,{.62,4.08,-6.05},0x2b2f35,"M",{.2,.2,.36}},
 {"osleep","OZ_Sight","C","Head",false,{.78,4.43,-6},0xb88cff,"N",{.14,.3,.14},1,.07,.07},
 }
+-- v1.1 (Troodon new parts v1.0 Task 5, MDA-668, plan docs/plans/TROODON_NEW_PARTS_v1.0.md): the rows of the generated sibling
+--   module TrooNewPartLooks (keys "oorbit" = the Back drum on the right thigh, "oswap" = the Crest beacon on the head; made by
+--   tools/troodon_orbit_swap_mockup/mounts.py --export, same row format and space) are appended to the rows above (which stay as
+--   generated) before the pieces are built, so dress() / buildAt() / find() serve them like the 10 others. Switch: this module's
+--   attribute TrooKitV2NewRowsEnabled (default true, read at require; false = 1.0, no new rows). Diagnostic: M.NewRowsVersion
+--   (TrooNewPartLooks' Version, "off" or "missing").
+M.NewRowsVersion = "off"
+if script:GetAttribute("TrooKitV2NewRowsEnabled") ~= false then
+	local ok, extra = pcall(function()
+		local m = script.Parent and script.Parent:FindFirstChild("TrooNewPartLooks")
+		return m and require(m)
+	end)
+	if ok and type(extra) == "table" and type(extra.ROWS) == "table" then
+		for _, r in ipairs(extra.ROWS) do ROWS[#ROWS + 1] = r end
+		M.NewRowsVersion = tostring(extra.Version)
+	else
+		M.NewRowsVersion = "missing"
+	end
+end
 M.PIECES = {}
 for _, r in ipairs(ROWS) do
 	local pc = {k = r[1], n = r[2], t = r[3], seg = r[4], rig = r[5] or nil, c = r[6]}
