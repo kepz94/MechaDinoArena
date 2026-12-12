@@ -31,6 +31,10 @@ M.Version = "1.2"
 --   1.18 SC_INFO). Swap Pod (oswap, a MOVE part) is not added (the plan's list). Switch: none.
 M.ATTACK_PARTS.oorbit = true
 M.Version = "1.3"
+-- v1.4 (Kepu 2026-12-11 21:14 "Yes it should" = padlock Swap Pod on the islet, MDA-670): + "oswap" Swap Pod. On the islet HubSafe
+--   makes every pair "same", and Swap Pod swaps squadmates, so it could trade places with any player there. Switch: none.
+M.ATTACK_PARTS.oswap = true
+M.Version = "1.4"
 
 function M.isAttackPart(id) return type(id) == "string" and M.ATTACK_PARTS[id] == true end
 function M.isAttackMove(name) return type(name) == "string" and M.ATTACK_MOVES[name] == true end
