@@ -15,6 +15,10 @@ VERSION = "1.1" -- v1.1 no pull while rift-hidden (MDA-656)
 -- v1.1 (Troodon Parts Rework v1.0 Task 4, MDA-656; Kepu 2026-12-11 red-team "Skip shoves"): a pull that arrives while this dino's
 --   TrooRiftHiddenUntil (server time, TrooMovesServer 1.17) is ahead does not move it (HookPullState "riftHidden"). Switch: character
 --   attribute HookPullRiftHiddenEnabled (default true, read per pull; false = 1.0).
+VERSION = "1.2" -- v1.2 a pull cut by Orbit Pods stops
+-- v1.2 (Kepu 2026-12-11 22:24 pick "Cut the pull"; TrooSlotServer 1.7, HookServer 1.18, TheriMovesServer 1.17): a HoldBreakAt on this
+--   dino (server time) at or after the pull's HookPullAt, with HoldBreakBy = the puller, ends the pull at once (HookPullState
+--   "idle", HookPullCut = true). Switch: character attribute HookPullBreakEnabled (default true, read every frame; false = 1.1).
 local FRESH = 1
 local MAX_SPEED = 260
 local ACCEL = 20000 -- studs/s^2 x mass force limit (as HeadbuttShove 1.0)
@@ -65,12 +69,16 @@ local function onPull()
 	c.MaxForce = hrp.AssemblyMass * ACCEL
 	c.Enabled = true
 	char:SetAttribute("HookPullState", "pulled")
+	char:SetAttribute("HookPullCut", false) -- v1.2
 	local start = hrp.Position
 	local t0 = os.clock()
 	local conn
 	conn = RunService.Heartbeat:Connect(function()
 		local left = time - (os.clock() - t0)
-		if my ~= token or left <= 0 or hum.Health <= 0 or not hrp.Parent or not proot.Parent then
+		local cut = char:GetAttribute("HookPullBreakEnabled") ~= false and char:GetAttribute("HoldBreakBy") == by
+			and (tonumber(char:GetAttribute("HoldBreakAt")) or 0) >= at -- v1.2
+		if cut then char:SetAttribute("HookPullCut", true) end
+		if my ~= token or left <= 0 or hum.Health <= 0 or not hrp.Parent or not proot.Parent or cut then
 			conn:Disconnect()
 			if my == token then
 				c.Enabled = false

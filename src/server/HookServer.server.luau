@@ -500,6 +500,7 @@ local function slide(model, goalFn, time, done)
 end
 
 local busy = {} -- [char] = true while a shot runs
+local broken = setmetatable({}, {__mode = "k"}) -- v1.18: [target] = the smash time of a pull cut by Orbit Pods
 
 local function smash(char, player, target, hb)
 	local t = now()
@@ -720,6 +721,24 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 				return hrp.Position + f * GAP_LEN * s2
 			end
 			target:SetAttribute("HookHeldUntil", smashAt)
+			if script:GetAttribute("HookHoldBreakEnabled") ~= false then -- v1.18: Orbit Pods cut the pull (see the v1.18 notes)
+				local bc
+				bc = target:GetAttributeChangedSignal("HoldBreakAt"):Connect(function()
+					if now() >= smashAt or not target.Parent then bc:Disconnect() return end
+					if target:GetAttribute("HoldBreakBy") ~= char.Name or (tonumber(target:GetAttribute("HoldBreakAt")) or 0) < contactAt then return end
+					bc:Disconnect()
+					broken[target] = smashAt
+					target:SetAttribute("HookHeldUntil", now())
+					if slides[target] then
+						slides[target] = nil
+						local h = target:FindFirstChild("HumanoidRootPart")
+						if h then h.Anchored = false end
+					end
+					char:SetAttribute("HookBrokenAt", now())
+					script:SetAttribute("HookHoldBreaks", (script:GetAttribute("HookHoldBreaks") or 0) + 1)
+				end)
+				task.delay(math.max(0, smashAt - now()) + 0.1, function() if bc.Connected then bc:Disconnect() end end)
+			end
 			if Players:GetPlayerFromCharacter(target) then
 				target:SetAttribute("HookPullBy", char.Name)
 				target:SetAttribute("HookPullGap", GAP_LEN * s2)
@@ -731,6 +750,7 @@ botHook(remote):Connect(function(player, stamp, aimDir)
 		end)
 		task.delay(smashAt - t, function()
 			busy[char] = nil
+			if broken[target] == smashAt then broken[target] = nil return end -- v1.18: the pull was cut, no smash
 			local player2 = Players:GetPlayerFromCharacter(char)
 			if player2 then smash(char, player2, target, hb) end
 		end)
@@ -808,3 +828,9 @@ script:SetAttribute("HookServerVersion", "1.17") -- v1.17 a Teno behind its Shie
 -- v1.17 (Kepu 2026-12-11 18:39 "make it reflect what an actual damn shield looks like", answer "Everything": no latch / pin / grab): a
 --   target whose TenoShieldUntil (server time, TenoMovesServer 1.27: Shield Armor up) is ahead is skipped (no hook hit, no hold).
 --   Switch: script attribute HookTenoShieldEnabled (default true, read per check; false = 1.16).
+script:SetAttribute("HookServerVersion", "1.18") -- v1.18 Orbit Pods cut a Grappling Hook pull
+-- v1.18 (Kepu 2026-12-11 22:24 pick "Cut the pull"; TrooSlotServer 1.7): from the contact to the smash, a HoldBreakAt on the target
+--   (with HoldBreakBy = this Pachy, at or after the contact) ends the hold: the target's HookHeldUntil = now, a bot's slide stops
+--   where it is (unanchored), a player's pull stops on its client (HookPull 1.2), no smash; the Pachy gets HookBrokenAt. Switch:
+--   script attribute HookHoldBreakEnabled (default true, read at each contact; false = 1.17). Diagnostic: script HookHoldBreaks.
+if script:GetAttribute("HookHoldBreakEnabled") == nil then script:SetAttribute("HookHoldBreakEnabled", true) end

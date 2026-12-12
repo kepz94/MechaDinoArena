@@ -1031,6 +1031,18 @@ if script:GetAttribute("TrooSlotNewPartsEnabled") ~= false then
 	end
 	for _, k in ipairs({"TrooSlotOrbits", "TrooSlotOrbitPops", "TrooSlotOrbitBlocked", "TrooSlotOrbitShakes", "TrooSlotOrbitFlings",
 		"TrooSlotSwaps", "TrooSlotSwapMisses", "TrooSlotSwapBlocked"}) do script:SetAttribute(k, 0) end
+	-- v1.7 (Kepu 2026-12-11 22:23 "fix those" -> 22:24 pick "Cut the pull" (hooks); the red-team call "Pop on latch" named hooks
+	--   too): while pods are live, a dino holding the Troodon with a hook (the Troodon's HookHeldUntil ahead and a Pachy Grappling
+	--   Hook between its HookContactAt and HookSmashAt with HookTargetName = the Troodon, a Theri Reaper Reel with TheriReelResult
+	--   "hit" / TheriReelTarget = the Troodon within 2 s of TheriReelAt, or the old Theri hook pull within 1 s of TheriHookAt) gets
+	--   the nearest live pod popped on it at once (same hit as a touch, wherever it stands; once per hold) and the Troodon is stamped
+	--   HoldBreakBy (the holder's name), HoldBreakReason "orbitpods", HoldBreakAt (last). HookServer 1.18 (pull stopped, no smash),
+	--   TheriMovesServer 1.17 (hold stopped, no slash) and HookPull 1.2 (a player's pull stopped on its client) let go. The Teno
+	--   Tail Grab is not here: TenoMovesServer pickGrab only takes Raptor / Herrera (and Pachy / Teno with TenoGrabBig), never a
+	--   Troodon (found in the Play test 2026-12-11: grab "noTarget" on a Troodon 6.9 studs away). Switch: script attribute
+	--   TrooSlotOrbitHoldBreakEnabled (default true, read every frame; false = 1.6). Diagnostic: script TrooSlotOrbitHoldBreaks.
+	if script:GetAttribute("TrooSlotOrbitHoldBreakEnabled") == nil then script:SetAttribute("TrooSlotOrbitHoldBreakEnabled", true) end
+	script:SetAttribute("TrooSlotOrbitHoldBreaks", 0)
 	local function ncfg(k) return tonumber(script:GetAttribute("TrooSlot_" .. k)) or NCFG[k] end
 	local function tenoShielded(m, t) return num(m, "TenoShieldUntil", 0) > t end
 	local function sizeOf(m)
@@ -1085,6 +1097,28 @@ if script:GetAttribute("TrooSlotNewPartsEnabled") ~= false then
 			if m ~= char and m:GetAttribute("PounceLatched") == true then
 				local v = m:FindFirstChild("PounceLatchPart")
 				if v and v:IsA("ObjectValue") and v.Value ~= nil and v.Value:IsDescendantOf(char) then table.insert(out, m) end
+			end
+		end
+		return out
+	end
+	local function holdsOn(char, u) -- v1.7: dinos holding char with a hook pull / reel
+		local out = {}
+		local name = char.Name
+		local all = {}
+		for _, pl in ipairs(Players:GetPlayers()) do if pl.Character then table.insert(all, pl.Character) end end
+		for _, b in ipairs(bots()) do table.insert(all, b) end
+		local hooked = num(char, "HookHeldUntil", 0) > u
+		for _, m in ipairs(all) do
+			if m ~= char then
+				if hooked then
+					if m:GetAttribute("HookResult") == "hit" and m:GetAttribute("HookTargetName") == name and u >= num(m, "HookContactAt", math.huge) and u < num(m, "HookSmashAt", 0) then
+						table.insert(out, {m, "hook" .. num(m, "HookStartedAt", 0)})
+					elseif m:GetAttribute("TheriReelResult") == "hit" and m:GetAttribute("TheriReelTarget") == name and u - num(m, "TheriReelAt", -9) < 2 then
+						table.insert(out, {m, "reel" .. num(m, "TheriReelAt", 0)})
+					elseif m:GetAttribute("TheriHookResult") == "hit" and m:GetAttribute("TheriHookTarget") == name and u - num(m, "TheriHookAt", -9) < 1 then
+						table.insert(out, {m, "rhook" .. num(m, "TheriHookAt", 0)})
+					end
+				end
 			end
 		end
 		return out
@@ -1219,6 +1253,23 @@ if script:GetAttribute("TrooSlotNewPartsEnabled") ~= false then
 					local k = nearestLive(mr.Position)
 					if not k then break end
 					pop(char, player, st, k, m, mr.Position, u, true)
+				end
+			end
+			if script:GetAttribute("TrooSlotOrbitHoldBreakEnabled") ~= false then -- v1.7: hook holders (see the v1.7 notes)
+				st.holds = st.holds or {}
+				for _, h in ipairs(holdsOn(char, u)) do
+					local m, key = h[1], h[2]
+					local mr = rootOf(m)
+					if mr and not st.holds[key] then
+						local k = nearestLive(mr.Position)
+						if not k then break end
+						st.holds[key] = true
+						pop(char, player, st, k, m, mr.Position, u, false)
+						char:SetAttribute("HoldBreakBy", m.Name)
+						char:SetAttribute("HoldBreakReason", "orbitpods")
+						char:SetAttribute("HoldBreakAt", u) -- last: HookServer / TheriMovesServer / HookPull let go
+						count("TrooSlotOrbitHoldBreaks")
+					end
 				end
 			end
 			local close = num(char, "TrooPartOrbitClose", 4)
@@ -1382,4 +1433,5 @@ if script:GetAttribute("TrooSlotNewPartsEnabled") ~= false then
 		end)
 	end)
 	script:SetAttribute("TrooSlotServerVersion", "1.6") -- v1.6 Orbit Pods + Swap Pod (MDA-666 / MDA-667)
+	script:SetAttribute("TrooSlotServerVersion", "1.7") -- v1.7 Orbit Pods break hooks
 end

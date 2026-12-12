@@ -563,7 +563,7 @@ local function jibTip(char)
 	end
 	return rootOf(char).Position
 end
-local function slideBot(m, goalFn, dur)
+local function slideBot(m, goalFn, dur, abort) -- v1.17: + abort (a function; true = stop now, where it is)
 	local r = rootOf(m)
 	if not r then return end
 	local wasAnchored = r.Anchored
@@ -571,6 +571,10 @@ local function slideBot(m, goalFn, dur)
 	local start = r.Position
 	local t0 = os.clock()
 	while os.clock() - t0 < dur and m.Parent and r.Parent do
+		if abort and abort() then -- v1.17
+			r.Anchored = wasAnchored
+			return
+		end
 		local k = math.clamp((os.clock() - t0) / dur, 0, 1)
 		local goal = goalFn()
 		local p = start:Lerp(goal, k)
@@ -1316,6 +1320,21 @@ botHook(hookRemote):Connect(function(player, stamp, aimDir)
 	if result ~= "hit" then return end
 	local total = REEL_BRACE + fly + reel
 	best:SetAttribute("HookHeldUntil", t + total + REEL_SETTLE)
+	local holdEnd = t + total + REEL_SETTLE -- v1.17: Orbit Pods let go (see the v1.17 notes)
+	local function broke()
+		return script:GetAttribute("TheriMovesHoldBreakEnabled") ~= false and best:GetAttribute("HoldBreakBy") == char.Name
+			and num(best, "HoldBreakAt", 0) >= t
+	end
+	local bc
+	bc = best:GetAttributeChangedSignal("HoldBreakAt"):Connect(function()
+		if not broke() then return end
+		bc:Disconnect()
+		best:SetAttribute("HookHeldUntil", now())
+		if Players:GetPlayerFromCharacter(best) and num(best, "TenoSlowUntil", 0) <= holdEnd + 0.01 then best:SetAttribute("TenoSlowUntil", now()) end
+		char:SetAttribute("TheriReelBrokenAt", now())
+		count("TheriMovesReelBreaks")
+	end)
+	task.delay(total + REEL_SETTLE + 0.1, function() if bc.Connected then bc:Disconnect() end end)
 	if Players:GetPlayerFromCharacter(best) then
 		slow(best, 0.1, t + total + REEL_SETTLE, t)
 	else
@@ -1324,9 +1343,13 @@ botHook(hookRemote):Connect(function(player, stamp, aimDir)
 		task.spawn(slideBot, best, function()
 			local r2 = rootOf(best)
 			return Vector3.new(at.X, r2 and r2.Position.Y or at.Y, at.Z)
-		end, total + REEL_SETTLE)
+		end, total + REEL_SETTLE, broke) -- v1.17: + broke
 	end
 	task.wait(total + REEL_SETTLE)
+	if broke() then -- v1.17: let go, no slash
+		char:SetAttribute("TheriReelResult", "released")
+		return
+	end
 	local t2 = now()
 	local r, br = rootOf(char), rootOf(best)
 	if not (char.Parent and r and br and stillTarget(char, best)) or flat(br.Position - r.Position).Magnitude > gapS + REEL_REACH then
@@ -1508,3 +1531,11 @@ script:SetAttribute("TheriMovesServerVersion", "1.15") -- v1.15 AimLock (one 30 
 --   character PrematchLockUntil (PracticeServer 1.12) is after the server time is dropped before the handler runs (handler
 --   bodies unchanged; bots never locked: BotUse / BotMechaUse call the handlers directly).
 script:SetAttribute("TheriMovesServerVersion", "1.16") -- v1.16 rift-hidden targets skipped (MDA-655)
+script:SetAttribute("TheriMovesServerVersion", "1.17") -- v1.17 Orbit Pods break a Reaper Reel hold
+-- v1.17 (Kepu 2026-12-11 22:24 pick "Cut the pull"; TrooSlotServer 1.7): during a Reaper Reel hold, a HoldBreakAt on the target (with
+--   HoldBreakBy = this Theri, at or after the reel press) ends the hold: HookHeldUntil = now, a player's reel slow (TenoSlowUntil, when
+--   not later than the hold) ends now, a bot's hold slide stops where it is (slideBot's new abort argument), and the reel ends with
+--   TheriReelResult "released" (no slash, no cut); the Theri gets TheriReelBrokenAt. The old Theri hook pull (TheriMovesReelEnabled
+--   false) is not changed here; a player pulled by it stops on its client through HookPull 1.2. Switch: script attribute
+--   TheriMovesHoldBreakEnabled (default true, read per check; false = 1.16). Diagnostic: script TheriMovesReelBreaks.
+if script:GetAttribute("TheriMovesHoldBreakEnabled") == nil then script:SetAttribute("TheriMovesHoldBreakEnabled", true) end
