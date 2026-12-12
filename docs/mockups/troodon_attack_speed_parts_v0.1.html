@@ -1,0 +1,212 @@
+<title>Troodon New Parts</title>
+<meta name="claude:search" content="A pick sheet of 12 new mecha part ideas for the Troodon in Mecha Dino Arena: 6 Attack and 6 Speed cards, each with a small top-down sketch, ranks, recharge and what you see when it lands. Tick 2 per area and copy the picks. Like a field notebook of game ability ideas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap">
+<style>
+/* Troodon new parts v0.1: 12 fresh idea cards (6 Attack, 6 Speed), pick 2 + 2. Same look as troodon_parts_brainstorm_v1.0 (game skill-area colours). */
+:root{--bg:#f3f1ec;--panel:#ffffff;--ink:#1d2026;--muted:#5d636e;--line:#dcd8cf;--eye:#c77a10;--glow:#138a7a;--pick:#fff3dc;--foe:#d2463c;--ally:#3b9a4a;--field:#e9e5dc;
+ --f-display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;--f-body:"Nunito Sans",ui-sans-serif,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--panel:#1c2027;--ink:#eceae4;--muted:#a3a8b1;--line:#2d333c;--eye:#f0a62a;--glow:#3fe0c8;--pick:#2a2418;--foe:#ff6b5e;--ally:#6fd67c;--field:#20252d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--panel:#1c2027;--ink:#eceae4;--muted:#a3a8b1;--line:#2d333c;--eye:#f0a62a;--glow:#3fe0c8;--pick:#2a2418;--foe:#ff6b5e;--ally:#6fd67c;--field:#20252d;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(26px,5vw,40px)/1.1 var(--f-display);letter-spacing:.01em;margin:0 0 6px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--eye)}
+.lede{color:var(--muted);max-width:70ch;margin:0 0 14px}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0;list-style:none}
+.rules li{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin:4px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+section{--c:0,0,0;margin-top:28px}
+.sech{border-left:6px solid rgb(var(--c));padding:2px 0 2px 12px;margin-bottom:12px}
+.sech h2{font:700 22px var(--f-display);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.sech p{margin:2px 0 0;color:var(--muted)}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{min-width:0}
+.card label{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;height:100%;box-sizing:border-box}
+.card label:has(input:checked){background:var(--pick);border-color:rgb(var(--c));box-shadow:0 0 0 1px rgb(var(--c))}
+.card label:has(input:disabled:not(:checked)){opacity:.55;cursor:not-allowed}
+.top{display:flex;gap:10px;align-items:center}
+.card input{width:18px;height:18px;accent-color:rgb(var(--c));flex:none;margin:0}
+.card input:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.id{flex:none;font:700 12px var(--f-display);color:rgb(var(--c));border:1px solid rgb(var(--c));border-radius:6px;padding:1px 6px;min-width:30px;text-align:center}
+.nm{font:700 18px var(--f-display);letter-spacing:.02em}
+.rc{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+svg.sk{width:100%;height:auto;display:block;border-radius:8px;background:var(--field)}
+.what{font-size:14.5px;margin:0}
+.ranks{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}
+.ranks li{display:grid;grid-template-columns:34px 1fr;gap:6px}
+.ranks b{font:700 11.5px var(--f-display);color:rgb(var(--c));letter-spacing:.04em}
+.land{font-size:13px;border-left:3px solid var(--glow);padding:2px 0 2px 8px}
+.meta{font-size:12.5px;color:var(--muted)}
+.k{font-weight:800;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em;color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .count{font:700 14px var(--f-display);letter-spacing:.04em}
+.bar .list{flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{font:700 13px var(--f-display);letter-spacing:.05em;text-transform:uppercase;border-radius:8px;padding:8px 12px;border:1px solid var(--eye);background:var(--eye);color:#1b1306;cursor:pointer}
+.bar button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.bar button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+#copyout{width:100%;font:13px var(--f-body);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+/* sketch strokes */
+.tr{fill:var(--eye)}.foe{fill:var(--foe)}.ally{fill:var(--ally)}
+.gl{stroke:var(--glow);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.glf{fill:var(--glow)}.glz{fill:var(--glow);opacity:.18}
+.dash{stroke:var(--muted);fill:none;stroke-width:1.4;stroke-dasharray:4 4}
+.txt{font:600 10px var(--f-body);fill:var(--muted)}
+.hit{font:700 10px var(--f-display);fill:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<h1>Troodon new parts <em>v0.1</em></h1>
+<p class="lede">12 fresh ideas, none from the November list of 100 and none a copy of another dino's part. Pick <b>2 Attack</b> and <b>2 Speed</b>. Every card says what you see when it lands, so a hit is never a guess. Numbers follow the game's 35% rule (rank II about x1.35, rank III recharge / 1.35) and are proposals until the plan.</p>
+<ul class="rules">
+<li>Today's 10 parts unchanged</li><li>Button parts take a slot (4 slots)</li><li>Game studs (the x2 Troodon)</li><li>Pod 4 dmg · Arc Lantern 12 · Sentry 6 per shot</li><li>Idea cards first, animation + effect films after your picks</li>
+</ul>
+<div class="legend"><span><i style="background:var(--eye)"></i>Troodon</span><span><i style="background:var(--foe)"></i>Enemy</span><span><i style="background:var(--ally)"></i>Squadmate</span><span><i style="background:var(--glow)"></i>The part</span></div>
+
+<section id="attack" style="--c:240,90,79">
+<div class="sech"><h2>Attack</h2><p>Pick 2. Hurt and control from range; built around the pod and the zones.</p></div>
+<ul class="cards">
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A1 Glow Glaive"><span class="id">A1</span><span class="nm">Glow Glaive</span><span class="rc">Recharge 10 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 48l-14-8v16z"/><path class="gl" d="M42 44 Q130 14 206 40"/><path class="gl" d="M206 56 Q130 82 42 52" stroke-dasharray="5 4"/><path class="glf" d="M198 40a9 9 0 1 0 12 9a7 7 0 1 1 -12 -9z"/><circle class="foe" cx="120" cy="27" r="7"/><circle class="foe" cx="150" cy="69" r="7"/><text class="hit" x="111" y="14">HIT</text><text class="hit" x="141" y="88">HIT</text><text class="txt" x="176" y="90">60 studs</text></svg>
+<p class="what">Throw a glowing crescent blade straight ahead up to 60 studs. It flies back to you. Every dino it passes through, out or back, takes 8 damage and is slowed 30% for 1.5 s. Hit both ways: 16.</p>
+<ul class="ranks"><li><b>II</b><span>Reaches 81 studs</span></li><li><b>III</b><span>Recharge 7.4 s</span></li><li><b>★</b><span>The way back drags every dino it hits 10 studs toward you</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>Sparks burst off the blade, the target flashes white with a HIT tag and gets the SLOW badge.</div>
+<div class="meta"><span class="k">Looks like</span> a folded crescent blade on the right forearm · <span class="k">Inspired by</span> Link's boomerang (Zelda), Sivir's Boomerang Blade (League)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A2 Orbit Pods"><span class="id">A2</span><span class="nm">Orbit Pods</span><span class="rc">Recharge 16 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><circle class="dash" cx="120" cy="48" r="32"/><path class="tr" d="M126 48l-14-8v16z"/><circle class="glf" cx="120" cy="16" r="6"/><circle class="glf" cx="148" cy="64" r="6"/><circle class="glf" cx="92" cy="64" r="6"/><circle class="foe" cx="176" cy="70" r="7"/><path class="gl" d="M154 66 L170 70"/><text class="hit" x="184" y="62">POP</text><text class="txt" x="10" y="88">12 studs out, 6 s</text></svg>
+<p class="what">3 glow pods circle you 12 studs out for 6 s. An enemy that touches one pops it: 10 damage, knocked 6 studs back and slowed 1 s. For the moment something dives on you.</p>
+<ul class="ranks"><li><b>II</b><span>4 pods</span></li><li><b>III</b><span>Recharge 11.9 s</span></li><li><b>★</b><span>When the 6 s end, pods still circling fly at the nearest enemy within 40 studs</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>The pod bursts in a glow ring, the target is knocked back 6 studs, flashes white and shows POP.</div>
+<div class="meta"><span class="k">Looks like</span> a ring rail around the waist with 3 docked pods · <span class="k">Inspired by</span> orbitals (The Binding of Isaac), King Bible (Vampire Survivors)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A3 Starfall"><span class="id">A3</span><span class="nm">Starfall</span><span class="rc">Recharge 18 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 70l-14-8v16z"/><path class="dash" d="M40 70 Q110 20 170 58"/><circle class="glz" cx="172" cy="60" r="28"/><circle class="gl" cx="172" cy="60" r="28"/><path class="gl" d="M150 4 L162 50 M176 0 L176 52 M204 6 L186 54"/><circle class="glf" cx="162" cy="52" r="4"/><circle class="glf" cx="176" cy="56" r="4"/><circle class="glf" cx="186" cy="58" r="4"/><circle class="foe" cx="180" cy="70" r="7"/><text class="txt" x="10" y="20">80 studs · 1.2 s warning</text></svg>
+<p class="what">Mark a spot up to 80 studs away; a glowing circle 24 studs wide shows to everyone. After 1.2 s, 3 glow meteors hit inside it 0.25 s apart: 10 damage each, and the first one dazes 0.5 s.</p>
+<ul class="ranks"><li><b>II</b><span>Circle 32 studs wide</span></li><li><b>III</b><span>Recharge 13.3 s</span></li><li><b>★</b><span>5 meteors</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>Each meteor cracks the ground with a flash; a hit dino flashes white, shows HIT and the DAZED badge on the first.</div>
+<div class="meta"><span class="k">Looks like</span> a fold-out sky beacon antenna on the back · <span class="k">Inspired by</span> orbital strikes (Helldivers 2), Starfall (World of Warcraft)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A4 Prism Spire"><span class="id">A4</span><span class="nm">Prism Spire</span><span class="rc">Recharge 20 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 56l-14-8v16z"/><path class="glf" d="M110 30l10-22 10 22-10 34z"/><circle class="dash" cx="120" cy="40" r="44"/><path class="dash" d="M40 56 Q70 40 98 52"/><circle class="glz" cx="92" cy="58" r="12"/><path class="gl" d="M126 30 L200 44"/><circle class="foe" cx="206" cy="46" r="7"/><text class="hit" x="196" y="32">HIT</text><text class="txt" x="116" y="92">pod near spire = beam</text></svg>
+<p class="what">Plant a crystal spire up to 40 studs away for 8 s. Every pod you throw that lands within 30 studs of it also fires a beam from the spire at the nearest enemy within 50 studs: 8 damage.</p>
+<ul class="ranks"><li><b>II</b><span>Lasts 10.8 s</span></li><li><b>III</b><span>Recharge 14.8 s</span></li><li><b>★</b><span>The beam jumps to a 2nd enemy</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>A bright beam joins spire and target for 0.2 s, the target flashes white with a HIT tag.</div>
+<div class="meta"><span class="k">Looks like</span> a crystal shard in a holster on the hip · <span class="k">Inspired by</span> the Prism Tower (Command &amp; Conquer: Red Alert 2)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A5 Twin Echo"><span class="id">A5</span><span class="nm">Twin Echo</span><span class="rc">Recharge 22 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M44 32l-14-8v16z"/><path class="glf" d="M44 66l-14-8v16z" opacity=".55"/><path class="dash" d="M46 32 Q110 10 170 34"/><path class="gl" d="M46 66 Q110 46 170 66" stroke-dasharray="5 4"/><circle class="glz" cx="172" cy="34" r="16"/><circle class="glz" cx="172" cy="66" r="10"/><circle class="foe" cx="200" cy="50" r="7"/><text class="txt" x="56" y="92">copy throws half pods</text></svg>
+<p class="what">A glowing copy of you appears beside you for 5 s and copies every pod you throw: its pods hit for half damage and leave half-size zones. Bots go after the copy; one hit pops it.</p>
+<ul class="ranks"><li><b>II</b><span>Lasts 6.75 s</span></li><li><b>III</b><span>Recharge 16.3 s</span></li><li><b>★</b><span>When the copy pops it leaves a full-size zone</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>The copy's pods splat in a lighter glow; the target flashes white with a HIT tag for each pod.</div>
+<div class="meta"><span class="k">Looks like</span> a hologram lens on the crest · <span class="k">Inspired by</span> Zed's Living Shadow (League)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="attack" value="A6 Spark Darts"><span class="id">A6</span><span class="nm">Spark Darts</span><span class="rc">Recharge 14 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 48l-14-8v16z"/><path class="dash" d="M40 46 L150 30 M40 48 L166 50 M40 50 L150 70"/><circle class="foe" cx="158" cy="48" r="8"/><path class="gl" d="M150 30l6 4M166 50l6 0M150 70l6-4"/><circle class="glf" cx="154" cy="32" r="3"/><circle class="glf" cx="170" cy="50" r="3"/><circle class="glf" cx="154" cy="68" r="3"/><circle class="gl" cx="158" cy="50" r="22"/><text class="hit" x="190" y="30">STUN</text><text class="txt" x="10" y="90">press 2 = boom</text></svg>
+<p class="what">Press: fire 3 sticky spark darts in a quick burst up to 60 studs; they stick to dinos or the ground. Press again within 5 s: they all blow, 8 damage each within 10 studs. 2 or more darts on one dino stun it 1 s.</p>
+<ul class="ranks"><li><b>II</b><span>4 darts</span></li><li><b>III</b><span>Recharge 10.4 s</span></li><li><b>★</b><span>The blast also slows 40% for 2 s</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>Stuck darts blink on the target; the blast flashes it white, shows HIT, and STUNNED when 2 or more were on it.</div>
+<div class="meta"><span class="k">Looks like</span> a dart drum on the left forearm · <span class="k">Inspired by</span> the Demoman's sticky bombs (Team Fortress 2)</div>
+</label></li>
+</ul>
+</section>
+
+<section id="speed" style="--c:255,211,77">
+<div class="sech"><h2>Speed</h2><p>Pick 2. Today the Troodon has only the Portal Rift here.</p></div>
+<ul class="cards">
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S1 Blink Feather"><span class="id">S1</span><span class="nm">Blink Feather</span><span class="rc">Recharge 12 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 64l-14-8v16z" opacity=".35"/><path class="gl" d="M40 62 Q110 6 180 56" stroke-dasharray="5 4"/><path class="glf" d="M178 52l12 6-12 6z"/><path class="tr" d="M204 58l-14-8v16z"/><circle class="dash" cx="196" cy="58" r="26"/><circle class="foe" cx="214" cy="80" r="6"/><text class="txt" x="10" y="18">press 1 throw · press 2 blink</text></svg>
+<p class="what">Press: throw a feather up to 60 studs. Press again within 3 s: you blink to it, and enemies within 10 studs of where you appear are slowed 1 s. No second press: it fades and half the recharge comes back.</p>
+<ul class="ranks"><li><b>II</b><span>Reaches 81 studs</span></li><li><b>III</b><span>Recharge 8.9 s</span></li><li><b>★</b><span>The spot you left gets a glow zone</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>A flash ring where you appear; slowed dinos get the SLOW badge.</div>
+<div class="meta"><span class="k">Looks like</span> a feather quiver on the left thigh · <span class="k">Inspired by</span> the Translocator (Unreal Tournament)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S2 Zipline"><span class="id">S2</span><span class="nm">Zipline</span><span class="rc">Recharge 16 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="gl" d="M20 70 L220 22"/><path class="tr" d="M94 52l-14-8v16z"/><circle class="ally" cx="40" cy="70" r="6"/><path class="dash" d="M44 66 L60 62"/><circle class="glf" cx="220" cy="22" r="5"/><text class="txt" x="120" y="84">100 studs · 2.5x run</text></svg>
+<p class="what">Fire a line up to 100 studs toward your aim; a glowing zipline strings from where you stand to where it hits, and you ride it at once at 2.5x run speed. It stays 8 s: squadmates who touch it ride it too. Press again to let go.</p>
+<ul class="ranks"><li><b>II</b><span>Reaches 135 studs</span></li><li><b>III</b><span>Recharge 11.9 s</span></li><li><b>★</b><span>You can throw pods while riding</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>The anchor bolts in with a glow spark; the line glows while anyone rides it.</div>
+<div class="meta"><span class="k">Looks like</span> a zip launcher on the back · <span class="k">Inspired by</span> Pathfinder's Zipline Gun (Apex Legends)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S3 Sky Swing"><span class="id">S3</span><span class="nm">Sky Swing</span><span class="rc">Recharge 10 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><circle class="glf" cx="120" cy="12" r="7"/><path class="gl" d="M120 18 L150 70"/><path class="dash" d="M30 60 Q120 110 210 40"/><path class="tr" d="M160 70l-14-8v16z"/><path class="tr" d="M38 60l-14-8v16z" opacity=".35"/><path class="tr" d="M220 36l-14-8v16z" opacity=".55"/><text class="txt" x="140" y="90">let go: full flaps</text></svg>
+<p class="what">Shoot a glow balloon anchor 40 studs up ahead; you swing from it in a big arc, about 70 studs forward, and let go at the top with all your glide flaps back.</p>
+<ul class="ranks"><li><b>II</b><span>Anchor 54 studs, swing about 95 studs</span></li><li><b>III</b><span>Recharge 7.4 s</span></li><li><b>★</b><span>Press again mid-swing for a 2nd anchor</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>The balloon pops into feathers when you let go; flap pips refill on the HUD.</div>
+<div class="meta"><span class="k">Looks like</span> a tether spool and folded balloon on the shoulders · <span class="k">Inspired by</span> web swinging (Marvel's Spider-Man), Bionic Commando</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S4 Glow Slide"><span class="id">S4</span><span class="nm">Glow Slide</span><span class="rc">Recharge 9 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="glz" d="M20 52 Q100 30 180 50 L180 62 Q100 44 20 66z"/><path class="tr" d="M198 56l-18-8v16z"/><circle class="foe" cx="110" cy="44" r="7"/><text class="txt" x="94" y="30">SLOW</text><circle class="foe" cx="214" cy="30" r="6"/><path class="gl" d="M200 46 L210 36"/><text class="txt" x="10" y="88">2.5x run · 1.5 s · steer</text></svg>
+<p class="what">Drop on your belly and slide at 2.5x run speed for 1.5 s, steering as you go. You leave a glow streak for 1.5 s that slows enemies 30%; dinos you slide into are bumped 8 studs aside.</p>
+<ul class="ranks"><li><b>II</b><span>Slides 2 s</span></li><li><b>III</b><span>Recharge 6.7 s</span></li><li><b>★</b><span>2 charges</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>A bumped dino is pushed 8 studs and flashes white; anyone on the streak gets the SLOW badge.</div>
+<div class="meta"><span class="k">Looks like</span> a skid plate under the belly and a glow nozzle on the tail · <span class="k">Inspired by</span> the belly slide (Super Mario 64), slide jumping (Apex Legends)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S5 Swap Pod"><span class="id">S5</span><span class="nm">Swap Pod</span><span class="rc">Recharge 16 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M38 48l-14-8v16z"/><circle class="foe" cx="200" cy="48" r="8"/><path class="gl" d="M44 40 Q120 4 192 40" stroke-dasharray="5 4"/><path class="dash" d="M190 58 Q120 92 44 58"/><path class="dash" d="M44 58l6-6M44 58l8 2"/><path class="gl" d="M192 40l-8-2M192 40l-2-8"/><text class="txt" x="96" y="90">swap places</text></svg>
+<p class="what">Throw a swap pod up to 60 studs. If it hits a dino, you and it swap places and it is dazed 0.5 s. If it hits the ground, nothing happens and half the recharge comes back. Pull a chaser into your zone, or jump the line to a fleeing target.</p>
+<ul class="ranks"><li><b>II</b><span>Reaches 81 studs</span></li><li><b>III</b><span>Recharge 11.9 s</span></li><li><b>★</b><span>Works on squadmates too (save one in trouble)</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>Both spots flash with a glow ring; the swapped dino shows the DAZED badge.</div>
+<div class="meta"><span class="k">Looks like</span> a twin-chamber pod on the right hip · <span class="k">Inspired by</span> Vengeful Spirit's Nether Swap (Dota 2)</div>
+</label></li>
+
+<li class="card"><label><div class="top"><input type="checkbox" name="speed" value="S6 Pinball Hop"><span class="id">S6</span><span class="nm">Pinball Hop</span><span class="rc">Recharge 14 s</span></div>
+<svg class="sk" viewBox="0 0 240 96" aria-hidden="true"><path class="tr" d="M32 74l-14-8v16z" opacity=".35"/><path class="gl" d="M34 72 L90 26 L140 70 L190 28 L226 40"/><circle class="foe" cx="90" cy="20" r="7"/><circle class="foe" cx="140" cy="78" r="7"/><circle class="foe" cx="190" cy="20" r="7"/><path class="tr" d="M236 40l-14-8v16z"/><text class="hit" x="78" y="44">6</text><text class="hit" x="136" y="62">6</text><text class="hit" x="186" y="44">6</text></svg>
+<p class="what">Dash at the nearest enemy within 40 studs and bounce off it to the next one, up to 3 bounces: 6 damage and a 6-stud knock each. You land 15 studs past the last one.</p>
+<ul class="ranks"><li><b>II</b><span>4 bounces</span></li><li><b>III</b><span>Recharge 10.4 s</span></li><li><b>★</b><span>Every bounce leaves a small glow zone</span></li></ul>
+<div class="land"><span class="k">When it lands</span><br>Each bounce rings with a glow burst; the target is knocked 6 studs, flashes white with a HIT tag.</div>
+<div class="meta"><span class="k">Looks like</span> spring heels and a bumper ring on the chest · <span class="k">Inspired by</span> Master Yi's Alpha Strike (League), pinball</div>
+</label></li>
+</ul>
+</section>
+</div>
+
+<div class="bar" role="region" aria-label="Your picks">
+<span class="count" id="count">Attack 0/2 · Speed 0/2</span>
+<span class="list" id="list">Tick 2 Attack and 2 Speed cards</span>
+<button type="button" class="ghost" id="clear">Clear</button>
+<button type="button" id="copy">Copy picks</button>
+<textarea id="copyout" rows="2" readonly hidden></textarea>
+</div>
+
+<script>
+(function(){
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.card input'));
+  var count = document.getElementById('count'), list = document.getElementById('list'), out = document.getElementById('copyout');
+  function picked(group){ return boxes.filter(function(b){ return b.name === group && b.checked; }).map(function(b){ return b.value; }); }
+  function text(){ var a = picked('attack'), s = picked('speed'); return 'Troodon new parts v0.1 picks: Attack ' + (a.join(', ') || 'none') + '; Speed ' + (s.join(', ') || 'none'); }
+  function update(){
+    ['attack','speed'].forEach(function(g){
+      var full = picked(g).length >= 2;
+      boxes.forEach(function(b){ if (b.name === g && !b.checked) b.disabled = full; });
+    });
+    var a = picked('attack'), s = picked('speed');
+    count.textContent = 'Attack ' + a.length + '/2 · Speed ' + s.length + '/2';
+    list.textContent = (a.length + s.length) ? a.concat(s).join(' · ') : 'Tick 2 Attack and 2 Speed cards';
+  }
+  boxes.forEach(function(b){ b.addEventListener('change', update); });
+  document.getElementById('clear').addEventListener('click', function(){ boxes.forEach(function(b){ b.checked = false; }); out.hidden = true; update(); });
+  document.getElementById('copy').addEventListener('click', function(){
+    var t = text(); out.value = t; out.hidden = false;
+    var btn = this;
+    function done(){ btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = 'Copy picks'; }, 1500); }
+    try { navigator.clipboard.writeText(t).then(done, function(){ out.select(); }); } catch (e) { out.select(); }
+  });
+  update();
+})();
+</script>
