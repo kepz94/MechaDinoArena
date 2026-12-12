@@ -1,4 +1,4 @@
--- SkillTree v2.6 (2.6 Teno: Fault Line 80, Saw Claw 100, Drill Burrow burst 50 + 15-stud knockbacks text, Shield Armor 30 s: TENO_FIX_1211, Kepu 2026-12-11 18:39; 2.5 Portal Rift hidden placing text "up to 5.5 s": TROO_RIFT_HIDE_55, MDA-652; 2.4 Troodon Portal Rift 247 / 333 studs + hidden text: TROO_RIFT_LONG / TROO_RIFT_HIDE_TEXT, MDA-653; 2.3 Dilo Parts Rework: DILO_REWORK, MDA-640; 2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
+-- SkillTree v2.7 (2.7 Troodon new parts: Orbit Pods oorbit + Swap Pod oswap, TROO_NEW_PARTS, MDA-664; 2.6 Teno: Fault Line 80, Saw Claw 100, Drill Burrow burst 50 + 15-stud knockbacks text, Shield Armor 30 s: TENO_FIX_1211, Kepu 2026-12-11 18:39; 2.5 Portal Rift hidden placing text "up to 5.5 s": TROO_RIFT_HIDE_55, MDA-652; 2.4 Troodon Portal Rift 247 / 333 studs + hidden text: TROO_RIFT_LONG / TROO_RIFT_HIDE_TEXT, MDA-653; 2.3 Dilo Parts Rework: DILO_REWORK, MDA-640; 2.2 Drill Burrow live: TENO_DRILL_LIVE true, MDA-634; 2.1 Teno Parts v2.0: tstomp / tbellow / tchallenge retired + refund, Fault Line / Saw Claw / Drill Burrow, TENO_PARTS_V2, MDA-630; 2.0 2 s stuns, MDA-620; 1.99 unlocked parts work at full power: fullSteps / UNLOCK_FULL, Kepu 2026-12-07; 1.98 Raptor Micro Missiles part mmissile (RAPTOR_MICRO), Raptor Kit v1.0 pass 3; 1.93 Herrera Cruise Missile part cmissile (HERRERA_CRUISE), MDA-519; 1.92 dilo Sniper Scope part dscope (DILO_SCOPE), MDA-513; 1.91 troodon Sap Wall text names its 2 charges (TROO_SAP_CHARGES_TEXT), MDA-506; 1.90 the pachy Grappling Hook works again: the therizino overlay keeps other dinos' hookRange / hookCooldown (HOOK_KEEP_OTHERS), #36; 1.89 dilo texts after v680: Sonic Hiss 40 / 50 / 60 + 140° cone, Venom Overdrive no ammo, Cold Blood refills 5 (DILO_TEXTS_V2), MDA-441; 1.88 the troodon's own stat rows: Glow Feeder, Spore Leech, Hunter's Eyes, Zone Ward, Quick Feet, Night Watcher (TROO_STATS); 1.87 the troodon's 4 "soon" cards out of the tree (TROO_SOON_REMOVED); 1.86 troodon slot tune: dome 90 / 121.5 wide, Bloom Tank 44 / 54 wide, sentry 1.25 a pod + 20 at most a throw (TROO_SLOT_TUNE_186); 1.85 troodon slot parts: Bloom Tank passive + Bloom Burst / Shield Dome / Sleep Dart / Sentry Pod (TROO_SLOT_PARTS), MDA-378; 1.84 Therizino Overclock Joints = no-slot passive (THERI_CLOCK_NOSLOT) + the troodon's 4 passives removed (TROO_PARTS_B2_LIVE = false); 1.83 (1.83 troodon Arc Lantern 12 per zap (was 8) + stun text, MDA-377; 1.82 troodon Portal Feathers -> Apex-style rift 185 / 250 studs, 22 / 30 s, 61 / 45 s, MDA-375; 1.81 troodon Sap Wall 100 wide x 30 tall, 8 s at star, MDA-373; 1.80 troodon parts build 2 back on for Kepu's test (TROO_PARTS_B2_LIVE = true); 1.79 movement parts ~30% shorter cooldowns, MDA-365; 1.78 troodon parts build 2 live: Last Feather / Overheal Plume / Fortify Field / Ricochet Pod; 1.77 dilo spit poison time halved: Venom Spit +0.75 s; 1.76 dilo Spring Jets 40 / 50 / 65 studs + Toxin Mortar cloud x1.5; 1.75 dilo spit only: Quick Draw = spit gap, Venom Bite = spit poison; 1.74 shot pass: projectile ranges x2 + 45-degree assist cones + texts; 1.73 balance pass 1: Razor Claws / Building Fury / Quick Draw kept over the new bases, texts; 1.72 troodon mecha parts; 1.71 Bola reach 60 / 80; 1.69 / 1.70 dilo mecha parts; 1.68 Goo Blob: 1.3x puddle, 50% slow, 3 s after leaving; 1.67 Feather Barrage range 35 / 40 / 50; 1.66 Overclock III: an extra jump; 1.65 therizino moves rework: vortex, bola, dash, reel; 1.64 grapple lock-on text; 1.63 grapple v2 + passive overclock; 1.49 teno abilities; 1.50 teno stats part 2; 1.55 teno leap on JUMP + Shield Armor; 1.56 mortar 90; 1.57 therizino stats; 1.58 Fourth Cut live; 1.59 pachy Last Stand + Head Down; 1.60 dilo stats; 1.61 therizino parts; 1.62 therizino parts build 2) (Mecha Dino Arena) — skill tree data and maths: areas, paths, step costs, the level curve, buy / respec
 -- checks and what a build does. MDA-11, plan docs/plans/SKILLTREES_v1.0.md Task 1, ADR "Skill trees own XP and replace
 -- class stat points". Pure: no Instance access. Used by SkillServer 1.0 / SkillEffects 1.0 (server) and, through the copy
 -- SkillServer puts in ReplicatedStorage.SkillShared, by SkillScreen 1.0 (client).
@@ -4005,6 +4005,57 @@ do
 			local v = map[e[k]]
 			if v then e[k] = v end
 		end
+		return e
+	end
+end
+
+-- v2.7 (Troodon new parts v1.0 Task 1, MDA-664, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; Kepu 2026-12-11 19:18 picks "Attack
+--   A2 Orbit Pods; Speed S5 Swap Pod" (docs/mockups/troodon_attack_speed_parts_v0.1.html), 19:36 looks / animations / effects,
+--   19:57 mounts, red-team calls ("★ set", "Pop on latch", "Swap as is", "Nudge to clear", "30% slower", "Reuse current
+--   sounds", "One build"), 20:12 "build"): with SkillTree.TROO_NEW_PARTS (true) two Troodon button parts (dino / OWNER
+--   "Troodon", LIVE_MECH, BUTTONS, appended to PATH_ORDER and their area), unlocked whole (one text, steps 2-4 "No upgrade"):
+--   * oorbit "Orbit Pods" (attack): oOrbitPods 4, oOrbitRadius 12, oOrbitTime 6, oOrbitDamage 10, oOrbitKnock 6, oOrbitSlowMul 0.7
+--     (off 1), oOrbitSlowTime 1, oOrbitClose 4 (a latch / grab / pin or an enemy this close pops a pod at once), oOrbitFling 40
+--     (the end fling's reach), oOrbitCooldown 11.9.
+--   * oswap "Swap Pod" (speed): oSwapRange 81, oSwapSpeed 120, oSwapDaze 0.5, oSwapSquad true (off false), oSwapCooldown 11.9.
+--   Troodon with the part bought (any step >= 1) = these; unbought / other dinos = off values (0, muls 1, false).
+--   TROO_NEW_PARTS = false -> 2.6 exactly (no paths, no new effects fields).
+SkillTree.TROO_NEW_PARTS = true
+SkillTree.TROO_NEW_PARTS_TEXTS = {
+	oorbit = "Button: your hip drum flings 4 spore pods that circle you 12 studs out for 6 s. An enemy that touches one pops it: 10 damage, knocked 6 studs back, 30% slower for 1 s. A dino latched on or within 4 studs pops one at once and is shaken off. When the 6 s end, pods left fly at the nearest enemy within 40 studs. Recharges in 11.9 s",
+	oswap = "Button: your head beacon loads a swap pod and you throw it up to 81 studs. Hit a dino and you swap places: enemies are dazed 0.5 s, squadmates are not. A miss gives back half the recharge. Recharges in 11.9 s",
+}
+if SkillTree.TROO_NEW_PARTS and SkillTree.TROO_PARTS and SkillTree.PATHS.omender and not SkillTree.PATHS.oorbit then
+	local NO_UP = "No upgrade (parts are unlocked whole)"
+	local function part(id, name, areaId)
+		local p = path(id, name, true, false, {SkillTree.TROO_NEW_PARTS_TEXTS[id], NO_UP, NO_UP, NO_UP})
+		p.area = areaId
+		p.dino = "Troodon"
+		SkillTree.OWNER[id] = "Troodon"
+		SkillTree.BUTTONS[id] = true
+		SkillTree.LIVE_MECH[id] = true
+		for _, a in ipairs(SkillTree.AREAS) do
+			if a.id == areaId then table.insert(a.paths, p) end
+		end
+		SkillTree.PATHS[id] = p
+		table.insert(SkillTree.PATH_ORDER, id)
+	end
+	part("oorbit", "Orbit Pods", "attack")
+	part("oswap", "Swap Pod", "speed")
+end
+do
+	local effectsPre27 = SkillTree.effects
+	function SkillTree.effects(steps, dino)
+		local e = effectsPre27(steps, dino)
+		if type(e) ~= "table" or not SkillTree.TROO_NEW_PARTS or not SkillTree.PATHS.oorbit then return e end
+		local s = dino == "Troodon" and SkillTree.sanitize(steps, dino) or {}
+		local o, w = (s.oorbit or 0) >= 1, (s.oswap or 0) >= 1
+		e.oOrbitPods, e.oOrbitRadius, e.oOrbitTime = o and 4 or 0, o and 12 or 0, o and 6 or 0
+		e.oOrbitDamage, e.oOrbitKnock = o and 10 or 0, o and 6 or 0
+		e.oOrbitSlowMul, e.oOrbitSlowTime = o and 0.7 or 1, o and 1 or 0
+		e.oOrbitClose, e.oOrbitFling, e.oOrbitCooldown = o and 4 or 0, o and 40 or 0, o and 11.9 or 0
+		e.oSwapRange, e.oSwapSpeed, e.oSwapDaze = w and 81 or 0, w and 120 or 0, w and 0.5 or 0
+		e.oSwapSquad, e.oSwapCooldown = w, w and 11.9 or 0
 		return e
 	end
 end
