@@ -1223,6 +1223,8 @@ do
 	local RIFT_CFG = {riftBoostMin = 1.25, riftBoostMax = 1.55, riftMinWalk = 10, riftSample = 3, riftPlaceMax = 15, riftRadius = 6,
 		riftLock = 1, riftSpeedMul = 5, riftLen = 250, riftTime = 30, riftCooldown = 45}
 	RIFT_CFG.riftLenLong, RIFT_CFG.riftHideDelay, RIFT_CFG.riftHidePlaceMax = 333, 0.15, 4 -- v1.17
+	if script:GetAttribute("TrooRiftHideCap55Enabled") == nil then script:SetAttribute("TrooRiftHideCap55Enabled", true) end -- v1.18
+	if script:GetAttribute("TrooRiftHideCap55Enabled") ~= false then RIFT_CFG.riftHidePlaceMax = 5.5 end -- v1.18
 	for k, v in pairs(RIFT_CFG) do
 		CFG[k] = v
 		if script:GetAttribute("TrooMoves_" .. k) == nil then script:SetAttribute("TrooMoves_" .. k, v) end
@@ -1763,6 +1765,11 @@ script:SetAttribute("TrooMovesServerVersion", "1.16") -- v1.16 shed shove / port
 --   Diagnostics: script TrooMovesTreeSkips (uses whose old lift or landing differed by more than 0.5 studs), TrooMovesLastLift (studs);
 --   both from the Shed shove only (the portal height is not counted).
 script:SetAttribute("TrooMovesServerVersion", "1.17") -- v1.17 Portal Rift hidden + untouchable, 333 studs (MDA-653 / MDA-654)
+script:SetAttribute("TrooMovesServerVersion", "1.18") -- v1.18 hidden placing up to 5.5 s (MDA-652)
+-- v1.18 (MDA-652; Kepu 2026-12-11 18:27 "yes" to raising the hidden placing cap from 4 s to 5.5 s: walking only covers about 250 of
+--   the 333 studs in 4 s): TrooMoves_riftHidePlaceMax defaults to 5.5 (was 4) while script attribute TrooRiftHideCap55Enabled
+--   (default true, read at start) is on; false = 1.17's 4. A TrooMoves_riftHidePlaceMax attribute set before start still wins.
+--   SkillTree 2.5 says "up to 5.5 s".
 -- v1.17 (Troodon Parts Rework v1.0 Tasks 1-2, plan docs/plans/TROODON_PARTS_REWORK_v1.0.md, MDA-652; Kepu 2026-12-11 15:33
 --   "once the troodon enters its portal animation it should be invisible and nobody able to hit it. Anyone who enters the portal
 --   when they travel to the exit should also be hidden and unable to be hit" + "make the portal distance a third longer"; answers
