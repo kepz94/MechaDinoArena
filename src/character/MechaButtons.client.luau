@@ -417,6 +417,7 @@ VERSION = "1.55" -- v1.55 Micro Missiles button
 VERSION = "1.56" -- v1.56 Teno Fault Line + Saw Claw buttons (Teno Parts v2.0)
 VERSION = "1.57" -- v1.57 Teno Drill Burrow button (Teno Parts v2.0 build 2)
 VERSION = "1.58" -- v1.58 Dilo Parts Rework labels: BARB NOVA / ANTIDOTE / VENOM WAKE (MDA-645); switch MechaButtonsDiloReworkEnabled (default true, read at start; false = 1.57)
+VERSION = "1.59" -- v1.59 Troodon new parts: ORBIT PODS + SWAP POD buttons (MDA-669); switch MechaButtonsTrooNewPartsEnabled (default true, read at start; false = 1.58)
 -- v1.57 (Teno Parts v2.0 build 2, MDA-636 / MDA-634; SkillTree 2.2, TenoMovesServer 1.25): TIMED_PARTS.tdrill = {"TenoDrill",
 --   "DinoTenoDrillRequest", "DRILL BURROW"}, a normal press (stamp); pressed again while underground it surfaces (the server
 --   decides). Lit / cooldown from TenoDrillEnabled / TenoDrillReadyAt (set at the surface) / TenoDrillCooldown as every timed part,
@@ -705,6 +706,17 @@ if TROO_SLOT_BTN then -- v1.45: the troodon slot parts
 	TIMED_PARTS.osleep = {"TrooPartSleep", "DinoTrooSleepRequest", "SLEEP DART"}
 	TIMED_PARTS.osentry = {"TrooPartSentry", "DinoTrooSentryRequest", "SENTRY POD"}
 	CLASSIC_REACH.oburst, CLASSIC_REACH.odome, CLASSIC_REACH.osentry = {"TrooPartBurstRange", 40}, {"TrooPartDomeRange", 30}, {"TrooPartSentryRange", 30}
+end
+-- v1.59 (Troodon new parts v1.0 Task 6, MDA-669, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; TrooSlotServer 1.6): TIMED_PARTS +=
+--   oorbit ("TrooPartOrbit", DinoTrooOrbitRequest, "ORBIT PODS": sends (stamp) only) and oswap ("TrooPartSwap", DinoTrooSwapRequest,
+--   "SWAP POD": sends (stamp, the flat look) as the Sleep Dart: the body facing, else the camera's flat look). PC keys, gamepad and
+--   the touch slots together, recharge fill + seconds like every timed part. Switch: script attribute
+--   MechaButtonsTrooNewPartsEnabled (default true, read at start; false = 1.58).
+if script:GetAttribute("MechaButtonsTrooNewPartsEnabled") == nil then script:SetAttribute("MechaButtonsTrooNewPartsEnabled", true) end
+local TROO_NEW_BTN = script:GetAttribute("MechaButtonsTrooNewPartsEnabled") ~= false
+if TROO_NEW_BTN then
+	TIMED_PARTS.oorbit = {"TrooPartOrbit", "DinoTrooOrbitRequest", "ORBIT PODS"}
+	TIMED_PARTS.oswap = {"TrooPartSwap", "DinoTrooSwapRequest", "SWAP POD"}
 end
 local SLOT_AIM_REACH = {oburst = 12, odome = 12, osentry = 18} -- v1.45: the body-aim landing distance (studs)
 for id, v in pairs(SLOT_AIM_REACH) do
@@ -1742,6 +1754,18 @@ local function press(n, input)
 		return
 	end
 	if TROO_SLOT_BTN and id == "osleep" then -- v1.45: the dart: the flat look
+		local r = ReplicatedStorage:FindFirstChild(TIMED_PARTS[id][2])
+		local cam = workspace.CurrentCamera
+		if r then
+			local lv = cam and cam.CFrame.LookVector or Vector3.zAxis
+			local flatLook = Vector3.new(lv.X, 0, lv.Z)
+			flatLook = flatLook.Magnitude > 1e-3 and flatLook.Unit or Vector3.zAxis
+			flatLook = bodyFacing() or flatLook
+			r:FireServer(workspace:GetServerTimeNow(), flatLook)
+		end
+		return
+	end
+	if TROO_NEW_BTN and id == "oswap" then -- v1.59: the swap pod: the flat look (as the Sleep Dart)
 		local r = ReplicatedStorage:FindFirstChild(TIMED_PARTS[id][2])
 		local cam = workspace.CurrentCamera
 		if r then

@@ -204,6 +204,7 @@ VERSION = "1.45" -- v1.45 island spawn padlocks
 VERSION = "1.46" -- v1.46 Micro Missiles tile
 VERSION = "1.47" -- v1.47 Teno Fault Line + Saw Claw tiles
 VERSION = "1.48" -- v1.48 Teno Drill Burrow tile
+VERSION = "1.49" -- v1.49 Troodon Orbit Pods + Swap Pod tiles (MDA-669)
 -- v1.48 (Teno Parts v2.0 build 2, MDA-634; TenoMovesServer 1.25): TIMED_PARTS.tdrill = "TenoDrill" (recharge fill from TenoDrillReadyAt,
 --   set at the surface); UNTIL_ATTR.tdrill = "TenoDrillUnderUntil" (the tile reads active with the seconds left while underground). Switch: script attribute AbilityBarTenoDrillEnabled (default true, read at start; false = 1.47).
 -- v1.47 (Teno Parts v2.0, MDA-636; TenoMovesServer 1.24): TIMED_PARTS.tfault = "TenoFault", TIMED_PARTS.tsaw = "TenoSaw" (recharge
@@ -374,6 +375,14 @@ if script:GetAttribute("AbilityBarTrooSlotEnabled") == nil then script:SetAttrib
 if script:GetAttribute("AbilityBarTrooSlotEnabled") ~= false then -- v1.39: the troodon slot parts
 	TIMED_PARTS.oburst, TIMED_PARTS.odome, TIMED_PARTS.osleep, TIMED_PARTS.osentry = "TrooPartBurst", "TrooPartDome", "TrooPartSleep", "TrooPartSentry"
 	UNTIL_ATTR.odome, UNTIL_ATTR.osentry = "TrooDomeUntil", "TrooSentryUntil"
+end
+-- v1.49 (Troodon new parts v1.0 Task 6, MDA-669, plan docs/plans/TROODON_NEW_PARTS_v1.0.md): TIMED_PARTS += oorbit "TrooPartOrbit",
+--   oswap "TrooPartSwap" (recharge fill + seconds from <prefix>ReadyAt / <prefix>Cooldown); "active" while TrooOrbitUntil (oorbit) is
+--   ahead (the pods circling). Switch: script attribute AbilityBarTrooNewPartsEnabled (default true, read at start; false = 1.48).
+if script:GetAttribute("AbilityBarTrooNewPartsEnabled") == nil then script:SetAttribute("AbilityBarTrooNewPartsEnabled", true) end
+if script:GetAttribute("AbilityBarTrooNewPartsEnabled") ~= false then
+	TIMED_PARTS.oorbit, TIMED_PARTS.oswap = "TrooPartOrbit", "TrooPartSwap"
+	UNTIL_ATTR.oorbit = "TrooOrbitUntil"
 end
 local player = Players:GetPlayerFromCharacter(char) or Players.LocalPlayer
 

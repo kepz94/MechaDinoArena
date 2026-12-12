@@ -352,6 +352,31 @@ TrooPose.Defaults.TrooPoseReworkEnabled = true
 for _, part in ipairs({"mender", "lantern", "sap", "shed", "portal", "bloom", "burst", "dome", "sleep", "sentry"}) do
 	TrooPose.Defaults["TrooPoseRework_" .. part .. "Enabled"] = true
 end
+-- v1.9 (Troodon new parts v1.0 Task 6, MDA-669, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; Kepu 2026-12-11 19:36 picks on
+--   docs/mockups/troodon_orbit_swap_v0.1.html: Orbit Pods animation B "Flare", Swap Pod animation B "Overhand"). Keys =
+--   tools/troodon_orbit_swap_mockup/np.js NA.OF_* after the engine's plant() (the legs take minus the RootJoint pitch / roll),
+--   unchanged numbers, named NP_<mockup name>; root push FWD / UPK as v1.8. Tracks (start stamps, TrooSlotServer 1.6):
+--     TrooOrbitAt -> orbit_b (crouch 0.22 with a shiver: RootJoint roll 2 deg at 14 Hz from 0.05 to 0.3, ramped over 0.2 s;
+--       flare 0.34 out5, held to 0.8, half-open hold 1.1, ready 1.8; the pods leave at 0.32);
+--     TrooSwapAt -> swap_t (the wide pod throw: wind 0.2, hold 0.27, throw 0.34 in2 = the release, follow 0.52, held to 0.85,
+--       ready 1.3); TrooSwapDoneAt -> swap_land (the Portal Rift's exit skid RW_PR_SKID 0.09 out5, held to 0.49, ready 0.99:
+--       the mockup's arrival).
+--   Switch: model attribute TrooPoseNewPartsEnabled (default true, read at each stamp; false = 1.8, the stamps start nothing).
+TrooPose.Version = "1.9" -- v1.9 Orbit Pods Flare + Swap Pod Overhand / skid
+KEYS.NP_OF_CROUCH = {RootJoint = {-12, 0, 0}, Neck = {-10, 0, 0}, Head = {8, 0, 0}, ArmL = {-40, 0, 10}, ArmR = {-40, 0, -10}, Tail1 = {10, 0, 0}, Tail2 = {6, 0, 0}, LegL = {32, 0, 0}, LegR = {32, 0, 0}, KneeL = {-44, 0, 0}, KneeR = {-44, 0, 0}, AnkleL = {18, 0, 0}, AnkleR = {18, 0, 0}}
+UPK.NP_OF_CROUCH = -0.7
+KEYS.NP_OF_FLARE = {RootJoint = {16, 0, 0}, Neck = {30, 0, 0}, Head = {-18, 0, 0}, Jaw = {-34, 0, 0}, ArmL = {-30, -30, -120}, ArmR = {-30, 30, 120}, Tail1 = {-18, 0, 0}, Tail2 = {-12, 0, 0}, Tail3 = {-8, 0, 0}, LegL = {-22, 0, 0}, LegR = {-22, 0, 0}, KneeL = {-6, 0, 0}, KneeR = {-6, 0, 0}, AnkleL = {-4, 0, 0}, AnkleR = {-4, 0, 0}}
+FWD.NP_OF_FLARE = -0.5
+UPK.NP_OF_FLARE = 1
+KEYS.NP_OF_HOLD = {RootJoint = {6, 0, 0}, Neck = {14, 0, 0}, Head = {-10, 0, 0}, Jaw = {-8, 0, 0}, ArmL = {-16, -10, -60}, ArmR = {-16, 10, 60}, Tail1 = {-6, 0, 0}, LegL = {-6, 0, 0}, LegR = {-6, 0, 0}, KneeL = {-8, 0, 0}, KneeR = {-8, 0, 0}}
+TRACKS.orbit_b = {{0, "$from"}, {0.22, "NP_OF_CROUCH", "io"}, {0.34, "NP_OF_FLARE", "out5"}, {0.8, "NP_OF_FLARE"}, {1.1, "NP_OF_HOLD", "io"}, {1.8, "READY", "io"}}
+TRACKS.swap_t = {{0, "$from"}, {0.2, "TA_WIND_W", "io"}, {0.27, "TA_HOLD_W", "io"}, {0.34, "TA_THROW", "in2"}, {0.52, "TA_FOLLOW", "out"}, {0.85, "TA_FOLLOW"}, {1.3, "READY", "io"}}
+TRACKS.swap_land = {{0, "$from"}, {0.09, "RW_PR_SKID", "out5"}, {0.49, "RW_PR_SKID"}, {0.99, "READY", "io"}}
+TRACK_OSC.orbit_b = {{"RootJoint", 3, 2, 14, 0.05, 0.3, 0.2, 0, 0}}
+TrooPose.Defaults.TrooPoseNewPartsEnabled = true
+for _, pk in ipairs({{"TrooOrbitAt", "orbit_b"}, {"TrooSwapAt", "swap_t"}, {"TrooSwapDoneAt", "swap_land"}}) do
+	table.insert(PART_STAMPS, {pk[1], pk[2], "TrooPoseNewPartsEnabled"})
+end
 local REL, EYES_FROM, EYES_TO = 0.34, 0.05, 1.0
 local FLARE_TO = Color3.fromHex("FFD27A")
 
@@ -780,7 +805,7 @@ function TrooPose.top(model, pose, motors, hrp, ctx)
 				atk.parts[pk[1]] = v or false
 			elseif v and v ~= seen then
 				atk.parts[pk[1]] = v
-				if ctx.serverNow - v < 1 then start(reworkKind(pk[1], pk[2]), v) end
+				if ctx.serverNow - v < 1 and (pk[3] == nil or s[pk[3]]) then start(reworkKind(pk[1], pk[2]), v) end -- v1.9: + its switch
 			end
 		end
 		if s.TrooPoseReworkEnabled and s.TrooPoseRework_portalEnabled then -- v1.8: the Portal Rift's own stamps
