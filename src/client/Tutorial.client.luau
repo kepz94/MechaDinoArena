@@ -119,6 +119,7 @@ VERSION = "1.14" -- v1.14 Teno Bruiser: the hatch card's first Teno attack is th
 VERSION = "1.15" -- v1.15 Teno Parts v2.0 ability cards: SC_INFO.tfault / tsaw (ATTACK), no switch (card lines only)
 VERSION = "1.16" -- v1.16 Drill Burrow card: SC_INFO.tdrill (MOVE; SkillTree 2.2), no switch (card line only)
 VERSION = "1.17" -- v1.17 Dilo Parts Rework cards: SC_INFO.dspine / dpump / djets (Barb Nova, Antidote Blast, Venom Wake; SkillTree 2.3)
+VERSION = "1.18" -- v1.18 Troodon new parts cards: SC_INFO.oorbit (ATTACK) / oswap (MOVE) (Orbit Pods, Swap Pod; SkillTree 2.7, MDA-670)
 -- v1.12 (bug hunt 2026-12-04 item 6): with script attribute TutPointCopyEnabled ~= false (read per draw) the LEVEL UP screen reads
 --   "+1 POINT" (1.11: "+1 skill point"; every other screen says PT / PTS). false = 1.11.
 -- v1.11 (Kepu 2026-12-04 pick "Straight to match"; TutorialServer 1.3 skips steps 8 / 9): while script attribute TutSkipSpendUiEnabled
@@ -1178,6 +1179,14 @@ if script:GetAttribute("TutDiloReworkCardsEnabled") ~= false then
 	SC_INFO.dspine = {"DEFENSE", "Two rings of barbs burst out all around you. The first knocks close dinos back, the second slows what it hits.", {{"DMG", "7 EACH"}, {"RINGS", "2"}, {"KNOCKBACK", "14 STUDS"}, {"SLOW", "30% · 1.5 S"}, {"CD", "12 S"}}}
 	SC_INFO.dpump = {"HEAL", "Blast antidote, even while stunned. You and squadmates nearby heal and lose every debuff, and close enemies are thrown back.", {{"HEAL", "+20 HP"}, {"SQUAD", "25 STUDS"}, {"KNOCKBACK", "16 STUDS"}, {"CD", "18 S"}}}
 	SC_INFO.djets = {"MOVE", "Your hip ramjets fire a dash and leave a venom trail that poisons and slows.", {{"DASH", "65 STUDS"}, {"CHARGES", "3 · 4.2 S"}, {"TRAIL", "5 S"}, {"SLOW", "30%"}}}
+end
+-- v1.18 (Troodon new parts v1.0 Task 7, MDA-670, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; SkillTree 2.7 TROO_NEW_PARTS, numbers
+--   from SkillTree.TROO_NEW_PARTS_TEXTS): the two new Troodon parts' cards. Switch: script attribute TutTrooNewCardsEnabled (default
+--   true, read at start; false = no cards for them, = 1.17).
+if script:GetAttribute("TutTrooNewCardsEnabled") == nil then script:SetAttribute("TutTrooNewCardsEnabled", true) end
+if script:GetAttribute("TutTrooNewCardsEnabled") ~= false then
+	SC_INFO.oorbit = {"ATTACK", "Your hip drum flings spore pods that circle you. Enemies that touch one get popped, knocked back and slowed.", {{"DMG", "10 EACH"}, {"PODS", "4"}, {"TIME", "6 S"}, {"SLOW", "30% · 1 S"}, {"CD", "11.9 S"}}}
+	SC_INFO.oswap = {"MOVE", "Throw a swap pod from your head beacon. Hit a dino and you trade places. Enemies are dazed.", {{"RANGE", "81"}, {"DAZE", "0.5 S"}, {"MISS", "HALF CD BACK"}, {"CD", "11.9 S"}}}
 end
 local function scHead(stats) -- the row's headline: DMG if any, else the first stat
 	for _, kv in ipairs(stats) do

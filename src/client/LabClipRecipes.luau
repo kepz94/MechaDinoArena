@@ -398,4 +398,32 @@ if R.DILO_REWORK then
 	}
 end
 
+-- v1.4 (Troodon new parts v1.0 Task 7, MDA-670, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; SkillTree 2.7, unlocked whole: the 4
+--   steps are the same numbers): Orbit Pods (oorbit) on the "ring" template (spines = the 4 pods flying out, -10 on the dummies)
+--   and Swap Pod (oswap) on the "shot" template (a violet pod, "SWAP" on the dummy). attach = kitAttach = the KitV2_<id> box's
+--   bounding-box centre minus the HumanoidRootPart, / 2, measured 2026-12-11 in Studio Play on the live Troodon (scale 2, idle
+--   pose; method check on the same character: osleep (0.31, 2.10, -3.20) and osentry (0.00, 0.75, 0.25) against the 1.2 table's
+--   (0.12, 1.94, -3.22) / (0.02, 0.63, 0.25)). Switch: R.TROO_NEW (true; false = 1.3, no recipes for them).
+R.VERSION = "1.4" -- v1.4 Orbit Pods + Swap Pod recipes
+R.TROO_NEW = true
+if R.TROO_NEW then
+	local V = Vector3.new
+	local function same(t) return {t, t, t, t} end
+	R.oorbit = {
+		what = "Flings 4 spore pods that circle you; an enemy that touches one is popped, knocked back and slowed.",
+		template = "ring",
+		attach = V(-.86, -.27, .31), kitAttach = V(-.86, -.27, .31),
+		chips = {{"PODS", "spines", ""}, {"DAMAGE", "dmg", "each"}, {"SLOW", "slow", "%"}, {"RECHARGE", "cd", "s"}},
+		steps = same({spines = 4, dmg = 10, slow = 30, cd = 11.9}),
+	}
+	R.oswap = {
+		what = "Throws a swap pod; hit a dino and you trade places with it (enemies are dazed).",
+		template = "shot",
+		fx = {color = Color3.fromRGB(166, 107, 255), tint = Color3.fromRGB(217, 194, 255), hitLabel = "SWAP"},
+		attach = V(-.1, 2.19, -2.7), kitAttach = V(-.1, 2.19, -2.7),
+		chips = {{"RANGE", "range", "studs"}, {"DAZE", "daze", "s"}, {"RECHARGE", "cd", "s"}},
+		steps = same({range = 81, daze = 0.5, cd = 11.9}),
+	}
+end
+
 return R

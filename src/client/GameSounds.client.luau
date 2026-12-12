@@ -191,6 +191,15 @@ VERSION = "1.23" -- v1.23 Free for All
 VERSION = "1.24" -- v1.24 Teno Fault Line + Saw Claw sounds (Teno Parts v2.0)
 VERSION = "1.25" -- v1.25 Teno Drill Burrow sounds (Teno Parts v2.0 build 2)
 VERSION = "1.26" -- v1.26 Dilo Parts Rework sounds (MDA-645)
+VERSION = "1.27" -- v1.27 Troodon new parts sounds: Orbit Pods + Swap Pod reuse the Troodon clips (MDA-670)
+-- v1.27 (Troodon new parts v1.0 Task 7, MDA-670, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; Kepu red-team call "Reuse current
+--   sounds": no new assets): TrooSlotServer 1.6's stamps get existing Troodon clips (inside the v1.21 Troodon beats, so
+--   GameSoundsTrooBeatsEnabled applies too): Orbit Pods TrooOrbitAt -> osentrythrow (the press) + osentrydeploy at
+--   + GameSoundsTrooOrbitSpinAt (0.12, the drum spin); TrooOrbitPopAt -> osleephit at TrooOrbitPopPos (each pod popped, the end
+--   fling's pops too). Swap Pod TrooSwapFireAt -> osentrythrow (the throw); TrooSwapDoneAt -> oportaltravel (the swap, on the
+--   troodon at its new spot). Switch: script attribute GameSoundsTrooNewPartsEnabled (default true, read when a dino is first
+--   seen; false = 1.26).
+if script:GetAttribute("GameSoundsTrooNewPartsEnabled") == nil then script:SetAttribute("GameSoundsTrooNewPartsEnabled", true) end
 -- v1.26 (MDA-645, plan docs/plans/DILO_PARTS_REWORK_v1.0.md Task 6): DiloMovesServer 1.21's reworked stamps get the old parts' sounds:
 --   Barb Nova DiloNovaAt -> dspineflare, DiloNovaRing1At / DiloNovaRing2At -> dspineburst + dspinehit on each dino of
 --   DiloNovaHits1 / DiloNovaHits2 after DiloNovaFlight; Antidote Blast DiloBlastAt -> dpumpprime, DiloBlastJoltAt -> dpumpjolt.
@@ -1392,6 +1401,15 @@ local function hookTrooParts(m)
 			partAt("osentryfold", vec("TrooSentryTo"), u)
 		end
 	end)
+	if script:GetAttribute("GameSoundsTrooNewPartsEnabled") ~= false then -- v1.27: Orbit Pods + Swap Pod (TrooSlotServer 1.6)
+		on("TrooOrbitAt", function(t)
+			partAt("osentrythrow", m, t)
+			partAt("osentrydeploy", m, t + num("GameSoundsTrooOrbitSpinAt", 0.12))
+		end)
+		on("TrooOrbitPopAt", function(t) partAt("osleephit", vec("TrooOrbitPopPos"), t) end)
+		on("TrooSwapFireAt", function(t) partAt("osentrythrow", m, t) end)
+		on("TrooSwapDoneAt", function(t) partAt("oportaltravel", m, t) end)
+	end
 end
 local hookedSentry = setmetatable({}, {__mode = "k"})
 local function hookSentry(s) -- v1.21: a Sentry Pod turret's shots (Workspace.TrooSentries)

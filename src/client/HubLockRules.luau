@@ -27,6 +27,10 @@ M.ATTACK_PARTS.mmissile = true
 -- v1.2 (Teno Parts v2.0, MDA-636): + "tfault" Fault Line and "tsaw" Saw Claw (ATTACK, Tutorial 1.15 SC_INFO). Switch: none.
 M.ATTACK_PARTS.tfault, M.ATTACK_PARTS.tsaw = true, true
 M.Version = "1.2"
+-- v1.3 (Troodon new parts v1.0 Task 7, MDA-670, plan docs/plans/TROODON_NEW_PARTS_v1.0.md): + "oorbit" Orbit Pods (ATTACK, Tutorial
+--   1.18 SC_INFO). Swap Pod (oswap, a MOVE part) is not added (the plan's list). Switch: none.
+M.ATTACK_PARTS.oorbit = true
+M.Version = "1.3"
 
 function M.isAttackPart(id) return type(id) == "string" and M.ATTACK_PARTS[id] == true end
 function M.isAttackMove(name) return type(name) == "string" and M.ATTACK_MOVES[name] == true end

@@ -727,6 +727,18 @@ M.Version = "1.9" -- v1.9 Drill Burrow for bots (1.8 = Fault Line + Saw Claw)
 if M.TENO_V2 and M.TENO_DRILL and not M.PARTS.tdrill then
 	M.PARTS.tdrill = {remote = "DinoTenoDrillRequest", server = "TenoMovesServer", kind = "defend", args = "stamp", cd = 14}
 end
+-- v1.10 (Troodon new parts v1.0 Task 7, MDA-670, plan docs/plans/TROODON_NEW_PARTS_v1.0.md; SkillTree 2.7, TrooSlotServer 1.6): two
+--   Troodon parts for bots through TrooSlotServer's bot entrance: oorbit (Orbit Pods) as "aoe", a stamp press, radius 8 (the v1.2
+--   rule fires it with a target within radius + 6 = 14 studs: the plan's "enemy within 14 studs"; abilityWant "aoe" also needs a
+--   foe near), cd 11.9; oswap (Swap Pod) as "control", args "dir" like the Sleep Dart (the remote's (stamp, aimDir)), maxR 81 (the
+--   pod's range), cd 11.9. The plan's kinds "self" / "target" are not PracticeRules kinds; these are the existing kinds with those
+--   ranges. Switch: M.TROO_NEW (true; false = 1.9).
+M.TROO_NEW = true
+M.Version = "1.10" -- v1.10 Orbit Pods + Swap Pod for bots
+if M.TROO_NEW and not M.PARTS.oorbit then
+	M.PARTS.oorbit = {remote = "DinoTrooOrbitRequest", server = "TrooSlotServer", kind = "aoe", args = "stamp", radius = 8, cd = 11.9}
+	M.PARTS.oswap = {remote = "DinoTrooSwapRequest", server = "TrooSlotServer", kind = "control", args = "dir", maxR = 81, cd = 11.9}
+end
 
 function M.init(d)
 	deps = d or {}
