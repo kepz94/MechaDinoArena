@@ -1373,6 +1373,15 @@ if script:GetAttribute("SkillEffectsTrooSentryTotalEnabled") ~= false then
 		if def[1] == "osentry" then table.insert(def[4], {"Total", "oSentryTotal", 0}) end
 	end
 end
+-- v1.68: the Troodon's new parts (see the VERSION 1.68 note)
+if script:GetAttribute("SkillEffectsTrooNewPartsEnabled") == nil then script:SetAttribute("SkillEffectsTrooNewPartsEnabled", true) end
+if script:GetAttribute("SkillEffectsTrooNewPartsEnabled") ~= false then
+	table.insert(OSLOT, {"oorbit", "TrooPartOrbit", true, {{"Pods", "oOrbitPods", 0}, {"Radius", "oOrbitRadius", 0}, {"Time", "oOrbitTime", 0},
+		{"Damage", "oOrbitDamage", 0}, {"Knock", "oOrbitKnock", 0}, {"SlowMul", "oOrbitSlowMul", 1}, {"SlowTime", "oOrbitSlowTime", 0},
+		{"Close", "oOrbitClose", 0}, {"Fling", "oOrbitFling", 0}, {"Cooldown", "oOrbitCooldown", 0}}})
+	table.insert(OSLOT, {"oswap", "TrooPartSwap", true, {{"Range", "oSwapRange", 0}, {"Speed", "oSwapSpeed", 0}, {"Daze", "oSwapDaze", 0},
+		{"Squad", "oSwapSquad", false}, {"Cooldown", "oSwapCooldown", 0}}})
+end
 do
 	local applyCharV157 = applyChar
 	applyChar = function(char, st)
@@ -1849,6 +1858,13 @@ VERSION = "1.67" -- v1.67 Dilo Parts Rework attributes (MDA-640)
 --   bought AND slotted rule) gain DiloPartSpineRings / Gap / Knock / KnockRadius / SlowMul (off 1) / SlowTime / MaxHits,
 --   DiloPartPumpRadius / Knock / KnockRadius / Daze and DiloPartJetsSlowMul (off 1) / SlowTime from dNova* / dBlast* / dWake*.
 --   Read by DiloMovesServer 1.21. Switch: script attribute SkillEffectsDiloReworkEnabled (default true, read at start; false = 1.66).
+VERSION = "1.68" -- v1.68 Troodon new parts attributes (MDA-665)
+-- v1.68 (MDA-665, plan docs/plans/TROODON_NEW_PARTS_v1.0.md Task 2, SkillTree 2.7 TROO_NEW_PARTS): two more OSLOT rows (the v1.58
+--   rule: Species "Troodon", bought AND slotted -> values + <Prefix>Enabled true, else the off values and false; reset on respawn
+--   with the other troodon rows; practice bots through the v1.61 pass): TrooPartOrbit (Pods, Radius, Time, Damage, Knock,
+--   SlowMul (off 1), SlowTime, Close, Fling, Cooldown) from oOrbit*, TrooPartSwap (Range, Speed, Daze, Squad (off false),
+--   Cooldown) from oSwap*. Read by TrooSlotServer 1.5, TrooPartsServer 1.3, MechaButtons 1.59, AbilityBar 1.49. Switch: script
+--   attribute SkillEffectsTrooNewPartsEnabled (default true, read at start; false = 1.67).
 script:SetAttribute("SkillEffectsVersion", VERSION)
 if script:GetAttribute("SkillEffectsBotPassEnabled") == nil then script:SetAttribute("SkillEffectsBotPassEnabled", true) end
 do
