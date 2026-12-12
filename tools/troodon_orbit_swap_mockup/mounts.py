@@ -131,8 +131,9 @@ ORBIT = [P_("OR_Saddle", "B", [0, .06, 0], DARK, "M", [1.1, .12, 1.0]),
 for i in range(6):
     a = i / 6 * 360 + 30; ar = math.radians(a)
     ORBIT.append(P_(f"OR_Flute{i}", "B", [math.cos(ar) * .6, .55, -math.sin(ar) * .6], DARK, "M", [.06, .4, .12], rig="OR_Drum", rot=rot_y(a)))
-for k in range(3):
-    a = math.radians(90 + 120 * k); x, z = math.cos(a) * .34, -math.sin(a) * .34
+PODS = 4  # v0.2: Kepu 2026-12-11 red-team "★ set" = 4 pods (was 3 bays)
+for k in range(PODS):
+    a = math.radians(45 + 360 / PODS * k); x, z = math.cos(a) * .34, -math.sin(a) * .34
     ORBIT += [CYL(f"OR_Bay{k}", [x, .82, z], BORE, "M", "y", .06, .4, rig="OR_Drum"),
               E_(f"OR_Pod{k}", [x, .97, z], "OR_Drum"),
               P_(f"OR_Bulb{k}", "S", [x, .97, z], LIME, "N", [.32, .32, .32], rig=f"OR_Pod{k}"),
@@ -158,8 +159,8 @@ def mounts():
         "why": "On top of the tail, behind the Portal Rift rings and the Bloom Tank, at 0.8 size (the tail is thinner there)."}
     x = surface_x(-0.55, 0.62); M["orbitC"] = {"part": "orbit", "label": "C · On the right hip", "seg": "LegR", "o": [x - 0.02, -0.55, 0.62], "R": rot_z(90), "k": 0.85,
         "why": "On the outside of the right thigh, the mirror of the Arc Lantern on the left hip, lying on its side (pods face out), at 0.85 size."}
-    y = surface(0, -5.5); M["swapA"] = {"part": "swap", "label": "A · On top of the head (the picked spot)", "seg": "Head", "o": [0, y + 0.01, -5.5], "R": np.eye(3), "k": 1.0,
-        "why": "Where the Crest beacon sat in the look mockup: on the head, in front of the crest."}
+    y = surface(-0.2, -5.4); M["swapA"] = {"part": "swap", "label": "A · On top of the head (the picked spot)", "seg": "Head", "o": [-0.2, y + 0.01, -5.4], "R": np.eye(3), "k": 1.0,
+        "why": "Where the Crest beacon sat in the look mockup: on the head, in front of the crest; v0.2 nudged 0.2 studs right and 0.1 back to clear the Sleep Dart tube (Kepu: \"Nudge to clear\")."}
     y = surface(-0.4, -5.85); M["swapB"] = {"part": "swap", "label": "B · Head, right side", "seg": "Head", "o": [-0.4, y + 0.01, -5.85], "R": rot_z(14), "k": 0.85,
         "why": "On the right side of the head top, the mirror of the Sleep Dart tube on the left, tilted out a little, at 0.85 size."}
     y = surface(0, -3.75); M["swapC"] = {"part": "swap", "label": "C · On the neck, behind the head", "seg": "Neck", "o": [0, y + 0.01, -3.75], "R": rot_x(-20), "k": 1.0,

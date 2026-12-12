@@ -83,7 +83,7 @@ NA.SW_ARRIVE = P({RootJoint: [-10, 0, 0], Neck: [12, 0, 0], Head: [-10, 0, 0], A
 NA.SW_SKID = plus(N.PR_SKID, {});
 NA.SW_TALL = P({RootJoint: [8, 0, 0], Neck: [20, 0, 0], Head: [-14, 0, 0], Jaw: [-12, 0, 0], ArmL: [-24, 0, -30], KneeL: [-6, 0, 0], Tail1: [-10, 0, 0], Tail2: [-8, 0, 0]}, null, {up: 0.5});
 
-const OR = {rel: 0.32, dep: 0.56, R: 12, w: 2 * Math.PI / 1.6, n: 3, len: 4.6, a0: -Math.PI / 2};
+const OR = {rel: 0.32, dep: 0.56, R: 12, w: 2 * Math.PI / 1.6, n: window.NP_PODS || 3, len: 4.6, a0: -Math.PI / 2};
 const SW = {rel: 0.34, speed: 120, delay: 0.1, len: 2.6};
 const ANIMS = {
   orbit: {

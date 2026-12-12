@@ -28,6 +28,6 @@ MJ = json.load(open(os.path.join(D, "mounts.json"), encoding="utf-8")); kit = ki
 page = (head + ns["three"]() + "\n<script>\n"
         + "// TROO = TroodonModelData geometry (tools/troodon_generator.py --look B --json); KIT = TrooKitLooksV2 " + kver + " rows.\n"
         + "const TROO = " + ns["troo"]() + ";\nconst KIT = " + json.dumps(kit, separators=(",", ":")) + ";\nconst MOUNTS = " + json.dumps(MJ, separators=(",", ":")) + ";\n"
-        + app + "\n" + vfx + "\n" + np_ + "\n</script>\n</body>\n</html>\n")
+        + app + "\n" + vfx + "\nwindow.NP_PODS = 4;\n" + np_ + "\n</script>\n</body>\n</html>\n")
 open(out, "w", encoding="utf-8").write(page)
 print(out, len(page))

@@ -110,9 +110,9 @@ function motionCheck(mid) {
 
 // ---------- UI ----------
 const PARTN = {
-  orbit: {design: ["Saddle plate with two straps and two lime spore vents at its back, a short post.", "The drum: steel, 1.2 studs wide and 0.5 tall, six dark flutes and two lime bands; it turns twice as it fires (0.12-0.62 s), then idles while the pods circle.", "Three bays in its top hold the lime bulbs (the pods) with pale tips; they leave on the Flare and come back when the part recharges.", "A pale cap on the top centre. 38 pieces, 1.2 wide x 1.15 tall at full size."],
+  orbit: {design: ["Saddle plate with two straps and two lime spore vents at its back, a short post.", "The drum: steel, 1.2 studs wide and 0.5 tall, six dark flutes and two lime bands; it turns twice as it fires (0.12-0.62 s), then idles while the pods circle.", "Four bays in its top hold the lime bulbs (the pods, 4 at the ★ numbers) with pale tips; they leave on the Flare and come back when the part recharges.", "A pale cap on the top centre. 28 pieces, 1.2 wide x 1.15 tall at full size (1.02 wide on the hip at 0.85 size)."],
     pick: "look B Back drum · animation B Flare · effect C Spore bulbs"},
-  swap: {design: ["Base plate with two side clamps, a steel housing.", "Two lenses on the front with pale rims: teal and violet (the two places).", "A cradle on top with the loaded swap pod (violet, glowing). With your Overhand pick the beacon pops the pod up into the hands in the wind-up (0.06-0.26 s), the arms throw it; a new pod glows back in at 1.6 s.", "A short mast with a glowing tip at the back. 14 pieces, 0.62 wide x 0.7 tall at full size."],
+  swap: {design: ["Base plate with two side clamps, a steel housing.", "Two lenses on the front with pale rims: teal and violet (the two places).", "A cradle on top with the loaded swap pod (violet, glowing). With your Overhand pick the beacon pops the pod up into the hands in the wind-up (0.06-0.26 s), the arms throw it; a new pod glows back in at 1.6 s.", "A short mast with a glowing tip at the back. 13 pieces, 0.62 wide x 0.7 tall at full size."],
     pick: "look C Crest beacon · animation B Overhand · effect B Warp streak"},
 };
 function verdict(f, mo) {
@@ -126,7 +126,7 @@ function verdict(f, mo) {
 renderAll = function () {
   const id = M().id; variant = PICK2[id]; simV = null; SW_PODFROM = null;
   const mid = id + MSEL[id], MM = MNT[mid], AR = AREA[M().area];
-  $("ver").textContent = "v0.1";
+  $("ver").textContent = "v0.2";
   $("moves").innerHTML = MOVES.map((mm, i) => `<button class="tab" data-i="${i}" aria-pressed="${i === cur}">${mm.name}<small style="color:${AREA[mm.area][1]}">${MPICK[mm.id] ? "mount " + MPICK[mm.id] + " picked" : AREA[mm.area][0]}</small></button>`).join("");
   const summ = k => { const f = MNT[id + k].fit, bad = Object.values(f.live).filter(x => x.clash > 0 || x.gap <= 0.02); if (bad.length) return bad.map(x => (x.clash > 0 ? "clashes with " : "touches ") + x.name).join(", "); const near = Object.values(f.live).sort((a, b) => a.gap - b.gap)[0]; return `clear · ${near.gap} from ${near.name}`; };
   $("varRow").innerHTML = `<div class="row" style="width:100%"><span class="lbl" style="min-width:86px">Mount</span>` + ["A", "B", "C"].map(k => `<button class="var" data-mt="${k}" aria-pressed="${MSEL[id] === k}">${MNT[id + k].label}<small>${summ(k)}</small></button>`).join("") + `</div>` +
