@@ -220,6 +220,17 @@ local PART_REACH = { -- id -> function(char, s): the server's lock range for tha
 	olantern = function(c) return math.max(1, attrN(c, "TrooPartLanternRange", 40)) end, -- TrooMovesServer lantern
 	osleep = function(c) return math.max(1, attrN(c, "TrooPartSleepRange", 120)) end, -- TrooSlotServer sleep dart
 }
+-- v1.6 (Kepu 2026-12-15 15:01 "A" on mockup docs/mockups/micro_missiles_aim_v0.1 "A · Follow the lock"; MicroMissileServer 1.2):
+--   while script attribute AimLockHUDMicroEnabled ~= false (default true, read at start) the Raptor's Micro Missiles ("mmissile")
+--   is a snapping part: SNAP.mmissile (a Raptor with it slotted has a lock) and PART_REACH.mmissile = MicroRange (80, the number
+--   MicroMissileServer 1.2 locks out to), so the bracket reaches out to 80 while the missiles are ready (1.4 ready rule: the
+--   button's label not dimmed / the PC tile "ready") and the Micro Missiles button (and PC tile) gets the red ring while they
+--   reach the bracketed dino. false = 1.5 exactly.
+if script:GetAttribute("AimLockHUDMicroEnabled") == nil then script:SetAttribute("AimLockHUDMicroEnabled", true) end
+if script:GetAttribute("AimLockHUDMicroEnabled") ~= false then
+	SNAP.mmissile = true
+	PART_REACH.mmissile = function(c) return math.max(0, attrN(c, "MicroRange", 80)) end -- MicroMissileServer 1.2
+end
 local PULL_NORMAL = Color3.fromRGB(255, 217, 168) -- MechaButtons PULL_COLOR
 local function ringsOn()
 	return script:GetAttribute("AimLockHUDPartRingsEnabled") ~= false and script:GetAttribute("AimLockHUDOwnRangeEnabled") ~= false
@@ -494,3 +505,4 @@ RunService.RenderStepped:Connect(function(dt)
 		setState("none")
 	end
 end)
+script:SetAttribute("AimLockHUDVersion", "1.6") -- v1.6 Micro Missiles lock (see the v1.6 note)

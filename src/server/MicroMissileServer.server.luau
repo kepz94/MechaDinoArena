@@ -271,6 +271,36 @@ local function pickTarget(char, root)
 	end
 	return bestIn or bestAny, fwd
 end
+-- v1.2 (Kepu 2026-12-15 14:46 "have the micro missiles aim better cause right now they shoot randomly"; 15:01 "A" on mockup
+--   docs/mockups/micro_missiles_aim_v0.1 "A · Follow the lock"): while ReplicatedStorage.AimLockShared AimLockEnabled ~= false
+--   (AimLockShare) and script attribute MicroAimLockEnabled ~= false (default true, read per volley), the volley's target is the
+--   AimLock pick (ServerStorage.DinoArcade.AimLock 1.2 pick(), the rule the red bracket uses): the nearest allowed dino (squad +
+--   mode rules, alive, not cloaked / Hidden / rift-hidden) within AimLockCone (30) degrees of the dino's flat facing, with a clear
+--   line, out to MicroRange (80; AimLock.ownRange() on, else min(AimLockReach 40, MicroRange)). No dino in that cone = no target:
+--   the missiles fly straight ahead (no more "nearest anywhere", so never behind you). AimLockHUD 1.6 shows the same lock on the
+--   Micro Missiles button. false = 1.1 exactly (70 degree cone, else the nearest within range). Character diagnostic: MicroAimLock
+--   (the locked name, "" = none; written before MicroTarget).
+if script:GetAttribute("MicroAimLockEnabled") == nil then script:SetAttribute("MicroAimLockEnabled", true) end
+local aimLockMod
+local function aimLock()
+	if script:GetAttribute("MicroAimLockEnabled") == false then return nil end
+	if aimLockMod == nil then
+		aimLockMod = false
+		pcall(function() aimLockMod = require(ServerStorage:WaitForChild("DinoArcade"):WaitForChild("AimLock", 5)) end)
+	end
+	if aimLockMod and aimLockMod.on() then return aimLockMod end
+	return nil
+end
+local pickTarget11 = pickTarget
+pickTarget = function(char, root)
+	local al = aimLock()
+	if not al then return pickTarget11(char, root) end
+	local fwd = flat(root.CFrame.LookVector)
+	fwd = fwd.Magnitude > 1e-3 and fwd.Unit or -Vector3.zAxis
+	local snap = al.pick(candidates(char), root.Position, fwd, nil, math.max(0, num(char, "MicroRange", 80)))
+	char:SetAttribute("MicroAimLock", snap and snap.Name or "")
+	return snap, fwd
+end
 local function tubeMouth(char, i, root)
 	local pod = char:FindFirstChild("Mecha_MicroMissiles")
 	local box = pod and pod:FindFirstChild("KitV2_missiles")
@@ -420,3 +450,4 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 script:SetAttribute("MicroMissileServerVersion", "1.1") -- v1.1 rift-hidden targets skipped (MDA-655)
+script:SetAttribute("MicroMissileServerVersion", "1.2") -- v1.2 the volley follows the AimLock (30 degrees, MicroRange)
