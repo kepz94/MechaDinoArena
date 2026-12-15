@@ -1,0 +1,214 @@
+<title>Micro Missiles aim</title>
+<meta name="claude:search" content="Top-down mockup of the Raptor's Micro Missiles in Mecha Dino Arena. Pick a situation and an aiming rule, press fire, and watch four homing missiles fly from the Raptor to the dino that rule picks. Compares the live rule with three fixes, with the aim cone, the 80-stud range ring and the red lock bracket drawn on a dark arena map.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1612;--panel:#16211b;--line:#2c3d33;--ink:#e8f1ea;--dim:#93a89b;--grass:#1d3a26;--grass2:#24472e;--raptor:#c9d2dc;--enemy:#e4573d;--lock:#ff4d5e;--missile:#ffc878;--cone:#7fe9ff;--good:#7be08f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px 32px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font:400 clamp(24px,4vw,36px)/1.1 Silkscreen,monospace;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--dim);margin:0 0 18px;max-width:70ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--grass);border:2px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+svg{display:block;width:100%;height:auto}
+.hud{position:absolute;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end}
+.btn{width:78px;height:78px;border-radius:22%;background:#1b1f24cc;border:2px solid #ffffff33;display:grid;place-items:center;text-align:center;font:400 10px/1.2 Silkscreen,monospace;color:#fff;position:relative}
+.btn.ring::after{content:"";position:absolute;inset:-6px;border:4px solid var(--lock);border-radius:24%}
+.btn.atk{width:96px;height:96px;border-radius:50%;background:#3a2a10cc;border-color:#ffb34766}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px}
+.lab{font:400 12px Silkscreen,monospace;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:600 15px Outfit,sans-serif;color:var(--ink);background:#0f1813;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer;text-align:left;flex:1 1 180px}
+.seg button[aria-pressed=true]{border-color:var(--cone);background:#12303a}
+.seg button small{display:block;color:var(--dim);font-weight:500;font-size:13px}
+.fire{font:400 16px Silkscreen,monospace;background:var(--missile);color:#2a1a05;border:0;border-radius:12px;min-height:52px;cursor:pointer}
+.fire:focus-visible,.seg button:focus-visible{outline:3px solid var(--cone);outline-offset:2px}
+.verdict{border-radius:10px;padding:12px 14px;background:#0f1813;border:1px solid var(--line)}
+.verdict b{font-family:Silkscreen,monospace;font-weight:400}
+.ok{color:var(--good)}.bad{color:var(--enemy)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:400 12px Silkscreen,monospace;color:var(--dim)}
+.scroll{overflow-x:auto}
+.note{color:var(--dim);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<div class="band">
+<h1>Micro Missiles aim</h1>
+<p class="sub">Top-down view of the Raptor firing its 4 Micro Missiles. Pick a situation and a rule, then press FIRE. The Raptor faces up. Studio findings from 2026-12-15 are under "Now (live)".</p>
+
+<div class="wrap">
+  <div class="stage">
+    <svg id="map" viewBox="-100 -110 200 160" aria-label="Top-down arena"></svg>
+    <div class="hud" aria-hidden="true">
+      <div class="btn" id="mmBtn">MICRO<br>MISSILES</div>
+      <div class="btn atk">ATTACK</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="lab">Situation</div>
+      <div class="seg" id="scen"></div>
+    </div>
+    <div>
+      <div class="lab">Aiming rule</div>
+      <div class="seg" id="rule"></div>
+    </div>
+    <button class="fire" id="fire">FIRE</button>
+    <div class="verdict" id="verdict"></div>
+  </div>
+</div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="lab">The four rules side by side</div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Rule</th><th>Which dino</th><th>Nobody in front</th><th>Red bracket</th></tr></thead>
+    <tbody id="tbl"></tbody>
+  </table>
+  </div>
+  <p class="note">Homing, speed (45 to 95 studs/s), 6 damage each, 80 studs and the 14 s recharge are the same in every rule. Only the target pick changes. In Studio the missiles hit 4 of 4 on a still bot and on a bot crossing at 30 studs/s.</p>
+</div>
+
+<script>
+{
+const RANGE = 80, R = 2.6
+const SCEN = [
+  {id:"side", name:"One ahead, one to the side", sub:"ahead 50 studs, side 60° at 30", dinos:[{x:0,y:-50,n:"ahead"},{x:26,y:-15,n:"side"}]},
+  {id:"behind", name:"Only one behind", sub:"ahead 95 (out of range), behind 25", dinos:[{x:0,y:-95,n:"far ahead"},{x:0,y:25,n:"behind"}]},
+  {id:"two", name:"Two in front", sub:"10° at 55, 25° at 35", dinos:[{x:-9.5,y:-54,n:"A"},{x:14.8,y:-31.7,n:"B"}]},
+  {id:"none", name:"Nobody in front", sub:"one dino 90° to the left at 30", dinos:[{x:-30,y:0,n:"left"}]}
+]
+const RULES = [
+  {id:"now", name:"Now (live)", sub:"70° cone, else nearest anywhere", cone:70, fallback:true, bracket:false},
+  {id:"lock", name:"A · Follow the lock", sub:"30° cone, bracket + ring", cone:30, fallback:false, bracket:true},
+  {id:"narrow", name:"B · Narrow cone", sub:"30° cone, no bracket", cone:30, fallback:false, bracket:false},
+  {id:"keep70", name:"C · Never turn back", sub:"70° cone, no fallback", cone:70, fallback:false, bracket:false}
+]
+let scen = SCEN[0], rule = RULES[0], anim = null
+const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg"
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e }
+
+function pick(r, s) {
+  let best = null, bd = 1e9, any = null, ad = 1e9
+  for (const d of s.dinos) {
+    const dist = Math.hypot(d.x, d.y)
+    if (dist > RANGE) continue
+    const ang = Math.abs(Math.atan2(d.x, -d.y)) * 180 / Math.PI
+    if (ang <= r.cone && dist < bd) { best = d; bd = dist }
+    if (dist < ad) { any = d; ad = dist }
+  }
+  return best || (r.fallback ? any : null)
+}
+
+function wedge(cone, g) {
+  const a = cone * Math.PI / 180, x = Math.sin(a) * RANGE, y = -Math.cos(a) * RANGE
+  el("path", {d:`M0 0 L${-x} ${y} A${RANGE} ${RANGE} 0 0 1 ${x} ${y} Z`, fill:"var(--cone)", "fill-opacity":.1, stroke:"var(--cone)", "stroke-opacity":.5, "stroke-width":.5, "stroke-dasharray":"2 2"}, g)
+}
+function raptor(g) {
+  const r = el("g", {}, g)
+  el("ellipse", {cx:0, cy:4, rx:4.6, ry:2, fill:"#000", "fill-opacity":.25}, r)
+  el("path", {d:"M0 -7 C3 -6 4 -2 3.6 2 L2 9 L0 12 L-2 9 L-3.6 2 C-4 -2 -3 -6 0 -7Z", fill:"var(--raptor)", stroke:"#2b3138", "stroke-width":.6}, r)
+  el("rect", {x:-5.6, y:-1, width:2.2, height:4.4, rx:.6, fill:"#6d7884"}, r)
+  el("circle", {cx:0, cy:-5.4, r:.8, fill:"#ffb347"}, r)
+}
+function dino(d, g, locked) {
+  const k = el("g", {transform:`translate(${d.x} ${d.y})`}, g)
+  el("ellipse", {cx:0, cy:3.6, rx:4.4, ry:1.8, fill:"#000", "fill-opacity":.25}, k)
+  el("path", {d:"M0 -6 C3.4 -5 4 -1 3.4 2.4 L1.6 7 L-1.6 7 L-3.4 2.4 C-4 -1 -3.4 -5 0 -6Z", fill:"var(--enemy)", stroke:"#5a170c", "stroke-width":.6}, k)
+  const t = el("text", {x:0, y:-8.5, "text-anchor":"middle", fill:"var(--ink)", "font-size":4.2, "font-family":"Outfit,sans-serif"}, k)
+  t.textContent = d.n
+  if (locked) {
+    const s = 7.5, L = 2.6
+    for (const [sx, sy] of [[-1,-1],[1,-1],[-1,1],[1,1]])
+      el("path", {d:`M${sx*s} ${sy*s - sy*L} L${sx*s} ${sy*s} L${sx*s - sx*L} ${sy*s}`, fill:"none", stroke:"var(--lock)", "stroke-width":1.1}, k)
+  }
+  return k
+}
+function draw() {
+  svg.innerHTML = ""
+  const g = el("g", {})
+  for (let i = -100; i <= 100; i += 20) el("line", {x1:i, y1:-110, x2:i, y2:50, stroke:"var(--grass2)", "stroke-width":.4}, g)
+  for (let j = -100; j <= 50; j += 20) el("line", {x1:-100, y1:j, x2:100, y2:j, stroke:"var(--grass2)", "stroke-width":.4}, g)
+  el("circle", {cx:0, cy:0, r:RANGE, fill:"none", stroke:"#ffffff", "stroke-opacity":.18, "stroke-width":.5}, g)
+  const rl = el("text", {x:RANGE * .71 + 1, y:-RANGE * .71, fill:"var(--dim)", "font-size":4, "font-family":"Outfit,sans-serif"}, g)
+  rl.textContent = "80 studs"
+  wedge(rule.cone, g)
+  const tgt = pick(rule, scen)
+  for (const d of scen.dinos) dino(d, g, rule.bracket && d === tgt)
+  raptor(g)
+  document.getElementById("mmBtn").classList.toggle("ring", rule.bracket && !!tgt)
+  verdict(tgt)
+  return tgt
+}
+function verdict(tgt) {
+  const v = document.getElementById("verdict")
+  const ang = tgt ? Math.round(Math.abs(Math.atan2(tgt.x, -tgt.y)) * 180 / Math.PI) : 0
+  let good = true, txt
+  if (!tgt) txt = "No target: the 4 missiles fly straight ahead and burst at the end of their range."
+  else {
+    txt = `All 4 go to <b>${tgt.n}</b> (${Math.round(Math.hypot(tgt.x, tgt.y))} studs, ${ang}° off your facing).`
+    if (ang > 90) { good = false; txt += " They U-turn to hit a dino behind you." }
+    else if (scen.id === "side" && tgt.n === "side") { good = false; txt += " Not the dino you face." }
+  }
+  if (rule.bracket) txt += tgt ? " The bracket sits on it and the MICRO MISSILES button has a red ring before you fire." : " No bracket, no ring."
+  else txt += " Nothing marks the target before you fire."
+  v.innerHTML = `<b class="${good ? "ok" : "bad"}">${good ? "MATCHES YOUR AIM" : "LOOKS RANDOM"}</b><br>${txt}`
+}
+function fire() {
+  if (anim) cancelAnimationFrame(anim)
+  const tgt = draw()
+  const layer = el("g", {})
+  const ms = [0, 1, 2, 3].map(i => {
+    const sp = (i - 1.5) * 0.12
+    return {i, t0: 0.25 + i * 0.12, x: -4.6, y: 0, dx: sp, dy: -1, trail: [], g: null, dead: false, path: el("polyline", {fill:"none", stroke:"var(--missile)", "stroke-opacity":.6, "stroke-width":.7, points:""}, layer), dot: el("circle", {r:1.1, fill:"var(--missile)", cx:-99, cy:-99}, layer)}
+  })
+  const t0 = performance.now(); let last = t0
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now
+    const T = (now - t0) / 1000
+    let alive = false
+    for (const m of ms) {
+      if (m.dead || T < m.t0) { if (!m.dead) alive = true; continue }
+      alive = true
+      const age = T - m.t0
+      if (tgt && age > .15) {
+        let wx = tgt.x - m.x, wy = tgt.y - m.y; const L = Math.hypot(wx, wy); wx /= L; wy /= L
+        const k = Math.min(1, 7 * dt * Math.min(1, (age - .15) / .2 + .3))
+        m.dx += (wx - m.dx) * k; m.dy += (wy - m.dy) * k
+        const n = Math.hypot(m.dx, m.dy); m.dx /= n; m.dy /= n
+      }
+      const sp = 45 + 50 * Math.min(1, age / .6)
+      m.x += m.dx * sp * dt; m.y += m.dy * sp * dt
+      m.trail.push(`${m.x.toFixed(1)},${m.y.toFixed(1)}`)
+      m.path.setAttribute("points", m.trail.join(" "))
+      m.dot.setAttribute("cx", m.x); m.dot.setAttribute("cy", m.y)
+      const hit = tgt && Math.hypot(tgt.x - m.x, tgt.y - m.y) < 4
+      if (hit || age > 2.4 || Math.hypot(m.x, m.y) > RANGE + 20) {
+        m.dead = true
+        el("circle", {cx:m.x, cy:m.y, r:hit ? 3.4 : 2.4, fill:hit ? "#ff8a3d" : "#ffffff", "fill-opacity":.85}, layer)
+        m.dot.remove()
+      }
+    }
+    if (alive) anim = requestAnimationFrame(step)
+  }
+  anim = requestAnimationFrame(step)
+}
+function seg(id, list, cur, set) {
+  const box = document.getElementById(id)
+  box.innerHTML = list.map(o => `<button id="${id}-${o.id}" aria-pressed="${o === cur}">${o.name}<small>${o.sub}</small></button>`).join("")
+  list.forEach(o => document.getElementById(`${id}-${o.id}`).onclick = () => { set(o); seg(id, list, o, set); fire() })
+}
+seg("scen", SCEN, scen, o => scen = o)
+seg("rule", RULES, rule, o => rule = o)
+document.getElementById("fire").onclick = fire
+document.getElementById("tbl").innerHTML = RULES.map(r => `<tr><td><b>${r.name}</b></td><td>${r.fallback ? "Nearest within 70° of your facing; if none, nearest anywhere in 80 studs (even behind)" : `Nearest within ${r.cone}° of your facing, up to 80 studs`}</td><td>${r.fallback ? "Turns to the nearest dino anywhere, else flies ahead" : "Flies straight ahead"}</td><td>${r.bracket ? "Yes, plus a red ring on the button (PC tile too)" : "No"}</td></tr>`).join("")
+fire()
+}
+</script>
