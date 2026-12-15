@@ -53,11 +53,16 @@
 --   stepCount(s, occ, nA, nB, dt) = step with the holding team's time x its count on the point (a bot counts like a player):
 --   occ "A" -> step(s, "A", dt x nA), "B" -> dt x nB; contested ("C") and empty ("N") are exactly step. LIMIT stays 250.
 --   Switch: M.SCORE_PER_MATE (default true; false = step).
+-- v1.4 (Island 4.0 Biome Wheel, MDA-675, plan docs/plans/ISLAND_V4_BIOME_WHEEL_v1.0.md Task 3; Kepu 2026-12-15 "Let's go with the
+--   biome wheel"). Added, LAYOUT_B untouched: LAYOUT_C = one point per biome wedge (tools/island_v4/island_v4_generator.py
+--   LAYOUT_C, each on a flat 60-stud pad, top <= 40, no wading water within 45). layoutFor(islandVersion, auto) -> layout, key:
+--   LAYOUT_C, "C" when auto ~= false and the island version's major number is 4 or more; else LAYOUT_B, "B" (nil / "3.4" -> B).
 local M = {}
 M.VERSION = "1.0"
 M.VERSION = "1.1" -- v1.1 spawns v2
 M.VERSION = "1.2" -- v1.2 far spawns + start sides by run
 M.VERSION = "1.3" -- v1.3 score per teammate on the point
+M.VERSION = "1.4" -- v1.4 layout C (Biome Wheel)
 M.SCORE_PER_MATE = true
 
 M.RADIUS = 45
@@ -85,6 +90,21 @@ M.LAYOUT_B = {
 	{name = "NW Foothills", x = -280, z = -270},
 	{name = "West Meadow", x = -450, z = 270},
 }
+
+-- v1.4: layout C · Biome Wheel (Island 4.0); same order as the wedges around Titan Peak
+M.LAYOUT_C = {
+	{name = "Frost Horns", x = 0, z = -380},
+	{name = "Redwood Giants", x = 330, z = -210},
+	{name = "Red Mesa", x = 240, z = 320},
+	{name = "Fern Jungle", x = -250, z = 300},
+	{name = "Mangrove Swamp", x = -360, z = -120},
+}
+
+function M.layoutFor(islandVersion, auto)
+	local major = tonumber(string.match(tostring(islandVersion or ""), "^(%d+)"))
+	if auto ~= false and major and major >= 4 then return M.LAYOUT_C, "C" end
+	return M.LAYOUT_B, "B"
+end
 
 function M.phaseAt(elapsed, n)
 	elapsed = math.max(0, tonumber(elapsed) or 0)

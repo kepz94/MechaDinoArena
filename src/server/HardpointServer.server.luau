@@ -131,6 +131,10 @@ VERSION = "1.12" -- v1.12 Team Deathmatch
 --     spawns), the board and the practice end are unchanged.
 --   Diagnostics: script attributes HpModeLast (the last match's mode), HpTdmLast ("<winner> <a>-<b> clock <s>").
 VERSION = "1.13" -- v1.13 Free for All
+VERSION = "1.14" -- v1.14 layout by island (Biome Wheel)
+-- v1.14 (Island 4.0 Biome Wheel, MDA-675, plan docs/plans/ISLAND_V4_BIOME_WHEEL_v1.0.md Task 3): the points come from
+--   HardpointRules.layoutFor(DinoIsland IslandVersion, DinoIsland HardpointLayoutAuto ~= false): layout C on Island 4.x, else
+--   layout B exactly as 1.13 (also when HardpointRules has no layoutFor). Diagnostic: script attribute HardpointLayout ("B" / "C").
 -- v1.13 (Free for All, Kepu 2026-11-26 "Let's do 1. 2 3 like you suggested" (3 = Free for All); 19:21 "Build" on mockup docs/mockups/arena_modes_v0.3.html (FFA: 8 dinos, first to 20 kills or most at 10:00, tie = fewer deaths, top 3 count as a win, bots hunt anyone); 19:59 lineup pick "B" (docs/mockups/ffa_lineup_v0.1/B_two_rows.jpg)):
 --   * HardpointPractice("start", lead, "ffa") (script attribute HpFfaEnabled ~= false, read per start) makes the new match Free
 --     for All: match.mode / HpMode "ffa", clock HpFfaClock (600), HpFfaLimit (20) published at every new match, HpFfaPlaces ""
@@ -271,7 +275,12 @@ end
 local WATER = {Water = true, LakeWater = true, Seabed = true, Shallows = true}
 
 local POINTS = {}
-for i, p in ipairs(H.LAYOUT_B) do
+local LAYOUT, LAYOUT_KEY = H.LAYOUT_B, "B" -- v1.14
+if H.layoutFor then
+	LAYOUT, LAYOUT_KEY = H.layoutFor(island and island:GetAttribute("IslandVersion"), not (island and island:GetAttribute("HardpointLayoutAuto") == false))
+end
+script:SetAttribute("HardpointLayout", LAYOUT_KEY)
+for i, p in ipairs(LAYOUT) do
 	local hit = workspace:Raycast(Vector3.new(p.x, 900, p.z), Vector3.new(0, -1200, 0), rp)
 	POINTS[i] = {name = p.name, centre = Vector3.new(p.x, hit and hit.Position.Y or 0, p.z)}
 end

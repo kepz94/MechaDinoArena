@@ -127,6 +127,13 @@ VERSION = "1.7" -- v1.7 the tutorial takes over from the join egg
 VERSION = "1.8" -- v1.8 the baby has one mouth
 VERSION = "1.9" -- v1.9 look A, one screen per trip, status words
 VERSION = "1.10" -- v1.10 the Arena briefing names its three modes
+VERSION = "1.11" -- v1.11 Biome Wheel map on the briefing
+-- v1.11 (Island 4.0 Biome Wheel, MDA-676, plan docs/plans/ISLAND_V4_BIOME_WHEEL_v1.0.md Task 4): when ReplicatedStorage
+--   attribute IslandMapVersion (set by tools/island_v4_install.luau) has a major number of 4 or more when a briefing is built,
+--   and script attribute EggLoaderWheelMapEnabled ~= false (read per briefing), the briefing map draws the Biome Wheel: the
+--   island, five biome blobs (Frost, Redwood, Mesa, Jungle, Swamp), Titan Peak in the middle labelled "TITAN PEAK", and the
+--   points from HardpointRules 1.4 LAYOUT_C (POINTS_C); the ISLAND briefing's third tip reads "WADE THROUGH THE CREEKS: NO
+--   SWIMMING NEEDED." (1.10: "SWIM ACROSS THE LAKES"). Attribute missing or under 4 -> the 1.10 map exactly.
 -- v1.10 (Arena mode text, Kepu 2026-12-08 20:08 "Next" -> "Arena still says Hardpoint"; 21:19 "A" on mockup
 --   docs/mockups/arena_mode_text_v0.1 "A · Three modes, no points"): Arena matches vote Hardpoint / Team Deathmatch / Free for
 --   All (PracticeServer 1.17 / 1.18), so while script attribute EggLoaderArenaModesEnabled ~= false (read at start) the ARENA
@@ -359,6 +366,17 @@ if script:GetAttribute("EggLoaderArenaModesEnabled") ~= false then
 		"YOUR SQUAD ALWAYS ENDS UP ON THE SAME TEAM."}
 	TIPS[2] = 'Tip: the Arena votes its mode: <font color="#ffc832">Hardpoint</font>, <font color="#ffc832">Team Deathmatch</font> or <font color="#ffc832">Free for All</font>.'
 end
+-- v1.11: Biome Wheel map (see the header)
+if script:GetAttribute("EggLoaderWheelMapEnabled") == nil then script:SetAttribute("EggLoaderWheelMapEnabled", true) end
+local POINTS_C = {{0, -380}, {330, -210}, {240, 320}, {-250, 300}, {-360, -120}} -- HardpointRules.LAYOUT_C (x, z)
+local WHEEL_TIPS = {island = {"YOU LAND ON THE PORTAL ISLET, FACING THE PORTALS.", "OPEN THE LAB FROM THE MENU TO BUY PARTS.",
+	"WADE THROUGH THE CREEKS: NO SWIMMING NEEDED."}}
+local function wheelMap()
+	if script:GetAttribute("EggLoaderWheelMapEnabled") == false then return false end
+	local ok, v = pcall(function() return game:GetService("ReplicatedStorage"):GetAttribute("IslandMapVersion") end)
+	local major = ok and tonumber(string.match(tostring(v or ""), "^(%d+)"))
+	return major ~= nil and major >= 4
+end
 local function silk(parent, name, color, bold)
 	local l = Instance.new("TextLabel")
 	l.Name = name
@@ -399,6 +417,11 @@ end
 
 local function buildBriefing(s, key)
 	local d = BRIEF[key]
+	local wheel = wheelMap() -- v1.11
+	if wheel and WHEEL_TIPS[key] then
+		d = table.clone(d)
+		d.tips = WHEEL_TIPS[key]
+	end
 	local b = {key = key, d = d}
 	s.brief = b
 	local f = frame(s.root, "Briefing", Color3.fromRGB(16, 20, 29), 30)
@@ -428,13 +451,27 @@ local function buildBriefing(s, key)
 		return e
 	end
 	blob("Island", 0.5, 0.5, 0.86, 0.85, Color3.fromRGB(47, 93, 58))
-	blob("Meadow", 0.52, 0.48, 0.68, 0.65, Color3.fromRGB(60, 110, 71))
-	local function mp(x, z) return 0.5 + x * 0.55 / 880, 0.5 + z * 0.55 / 520 end
-	local sx, sz = mp(285, -240)
-	blob("Rock", sx, sz, 0.16, 0.18, Color3.fromRGB(108, 114, 128))
-	local lx, lz = mp(-8, 520)
-	blob("Lake", lx, math.min(lz, 0.93), 0.05, 0.2, Color3.fromRGB(79, 156, 204))
-	for i, pt in ipairs(d.noPoints and {} or POINTS) do -- v1.10: + no points on the Arena
+	local mp, sx, sz
+	local pts, peakName = POINTS, "SUMMIT"
+	if wheel then -- v1.11: the Biome Wheel
+		mp = function(x, z) return 0.5 + x * 0.43 / 930, 0.5 + z * 0.425 / 930 end
+		for _, w in ipairs({{"Frost", 0, -560, 236, 243, 247}, {"Redwood", 532, -173, 52, 108, 62}, {"Mesa", 329, 453, 200, 121, 74},
+			{"Jungle", -329, 453, 88, 160, 62}, {"Swamp", -532, -173, 94, 80, 52}}) do
+			local wx, wz = mp(w[2], w[3])
+			blob(w[1], wx, wz, 0.36, 0.36, Color3.fromRGB(w[4], w[5], w[6]))
+		end
+		sx, sz = mp(0, 0)
+		blob("Rock", sx, sz, 0.12, 0.12, Color3.fromRGB(108, 114, 128))
+		pts, peakName = POINTS_C, "TITAN PEAK"
+	else
+		blob("Meadow", 0.52, 0.48, 0.68, 0.65, Color3.fromRGB(60, 110, 71))
+		mp = function(x, z) return 0.5 + x * 0.55 / 880, 0.5 + z * 0.55 / 520 end
+		sx, sz = mp(285, -240)
+		blob("Rock", sx, sz, 0.16, 0.18, Color3.fromRGB(108, 114, 128))
+		local lx, lz = mp(-8, 520)
+		blob("Lake", lx, math.min(lz, 0.93), 0.05, 0.2, Color3.fromRGB(79, 156, 204))
+	end
+	for i, pt in ipairs(d.noPoints and {} or pts) do -- v1.10: + no points on the Arena
 		local px, pz = mp(pt[1], pt[2])
 		local c = blob("P" .. i, px, pz, 0.055, 0.093, Color3.fromRGB(12, 34, 50), 33)
 		c.BackgroundTransparency = 0.4
@@ -445,7 +482,7 @@ local function buildBriefing(s, key)
 		n.TextScaled = true
 		n.ZIndex = 34
 		n.Text = tostring(i)
-		if i == 3 then
+		if i == 3 and not wheel then
 			local lab = silk(map, "SummitLabel", Color3.new(1, 1, 1))
 			lab.AnchorPoint = Vector2.new(0.5, 1)
 			lab.Position, lab.Size = UDim2.fromScale(px, pz - 0.06), UDim2.fromScale(0.2, 0.08)
@@ -455,13 +492,13 @@ local function buildBriefing(s, key)
 			lab.ZIndex = 34
 		end
 	end
-	if d.noPoints then -- v1.10: the SUMMIT label alone
+	if d.noPoints or wheel then -- v1.10: the SUMMIT label alone; v1.11: TITAN PEAK on the wheel
 		local lab = silk(map, "SummitLabel", Color3.new(1, 1, 1))
 		lab.AnchorPoint = Vector2.new(0.5, 1)
-		lab.Position, lab.Size = UDim2.fromScale(sx, sz - 0.1), UDim2.fromScale(0.2, 0.08)
+		lab.Position, lab.Size = UDim2.fromScale(sx, sz - (wheel and 0.065 or 0.1)), UDim2.fromScale(0.2, 0.08)
 		lab.TextXAlignment = Enum.TextXAlignment.Center
 		lab.TextScaled = true
-		lab.Text = "SUMMIT"
+		lab.Text = peakName
 		lab.ZIndex = 34
 	end
 	if key == "island" then
