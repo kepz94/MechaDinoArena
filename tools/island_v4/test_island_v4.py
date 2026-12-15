@@ -77,9 +77,21 @@ check("g land inside +-940", float(max(np.abs(x[landm]).max(), np.abs(z[landm]).
 # (h) every cell inside +-1024 is ground or sea (no holes: sea cells get the seabed, land cells a block)
 check("h no ground holes", bool(((surf == G.SEA) | (top > G.BOTTOM)).all()))
 # (i) model budget: trees + spires (v3: 357 trees); ground blocks
-models = len(pl["trees"]) + len(pl["spires"])
-check("i trees + spires <= 420", models <= 420, str(models))
+# v1.1: part estimate (installer part counts per model: jungle 26, coconut palm ~30, redwood 11, mangrove 11, pine 7,
+#   ice spire 4, boulder ~1.5, log / stump 1, tall-grass patch ~64 blades) + ground + wade + sea; cap 20 000 (Island 3.4: 18 619
+#   before the ambush grass)
+COST = {"jungle": 26, "palm": 30, "redwood": 11, "mangrove": 11, "pine": 7}
+est = sum(COST[t[0]] for t in pl["trees"]) + 4 * len(pl["spires"]) + 1.5 * len(pl["boulders"]) + len(pl["logs"])
+est += 64 * len(pl["patches"]) + len(G.ground_rects(surf, top)) + len(G.wade_rects(surf, aux)) + 24
+check("i estimated parts <= 20000", est <= 20000, str(int(est)))
 check("i ground blocks <= 5000", len(G.ground_rects(surf, top)) <= 5000, str(len(G.ground_rects(surf, top))))
+# v1.1: nothing placed on a path or in a Hardpoint pad
+bad = 0
+for (k, x, z, _t, _y) in pl["trees"]:
+    i, j = G.cell_of(x, z)
+    bad += int(surf[j, i] == G.PATH or aux["pad"][j, i])
+check("l no tree on a path or a pad", bad == 0, str(bad))
+check("l 3 landmarks + Frost Crown placed", sum(1 for t in pl["trees"] if t[3] >= 2.9) == 2 and any(s[2] >= 80 for s in pl["spires"]))
 # (j) creek / pool tops -0.4 (dry for water tests at -0.8, no Hardpoint spawn at y < 0)
 wet = (surf == G.CREEK) | aux["pool"]
 check("j wading beds at -0.4", bool(np.all(np.abs(top[wet] + 0.4) < 1e-6)))

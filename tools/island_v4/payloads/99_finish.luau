@@ -1,8 +1,10 @@
--- payload 99_finish (island_v4_generator 1.0 -> DinoIsland 4.0); generated, do not edit
-local STAGE, DATA = "finish", {expect={ground=1940,wade=201,boulders=54,spires=25,trees=245,patches=54,spawns=4,seabed=12}}
+-- payload 99_finish (island_v4_generator 1.1 -> DinoIsland 4.1); generated, do not edit
+local STAGE, DATA = "finish", {expect={ground=2731,wade=213,boulders=97,spires=27,logs=33,trees=588,patches=63,spawns=4,seabed=12}}
 local ServerStorage = game:GetService("ServerStorage")
 local INSTALL_VERSION = "1.0"
+INSTALL_VERSION = "1.1" -- 1.1 paths, pines, logs
 local ISLAND_VERSION = "4.0"
+ISLAND_VERSION = "4.1" -- 1.1
 local BUILD = "DinoIsland4_Build"
 local CELL, HALF, BOTTOM = 16, 1024, -50 -- begin checks these against DATA
 local WATER_TOP = -0.8
@@ -25,7 +27,8 @@ local C = { -- island 1.0 COLORS + island 1.1 C (same hex values)
 	redGrass = Color3.fromHex("34683D"), redGrassDark = Color3.fromHex("2D5C35"), redwood = Color3.fromHex("8A4B2E"),
 	redwoodDark = Color3.fromHex("743D25"), redLeaf = Color3.fromHex("2F6B3A"), redLeafDark = Color3.fromHex("265A30"),
 	mangrove = Color3.fromHex("6B5A3E"), mangroveLeaf = Color3.fromHex("4E7A3A"), ice = Color3.fromHex("E8F4FA"),
-	iceDark = Color3.fromHex("BFDDEB"),
+	iceDark = Color3.fromHex("BFDDEB"), path = Color3.fromHex("C9A46A"), pathDark = Color3.fromHex("B8935B"), -- 1.1
+	log = Color3.fromHex("6B4A2E"), logRed = Color3.fromHex("743D25"),
 	blades = {Color3.fromHex("6FB84A"), Color3.fromHex("5EA63E"), Color3.fromHex("82C455"), Color3.fromHex("93BE4E")},
 }
 
@@ -110,7 +113,7 @@ if STAGE == "finish" then
 	local e = DATA.expect
 	local got = {
 		ground = build:GetAttribute("IslandGroundBlocks"), wade = build:GetAttribute("IslandWadeBlocks"),
-		spires = build:GetAttribute("IslandIceSpires"),
+		spires = build:GetAttribute("IslandIceSpires"), logs = build:GetAttribute("IslandLogs"), -- 1.1
 		boulders = build:GetAttribute("IslandBoulders"), trees = #build.Trees:GetChildren(), patches = #build.TallGrass:GetChildren(),
 		spawns = #build.BotSpawns:GetChildren(), seabed = build:GetAttribute("IslandSeabedBlocks"), -- v1.1: seabed
 	}

@@ -18,10 +18,16 @@
 --   * begin: + empty MountainSteps folder (StepAssistCore / HardpointServer / PracticeClimb look it up).
 --   * finish: IslandVersion "4.0", counts IslandWadeBlocks / IslandIceSpires / IslandRedwoods / IslandMangroves; also sets
 --     ReplicatedStorage attribute IslandMapVersion "4.0" (EggLoader / PracticeLobby read it, plan Task 4).
+-- 1.1 (island_v4_generator 1.1, natural placement; Kepu 2026-12-15 15:53 "nothing looks natural"): ISLAND_VERSION "4.1"; ground
+--   kind 13 "Path" (dirt, colour alternates per 2-stud step; no script reads the name); trees kind 2 = pine (v3 pineTree) again;
+--   rocks stage + DATA.logs {x, z, length, width, yaw, stump, redwood}: fallen logs (a long block lying down, tilted a little) and
+--   stumps (a short upright block) as BaseParts in Rocks ("Log_n" / "Stump_n"); finish checks logs; IslandLogs / IslandPines.
 --@section common
 local ServerStorage = game:GetService("ServerStorage")
 local INSTALL_VERSION = "1.0"
+INSTALL_VERSION = "1.1" -- 1.1 paths, pines, logs
 local ISLAND_VERSION = "4.0"
+ISLAND_VERSION = "4.1" -- 1.1
 local BUILD = "DinoIsland4_Build"
 local CELL, HALF, BOTTOM = 16, 1024, -50 -- begin checks these against DATA
 local WATER_TOP = -0.8
@@ -44,7 +50,8 @@ local C = { -- island 1.0 COLORS + island 1.1 C (same hex values)
 	redGrass = Color3.fromHex("34683D"), redGrassDark = Color3.fromHex("2D5C35"), redwood = Color3.fromHex("8A4B2E"),
 	redwoodDark = Color3.fromHex("743D25"), redLeaf = Color3.fromHex("2F6B3A"), redLeafDark = Color3.fromHex("265A30"),
 	mangrove = Color3.fromHex("6B5A3E"), mangroveLeaf = Color3.fromHex("4E7A3A"), ice = Color3.fromHex("E8F4FA"),
-	iceDark = Color3.fromHex("BFDDEB"),
+	iceDark = Color3.fromHex("BFDDEB"), path = Color3.fromHex("C9A46A"), pathDark = Color3.fromHex("B8935B"), -- 1.1
+	log = Color3.fromHex("6B4A2E"), logRed = Color3.fromHex("743D25"),
 	blades = {Color3.fromHex("6FB84A"), Color3.fromHex("5EA63E"), Color3.fromHex("82C455"), Color3.fromHex("93BE4E")},
 }
 
@@ -219,6 +226,8 @@ if STAGE == "ground" then
 			name, color = "Creek", (i0 + j0) % 2 == 0 and C.creek or C.creekDark
 		elseif kind == 12 then
 			name, color = "Grass", step == 0 and C.redGrass or C.redGrassDark
+		elseif kind == 13 then -- 1.1
+			name, color = "Path", step == 0 and C.path or C.pathDark
 		else
 			return ("ground refused: unknown kind %s"):format(tostring(kind))
 		end
@@ -290,6 +299,19 @@ if STAGE == "rocks" then
 		block(folder, "IceSpire_" .. n .. "_shard", Vector3.new(w * 0.35, sh, w * 0.35),
 			base * CFrame.new(math.cos(a) * w * 0.75, sh / 2 - 1, math.sin(a) * w * 0.75) * CFrame.Angles(math.rad(14), a, 0), C.iceDark, {all = true})
 	end
+	-- 1.1: fallen logs and stumps {x, z, length, width, yaw, stump, redwood}
+	for n, l in ipairs(DATA.logs or {}) do
+		local x, z, ln, w, yaw, stump, red = l[1], l[2], l[3], l[4], l[5], l[6], l[7]
+		local gy = groundAt(x, z)
+		local col = red == 1 and C.logRed or C.log
+		if stump == 1 then
+			block(folder, "Stump_" .. n, Vector3.new(w * 1.6, ln, w * 1.6), CFrame.new(x, gy + ln / 2 - 0.4, z) * CFrame.Angles(0, math.rad(yaw), 0), col, {all = true})
+		else
+			block(folder, "Log_" .. n, Vector3.new(w, w, ln), CFrame.new(x, gy + w / 2 - 0.6, z) * CFrame.Angles(0, math.rad(yaw), 0)
+				* CFrame.Angles(math.rad(((n * 37) % 7) - 3), 0, math.rad(((n * 53) % 9) - 4)), col, {all = true})
+		end
+	end
+	build:SetAttribute("IslandLogs", #(DATA.logs or {}))
 	build:SetAttribute("IslandBoulders", #DATA.boulders)
 	build:SetAttribute("IslandIceSpires", #(DATA.spires or {}))
 	stage("rocks")
@@ -506,8 +528,8 @@ end
 -- DATA.trees: {kind (1 jungle, 4 coconut palm, 5 redwood, 6 mangrove), index, x, z, shape t, yaw}
 if STAGE == "trees" then
 	local folder = build.Trees
-	local made = {0, 0, 0, 0}
-	local slot = {[1] = 1, [4] = 2, [5] = 3, [6] = 4}
+	local made = {0, 0, 0, 0, 0}
+	local slot = {[1] = 1, [4] = 2, [5] = 3, [6] = 4, [2] = 5} -- 1.1: + pine
 	for n, t in ipairs(DATA.trees) do
 		local kind, idx, x, z = t[1], t[2], t[3], t[4]
 		local gy = groundAt(x, z)
@@ -515,11 +537,12 @@ if STAGE == "trees" then
 		elseif kind == 4 then coconutPalm(folder, idx, x, z, gy, t[5] or 0, t[6] or 0)
 		elseif kind == 5 then redwoodTree(folder, idx, x, z, gy, t[5] or 0, t[6] or 0)
 		elseif kind == 6 then mangroveTree(folder, idx, x, z, gy, t[5] or 0, t[6] or 0)
+		elseif kind == 2 then pineTree(folder, idx, x, z, gy) -- 1.1
 		else return ("trees refused: unknown kind %s"):format(tostring(kind)) end
 		made[slot[kind]] += 1
 		if n % 10 == 0 then task.wait() end
 	end
-	for k, a in ipairs({"IslandJungleTrees", "IslandPalms", "IslandRedwoods", "IslandMangroves"}) do
+	for k, a in ipairs({"IslandJungleTrees", "IslandPalms", "IslandRedwoods", "IslandMangroves", "IslandPines"}) do
 		build:SetAttribute(a, (build:GetAttribute(a) or 0) + made[k])
 	end
 	build:SetAttribute("IslandTrees", #folder:GetChildren())
@@ -577,7 +600,7 @@ if STAGE == "finish" then
 	local e = DATA.expect
 	local got = {
 		ground = build:GetAttribute("IslandGroundBlocks"), wade = build:GetAttribute("IslandWadeBlocks"),
-		spires = build:GetAttribute("IslandIceSpires"),
+		spires = build:GetAttribute("IslandIceSpires"), logs = build:GetAttribute("IslandLogs"), -- 1.1
 		boulders = build:GetAttribute("IslandBoulders"), trees = #build.Trees:GetChildren(), patches = #build.TallGrass:GetChildren(),
 		spawns = #build.BotSpawns:GetChildren(), seabed = build:GetAttribute("IslandSeabedBlocks"), -- v1.1: seabed
 	}

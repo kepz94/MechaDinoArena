@@ -1,8 +1,10 @@
--- payload 00_begin (island_v4_generator 1.0 -> DinoIsland 4.0); generated, do not edit
-local STAGE, DATA = "begin", {generator="1.0",spawn={88,-0.4,904},bots={{"Raptor",646.6,14,-80.7},{"Raptor",805.6,12,89},{"Raptor",465.7,8,357.6},{"TRex",-446.2,0,391.8}},half=1024,cell=16,bottom=-50,seabed={-1024,-1024,0,0,0,-1024,1024,0,-1024,0,0,1024,0,0,1024,1024,-1700,-1700,0,-1024,0,-1700,1700,-1024,-1700,-1024,-1024,0,-1700,0,-1024,1024,-1700,1024,0,1700,0,1024,1700,1700,1024,-1024,1700,0,1024,0,1700,1024}}
+-- payload 00_begin (island_v4_generator 1.1 -> DinoIsland 4.1); generated, do not edit
+local STAGE, DATA = "begin", {generator="1.1",spawn={88,-0.4,904},bots={{"Raptor",439.6,10,-320.5},{"Raptor",384.2,4,-48.7},{"Raptor",257.2,2,540.9},{"TRex",-447.4,0,261.1}},half=1024,cell=16,bottom=-50,seabed={-1024,-1024,0,0,0,-1024,1024,0,-1024,0,0,1024,0,0,1024,1024,-1700,-1700,0,-1024,0,-1700,1700,-1024,-1700,-1024,-1024,0,-1700,0,-1024,1024,-1700,1024,0,1700,0,1024,1700,1700,1024,-1024,1700,0,1024,0,1700,1024}}
 local ServerStorage = game:GetService("ServerStorage")
 local INSTALL_VERSION = "1.0"
+INSTALL_VERSION = "1.1" -- 1.1 paths, pines, logs
 local ISLAND_VERSION = "4.0"
+ISLAND_VERSION = "4.1" -- 1.1
 local BUILD = "DinoIsland4_Build"
 local CELL, HALF, BOTTOM = 16, 1024, -50 -- begin checks these against DATA
 local WATER_TOP = -0.8
@@ -25,7 +27,8 @@ local C = { -- island 1.0 COLORS + island 1.1 C (same hex values)
 	redGrass = Color3.fromHex("34683D"), redGrassDark = Color3.fromHex("2D5C35"), redwood = Color3.fromHex("8A4B2E"),
 	redwoodDark = Color3.fromHex("743D25"), redLeaf = Color3.fromHex("2F6B3A"), redLeafDark = Color3.fromHex("265A30"),
 	mangrove = Color3.fromHex("6B5A3E"), mangroveLeaf = Color3.fromHex("4E7A3A"), ice = Color3.fromHex("E8F4FA"),
-	iceDark = Color3.fromHex("BFDDEB"),
+	iceDark = Color3.fromHex("BFDDEB"), path = Color3.fromHex("C9A46A"), pathDark = Color3.fromHex("B8935B"), -- 1.1
+	log = Color3.fromHex("6B4A2E"), logRed = Color3.fromHex("743D25"),
 	blades = {Color3.fromHex("6FB84A"), Color3.fromHex("5EA63E"), Color3.fromHex("82C455"), Color3.fromHex("93BE4E")},
 }
 
