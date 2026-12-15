@@ -1,0 +1,212 @@
+<title>New island map v0.1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Five top-down draft maps for a new dinosaur battle island, plus the current island for comparison. Switch between proposals, click a hardpoint to see its spawn ring and how many spawn spots land on the island, and read what each map contains, its strengths, tradeoffs and the games that inspired it. Looks like a game map board on a dark sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1a26;--panel:#10283a;--line:#24455c;--ink:#e8f1f5;--dim:#9fb8c6;--acc:#ffb020;--hot:#ff5a3c;--ok:#5fd38a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+h3{font-size:18px;margin-bottom:6px;color:var(--acc)}
+p{margin:0}
+.lede{color:var(--dim);max-width:70ch;margin-top:10px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav button{font:600 15px "Chakra Petch",Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--acc);color:#1b1200;border-color:var(--acc)}
+nav button:focus-visible,.pt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:#071521;border:1px solid var(--line);border-radius:16px;padding:8px}
+svg.map{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--dim);padding:6px 8px 2px}
+.side{display:grid;gap:18px}
+.tag{display:inline-block;font:600 13px Inter,sans-serif;background:var(--hot);color:#fff;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.pitch{color:var(--ink);font-size:17px;margin-top:8px}
+ul{margin:0;padding-left:20px}
+li{margin:3px 0}
+.pro li::marker{color:var(--ok)}.con li::marker{color:var(--hot)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.fit{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.fit table{width:100%;border-collapse:collapse;font-size:14px}
+.fit td,.fit th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.fit th{color:var(--dim);font-weight:600}
+.lbl{font-size:12px;color:var(--dim)}
+.src a{color:#8fd3ff}
+.pt{cursor:pointer}
+footer{color:var(--dim);font-size:14px}
+</style>
+
+<div class="band">
+  <h1>New island map: 5 proposals</h1>
+  <p class="lede">Each draft keeps what the game code is pinned to: edge walls at ±1085, the portal islet at (930, 930), the player spawn beach at (88, 904) and the T-Rex / raptor halves. Every map is drawn to scale in studs (x east, z south, north up). Click a yellow point to see its Hardpoint spawn ring (420–600 studs) and how many of its spawn spots land on the drafted ground.</p>
+  <nav id="tabs"></nav>
+  <div class="grid">
+    <div class="mapbox">
+      <svg class="map" id="map" viewBox="-1100 -1100 2200 2200" role="img" aria-label="Top-down island map"></svg>
+      <p class="cap" id="cap"></p>
+    </div>
+    <div class="side" id="side"></div>
+  </div>
+</div>
+<div class="band">
+  <footer>Draft v0.1, 2026-12-15. Nothing is built. Hardpoint numbers come from HardpointRules.luau (RADIUS 45, BAND_RADII 420/480/540/600, 24 directions, BAND_MIN_SPOTS 8, extra radii 360/300). The spawn-spot count only checks the drafted coastline; the real server also rejects spots by its own ground test, which is not checked here.</footer>
+</div>
+
+<script>
+{
+const S=(t,a,c='')=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${c}</${t}>`;
+function rng(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+function blob(cx,cz,R,seed,amp=.12,n=40){const r=rng(seed),p=[r()*6,r()*6,r()*6];const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const k=1+amp*Math.sin(2*a+p[0])+amp*.6*Math.sin(3*a+p[1])+amp*.35*Math.sin(5*a+p[2]);out.push([cx+Math.cos(a)*R*k,cz+Math.sin(a)*R*k])}return out}
+function smooth(p,closed=true){const n=p.length,g=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];let d=`M${g(0)[0].toFixed(0)},${g(0)[1].toFixed(0)}`;const m=closed?n:n-1;for(let i=0;i<m;i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(0)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(0)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(0)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(0)} ${p2[0].toFixed(0)},${p2[1].toFixed(0)}`}return closed?d+'Z':d}
+function inPoly(x,z,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,zi]=p[i],[xj,zj]=p[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+function wedge(a0,a1,r){const s=a=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r];const[x0,z0]=s(a0),[x1,z1]=s(a1);return`M0,0L${x0},${z0}A${r},${r} 0 ${a1-a0>180?1:0} 1 ${x1},${z1}Z`}
+const label=(x,z,t,sz=34,fill='#fff')=>(sz*=1.45,S('text',{x,y:z,'font-size':sz,'text-anchor':'middle','font-family':'Chakra Petch, Inter, sans-serif','font-weight':700,fill,stroke:'#06121b','stroke-width':sz/5,'paint-order':'stroke','stroke-linejoin':'round'},t));
+const fixed=()=>
+  S('rect',{x:-1085,y:-1085,width:2170,height:2170,fill:'none',stroke:'#ff5a3c','stroke-width':8,'stroke-dasharray':'30 20',opacity:.7})+
+  label(0,-1050,'edge walls ±1085',30,'#ffb0a0')+
+  S('circle',{cx:930,cy:930,r:95,fill:'#c9b27a',stroke:'#fff','stroke-width':6})+label(930,1000-140,'Portal islet',30)+
+  S('circle',{cx:88,cy:904,r:26,fill:'#5fd38a',stroke:'#06121b','stroke-width':6})+label(88,975,'Player spawn',28,'#bff5d2');
+const tree=(x,z,r=26,c='#1f5a33')=>S('circle',{cx:x,cy:z,r,fill:c,stroke:'#0b2a17','stroke-width':4});
+function scatter(seed,n,inside,draw){const r=rng(seed);let o='',k=0,t=0;while(k<n&&t<n*20){t++;const x=r()*2000-1000,z=r()*2000-1000;if(inside(x,z)){o+=draw(x,z,r());k++}}return o}
+
+const P=[
+{id:'now',name:'Now',title:'The current island',pitch:'Measured in Studio and read from code. One rounded island, the spiral Summit in the north-east, a lake in the middle, and mostly flat grass.',
+ land:[blob(0,0,940,3,0)],
+ draw(){const L=this.land[0];return S('path',{d:smooth(L),fill:'#3f8a4a',stroke:'#e7d6a1','stroke-width':22,'stroke-dasharray':'2 0',opacity:.9})+
+  S('rect',{x:-68,y:-484,width:680,height:504,rx:120,fill:'#8a7a63',stroke:'#c9b897','stroke-width':6})+label(272,-250,'Summit spiral',40)+label(272,-205,'1065 steps, y 4–197',24,'#e7dcc6')+
+  S('ellipse',{cx:-60,cy:80,rx:220,ry:80,fill:'#2b6f9c',opacity:.85})+label(-60,95,'Lake (position approx.)',26)+
+  S('line',{x1:-40,y1:-940,x2:-40,y2:940,stroke:'#ffb020','stroke-width':4,'stroke-dasharray':'16 12'})+S('line',{x1:40,y1:-940,x2:40,y2:940,stroke:'#ffb020','stroke-width':4,'stroke-dasharray':'16 12'})+
+  label(-520,-600,'T-Rex half (x ≤ -40)',34,'#ffd27a')+label(520,560,'Raptor half (x ≥ 40, z ≤ 560)',30,'#ffd27a')+
+  label(0,-985,'outline approx. (Territory.luau: island -940..940)',26,'#cfe3ee')},
+ points:[['Centre Meadow',-100,-40],['East Shore',450,150],['Summit',285,-240],['NW Foothills',-280,-270],['West Meadow',-450,270]],
+ things:['Ground: 4804 parts (Grass 2654, RockGround 803, Shallows 454, Meadow 408, Sand 140, Trail 119, Water 89, Seabed 89, LakeWater 48)','Trees 10649 parts, TallGrass 8945 parts, Rocks 173','MountainSteps 1065 steps (the Summit spiral), x -68..612, z -484..20, y 4..197','Terrain (smooth terrain) is empty; everything is parts'],
+ pros:['Already wired into Hardpoint layout B, territories, bots and the hub','Summit gives one strong high point'],
+ cons:['Most of the island is flat open grass: few landmarks, little cover, long sightlines','One mountain carries all the height; the rest plays the same everywhere'],
+ fits:[],src:[]},
+
+{id:'wheel',name:'1 · Biome Wheel',rec:true,title:'Biome Wheel',pitch:'Five biome wedges around a central peak. Each wedge looks, sounds and fights differently, and each one holds one of the five Hardpoint points.',
+ land:[blob(0,0,900,11,.05)],
+ draw(){const L=this.land[0],clip=S('clipPath',{id:'c1'},S('path',{d:smooth(L)}));
+  const W=[[-126,-54,'#dfeaf0'],[-54,18,'#25583a'],[18,90,'#c9814a'],[90,162,'#3e8f3a'],[162,234,'#4f6b3c']];
+  let g=W.map(([a,b,c])=>S('path',{d:wedge(a,b,1200),fill:c})).join('');
+  g+=S('circle',{cx:0,cy:0,r:170,fill:'#7d6f5c'})+S('circle',{cx:0,cy:0,r:95,fill:'#9b8b74'})+S('circle',{cx:0,cy:0,r:38,fill:'#c8b9a0'});
+  const rivers=[-54,18,90,162,234].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return S('path',{d:smooth([[c*180,s*180],[c*420+s*40,s*420-c*40],[c*700-s*30,s*700+c*30],[c*1000,s*1000]],false),fill:'none',stroke:'#2f86b8','stroke-width':34,'stroke-linecap':'round'})}).join('');
+  g+=rivers;
+  g+=scatter(5,70,(x,z)=>{const a=Math.atan2(z,x)*180/Math.PI;return a>-54&&a<18&&Math.hypot(x,z)>220},(x,z)=>tree(x,z,34,'#163d26'));
+  g+=scatter(6,60,(x,z)=>{const a=Math.atan2(z,x)*180/Math.PI;return a>90&&a<162&&Math.hypot(x,z)>220},(x,z)=>tree(x,z,24,'#2b7a2c'));
+  g+=scatter(7,14,(x,z)=>{const a=Math.atan2(z,x)*180/Math.PI;return a>22&&a<86&&Math.hypot(x,z)>240},(x,z,r)=>S('rect',{x:x-40,y:z-28,width:80+r*60,height:56,rx:14,fill:'#a35f33',stroke:'#e2a46e','stroke-width':5}));
+  g+=scatter(8,10,(x,z)=>{const a=Math.atan2(z,x)*180/Math.PI;return a>-122&&a<-58&&Math.hypot(x,z)>240},(x,z)=>S('path',{d:`M${x-40},${z+30}L${x},${z-60}L${x+40},${z+30}Z`,fill:'#f6fbff',stroke:'#9bb6c6','stroke-width':5}));
+  g+=scatter(9,26,(x,z)=>{let a=Math.atan2(z,x)*180/Math.PI;if(a<0)a+=360;return a>166&&a<230&&Math.hypot(x,z)>230},(x,z)=>S('ellipse',{cx:x,cy:z,rx:46,ry:22,fill:'#3d7f86',opacity:.8}));
+  return S('defs',{},clip)+S('g',{'clip-path':'url(#c1)'},g)+S('path',{d:smooth(L),fill:'none',stroke:'#e7d6a1','stroke-width':26})+
+   label(0,10,'Titan Peak',36)+label(0,-640,'Frost Horns',40)+label(560,-420,'Redwood Giants',40)+label(470,380,'Red Mesa',40)+label(-380,560,'Fern Jungle',40)+label(-660,-120,'Mangrove Swamp',38)},
+ points:[['Frost Horns',0,-380],['Redwood Giants',330,-210],['Red Mesa',240,320],['Fern Jungle',-250,300],['Mangrove Swamp',-360,-120]],
+ things:['Titan Peak in the middle: a climbable lookout that sees into all five wedges, not a scoring point','Frost Horns: ice spires and a frozen pond; open, bright, long sightlines','Redwood Giants: huge trunks wide enough for a Teno to hide behind; small dinos weave between them','Red Mesa: flat-topped rock tables with ramps; the high-ground wedge','Fern Jungle: tall grass and low canopy; best for ambush and stealth parts','Mangrove Swamp: shallow water with root arches; slow ground, wading fights','Five rivers split the wedges and act as natural lanes and borders'],
+ pros:['Directly answers "underwhelming": five looks instead of one','Five wedges line up one-to-one with Hardpoint\'s five rotating points','Territories split cleanly: Jungle, Swamp and half of Frost are T-Rex land; Redwood and Mesa are raptor land'],
+ cons:['Five biomes means five sets of art (parts, colours, sounds): the biggest art job of the five','Wedges are evenly sized, so it can feel planned rather than natural'],
+ src:[['Creatures of Sonaria, Main World (Redwoods, Mesa canyon, glacial horns, Swamp Hollow, Jungle)','https://creatures-of-sonaria-official.fandom.com/wiki/Main_World_(Sonaria)'],['Fortnite Chapter 5 biomes: grasslands, deserts, forests, frozen tundra','https://www.videogamer.com/guides/fortnite-map'],['ARK The Island regions (Redwood Forests, Writhing Swamps, Southern Jungle, Frozen Tooth)','https://ark.wiki.gg/wiki/Region_Map/The_Island']]},
+
+{id:'river',name:'2 · River Canyon',title:'River Canyon',pitch:'A river canyon cuts the island in two. The fight is about the three crossings: the dam, the tunnel and the stilt swamp.',
+ land:[blob(0,0,920,21,.06)],
+ draw(){const L=this.land[0];let g=S('rect',{x:-1100,y:-1100,width:1100,height:2200,fill:'#2f6e35'})+S('rect',{x:0,y:-1100,width:1100,height:2200,fill:'#c49a63'});
+  g+=scatter(31,90,(x,z)=>x<-90,(x,z)=>tree(x,z,28,'#1d4d26'));
+  g+=scatter(32,12,(x,z)=>x>120,(x,z,r)=>S('ellipse',{cx:x,cy:z,rx:60+r*50,ry:40+r*20,fill:'#a8743f',stroke:'#e0b47c','stroke-width':6}));
+  g+=S('rect',{x:-700,y:-40,width:1400,height:80,fill:'#6e5a44'})+label(-420,-60,'Bunker Ridge',28,'#eadcc4');
+  const R=[[0,-960],[-40,-600],[30,-300],[-20,0],[40,300],[-80,600],[-280,940]];
+  g+=S('path',{d:smooth(R,false),fill:'none',stroke:'#5a4630','stroke-width':150,'stroke-linecap':'round'})+S('path',{d:smooth(R,false),fill:'none',stroke:'#2f86b8','stroke-width':80,'stroke-linecap':'round'});
+  g+=S('rect',{x:-140,y:-590,width:220,height:46,fill:'#9aa3a8',stroke:'#e3e8ea','stroke-width':6})+S('rect',{x:-70,y:-30,width:120,height:60,rx:10,fill:'#3a3a3a',stroke:'#cfcfcf','stroke-width':6});
+  g+=scatter(33,22,(x,z)=>Math.hypot(x+80,z-560)<170,(x,z)=>S('rect',{x:x-18,y:z-18,width:36,height:36,fill:'#8b6a44',stroke:'#3b2a17','stroke-width':4}));
+  return S('defs',{},S('clipPath',{id:'c2'},S('path',{d:smooth(L)})))+S('g',{'clip-path':'url(#c2)'},g)+S('path',{d:smooth(L),fill:'none',stroke:'#e7d6a1','stroke-width':26})+
+   label(-560,-380,'West Jungle',40)+label(560,-430,'High Desert',40)+label(-40,-640,'Hydro Dam',32)+label(-10,90,'Bunker Pass (tunnel)',30)+label(-80,700,'Stilt Swamp',32)+label(520,420,'Mesa Steps',34)},
+ points:[['Hydro Dam',-30,-520],['Bunker Pass',0,0],['West Ruins',-440,-260],['Mesa Steps',420,240],['Stilt Swamp',-110,540]],
+ things:['The river canyon: deep water down the middle, steep banks, a fall into it means a swim','Hydro Dam: a wide walkway on top and a spillway below; the north crossing','Bunker Pass: a tunnel under the ridge; tight, indoor fight, the centre crossing','Stilt Swamp: wooden platforms over shallows; the south crossing near spawn','West bank: dense jungle and ruins (cover, close range)','East bank: open high desert with mesas (long range, high ground)'],
+ pros:['The river sits right on the existing T-Rex / raptor border (x = 0), so territories need no change','Three named crossings make fights happen in readable places','Two very different halves, each matching its bot species'],
+ cons:['Crossings can bottleneck; bots need to path through three gaps only','A big Teno in the tunnel or on the dam can block it'],
+ src:[['Apex Legends, Kings Canyon: river down the middle, Bunker Pass tunnel, Hydro Dam, Swamps on stilts','https://liquipedia.net/apexlegends/Kings_Canyon'],['Creatures of Sonaria, Mesa: deep canyon with a river','https://creatures-of-sonaria-official.fandom.com/wiki/Main_World_(Sonaria)']]},
+
+{id:'twin',name:'3 · Twin Isles',title:'Twin Isles',pitch:'Two islands joined by a wide sandbar and a reef. Swimming and the shallows become part of every fight.',
+ land:[blob(-480,-120,480,41,.1),blob(500,40,430,42,.1),[[-90,-260],[90,-260],[150,0],[120,420],[170,860],[30,930],[-40,700],[-120,300],[-150,0]]],
+ draw(){const[A,B,C]=this.land;let g=S('ellipse',{cx:0,cy:100,rx:900,ry:780,fill:'#3fb0c4',opacity:.35});
+  g+=[A,B].map(p=>S('path',{d:smooth(p),fill:'#3f8a4a',stroke:'#e7d6a1','stroke-width':24})).join('')+S('path',{d:smooth(C),fill:'#e2cf96',stroke:'#f5e8bf','stroke-width':10});
+  g+=S('circle',{cx:-520,cy:-150,r:170,fill:'#6b5b4a'})+S('circle',{cx:-520,cy:-150,r:100,fill:'#4a3b30'})+S('circle',{cx:-520,cy:-150,r:46,fill:'#ff7a3c'});
+  g+=S('rect',{x:520,y:-150,width:40,height:120,fill:'#f2f2f2',stroke:'#b33','stroke-width':6});
+  g+=scatter(43,60,(x,z)=>inPoly(x,z,A)&&Math.hypot(x+520,z+150)>200,(x,z)=>tree(x,z,24,'#215c31'))+scatter(44,55,(x,z)=>inPoly(x,z,B)&&Math.hypot(x-540,z+90)>120,(x,z)=>tree(x,z,24,'#2c6e2f'));
+  g+=scatter(45,30,(x,z)=>Math.hypot(x+220,z-430)<200&&!inPoly(x,z,C),(x,z,r)=>S('circle',{cx:x,cy:z,r:10+r*16,fill:r>.5?'#ff8fa3':'#f7c873'}));
+  g+=S('path',{d:'M-260,500L-160,470L-170,520Z',fill:'#6b6b6b',stroke:'#ddd','stroke-width':5});
+  return g+label(-520,-360,'Smoke Crater',38)+label(580,-230,'Lighthouse Bluff',34)+label(0,-300,'Sandbar Fort',30)+label(-260,620,'Coral Reef + wreck',30)+label(480,420,'Palm Grove',34)+label(-560,250,'West Isle',40)+label(640,120,'East Isle',40)},
+ points:[['Smoke Crater',-520,-150],['Lighthouse Bluff',540,-90],['Sandbar Fort',0,-80],['Reef Wreck',-220,440],['Palm Grove',440,330]],
+ things:['West Isle: a smoking crater with a ring rim (no lava damage unless wanted)','East Isle: cliffs, a lighthouse on the bluff, a palm grove','Sandbar: the long spit from the spawn beach up to Sandbar Fort, the island-to-island crossing','Shallows and Coral Reef with a shipwreck: wading-depth water between the isles','Kelp beds and tide pools at the edges'],
+ pros:['The most different from today: water is the main feature, not a backdrop','Clear left/right split matches the two bot territories'],
+ cons:['Several points sit in or near water: the spawn band test may reject many spots (see the count when you click a point)','Bots must cope with water crossings; how BotGround treats shallows is not checked','Small dinos and the Teno swim at different speeds (not checked in code)'],
+ src:[['The Isle, Isla Spero: two major islands, a crater-like landmark, oceans, lakes and rivers','https://isle.fandom.com/wiki/Isla_Spero'],['Creatures of Sonaria: Algae Sandbar, Coral Reef, Grassy Shoal (shallow-water regions)','https://creatures-of-sonaria-official.fandom.com/wiki/Main_World_(Sonaria)'],['Path of Titans, Gondwa: named areas include KelpForest, SweetgrassShallows and many hot springs','https://www.nexlinkcore.com/guides/path-of-titans/maps-info/path-of-titans-gondwa']]},
+
+{id:'crater',name:'4 · Crater Pit',title:'Crater Pit',pitch:'A huge old caldera fills the middle. Its floor is an arena reached by four narrow gates; everything else rings around it.',
+ land:[blob(0,0,930,51,.04)],
+ draw(){const L=this.land[0];let g=S('rect',{x:-1100,y:-1100,width:2200,height:2200,fill:'#3b7d45'});
+  g+=scatter(52,80,(x,z)=>Math.hypot(x,z)>470,(x,z)=>tree(x,z,26,'#1f5a31'));
+  g+=[[-600,-520,150],[620,480,130],[-650,520,110]].map(([x,z,r])=>S('ellipse',{cx:x,cy:z,rx:r,ry:r*.6,fill:'#2f86b8'})).join('');
+  g+=S('circle',{cx:0,cy:0,r:380,fill:'#6e5b47'})+S('circle',{cx:0,cy:0,r:300,fill:'#8a7258'})+S('circle',{cx:0,cy:0,r:250,fill:'#5d6b4a'});
+  g+=[-90,0,90,180].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return S('line',{x1:c*240,y1:s*240,x2:c*400,y2:s*400,stroke:'#c7b48e','stroke-width':70})}).join('');
+  g+=scatter(53,12,(x,z)=>Math.hypot(x,z)<200,(x,z)=>S('rect',{x:x-22,y:z-22,width:44,height:44,rx:6,fill:'#8c8c8c',stroke:'#d8d8d8','stroke-width':4}));
+  return S('defs',{},S('clipPath',{id:'c4'},S('path',{d:smooth(L)})))+S('g',{'clip-path':'url(#c4)'},g)+S('path',{d:smooth(L),fill:'none',stroke:'#e7d6a1','stroke-width':26})+
+   label(0,-40,'The Pit',44)+label(0,10,'crater floor',24,'#e6efe0')+label(0,-470,'North Gate',30)+label(520,10,'East Gate',30)+label(0,500,'South Gate',30)+label(-520,10,'West Gate',30)+label(-600,-640,'Lagoon',30)+label(620,640,'Hot Springs',30)+label(330,-300,'Rim',28,'#e8dcc8')},
+ points:[['The Pit',0,0],['North Gate',0,-440],['East Gate',440,0],['South Gate',0,440],['West Gate',-440,0]],
+ things:['The Pit: a flat crater floor with a few boulders; the main brawl ring','Crater rim: a high ridge all the way round; climb it to look down into the Pit','Four gates: narrow cuts through the rim, the only ground ways in','Outer ring: forests, lagoons and hot springs between the rim and the beach','Spawn beach in the south, a straight run to South Gate'],
+ pros:['One unmistakable landmark in the middle of every match','Gates give the Teno and Pachy a clear job (hold the gap) and small dinos a reason to go over the rim','Symmetry makes fair spawns easy'],
+ cons:['Everything funnels to the middle; the outer ring may go unused outside Hardpoint','Symmetric maps can feel samey; four gates look alike'],
+ src:[['Apex Legends, Kings Canyon: The Pit, a circular arena reached by only four narrow paths','https://liquipedia.net/apexlegends/Kings_Canyon'],['The Isle, Isla Spero: a crater-like landmark','https://isle.fandom.com/wiki/Isla_Spero'],['Creatures of Sonaria: Volcano Island with a volcanic crater','https://creatures-of-sonaria-official.fandom.com/wiki/Main_World_(Sonaria)']]},
+
+{id:'works',name:'5 · Mecha Works',title:'Mecha Works',pitch:'The island where the mecha parts came from: a jungle island with a ruined research and assembly base, a runway, a crashed dropship and a cargo dock.',
+ land:[[...blob(0,0,900,61,.05)].map(([x,z])=>{const d=Math.hypot(x-900,z-120);return d<330?[x-(330-d)*.9,z]:[x,z]})],
+ draw(){const L=this.land[0];let g=S('rect',{x:-1100,y:-1100,width:2200,height:2200,fill:'#356f3b'});
+  g+=scatter(62,90,(x,z)=>!(z>-520&&z<-380&&x>-560&&x<360)&&Math.hypot(x+80,z+60)>230&&Math.hypot(x+480,z-220)>180,(x,z)=>tree(x,z,26,'#1d4f2a'));
+  g+=S('rect',{x:-560,y:-500,width:900,height:100,fill:'#4b4f53'})+S('line',{x1:-520,y1:-450,x2:300,y2:-450,stroke:'#f2f2f2','stroke-width':6,'stroke-dasharray':'40 30'});
+  g+=S('rect',{x:-210,y:-150,width:260,height:180,rx:10,fill:'#6c7680',stroke:'#c9d2da','stroke-width':8})+S('rect',{x:-180,y:-120,width:200,height:120,fill:'#545c64'});
+  g+=[0,1,2].flatMap(i=>[0,1].map(j=>S('rect',{x:-600+i*90,y:130+j*90,width:76,height:76,fill:'none',stroke:'#c9a24a','stroke-width':8}))).join('');
+  g+=S('ellipse',{cx:380,cy:-60,rx:170,ry:60,fill:'#7b8790',stroke:'#e5e9ec','stroke-width':6,transform:'rotate(-28 380 -60)'})+S('path',{d:'M250,30 L520,-150',stroke:'#3c2a1c','stroke-width':40,opacity:.5});
+  g+=S('rect',{x:600,y:60,width:140,height:120,fill:'#8a6a45',stroke:'#e0c08a','stroke-width':6})+S('rect',{x:640,y:90,width:50,height:30,fill:'#d24b2a'})+S('rect',{x:680,y:130,width:50,height:30,fill:'#2a7fd2'});
+  g+=S('circle',{cx:-560,cy:-250,r:70,fill:'#4b4f53',stroke:'#fff','stroke-width':6})+label(-560,-238,'H',44);
+  g+=[[-200,-700],[300,640]].map(([x,z])=>S('rect',{x:x-26,y:z-26,width:52,height:52,fill:'#9a7b55',stroke:'#f0d8a8','stroke-width':6})).join('');
+  return S('defs',{},S('clipPath',{id:'c5'},S('path',{d:smooth(L)})))+S('g',{'clip-path':'url(#c5)'},g)+S('path',{d:smooth(L),fill:'none',stroke:'#e7d6a1','stroke-width':26})+
+   label(-120,-170,'Assembly Hall',32)+label(-120,-530,'Runway',34)+label(-510,370,'Containment Pens',30)+label(380,40,'Crashed Dropship',30)+label(700,30,'Cargo Dock',30)+label(-560,-340,'Helipad',28)+label(-200,-760,'Watchtower N',26)+label(300,720,'Watchtower S',26)},
+ points:[['Assembly Hall',-80,-60],['Runway',-100,-450],['Containment Pens',-480,220],['Crash Site',380,-60],['Cargo Dock',620,180]],
+ things:['Assembly Hall: a big indoor factory floor with half-built mecha frames; close fights under a roof','Runway: a long open strip, the sniper lane (Dilo spit, Micro Missiles)','Containment Pens: fenced pens in a grid; cover and gates','Crashed Dropship: a broken hull to climb on and through','Cargo Dock in a bay: crates, cranes, containers','Watchtowers north and south, a Helipad in the west','Jungle fills the space between the sites'],
+ pros:['Ties the map to the game\'s mecha parts: it explains where the parts come from','Buildings give real cover and inside/outside play the current island has none of','Each site is a recognisable Hardpoint point'],
+ cons:['Buildings must fit the Teno and stay fair for the Troodon: interiors need careful sizes','Most part-count heavy if built from parts; base structures need modelling time','Shifts the look from "wild island" towards "industrial"'],
+ src:[['Apex Legends, Kings Canyon: Creature Containment, Crash Site, Airbase runways, Watchtower North/South, indoor Marketplace','https://liquipedia.net/apexlegends/Kings_Canyon'],['Primal Carnage: dinosaurs against humans; maps include a loading dock and a helipad defended in open areas','https://en.wikipedia.org/wiki/Primal_Carnage']]}
+];
+
+const BAND=[420,480,540,600],EXTRA=[360,300];
+function bandCount(p,x,z){const on=(px,pz)=>p.land.some(L=>inPoly(px,pz,L))&&Math.abs(px)<1085&&Math.abs(pz)<1085;const spots=[];let n=0;
+  const ring=rs=>{for(const r of rs)for(let d=0;d<24;d++){const a=d/24*Math.PI*2,sx=x+Math.cos(a)*r,sz=z+Math.sin(a)*r,ok=on(sx,sz);spots.push([sx,sz,ok]);if(ok)n++}};
+  ring(BAND);let extra=false;if(n<8){ring(EXTRA);extra=true}return{n,spots,extra}}
+
+let cur=0,sel=-1;
+const tabs=document.getElementById('tabs'),map=document.getElementById('map'),side=document.getElementById('side'),cap=document.getElementById('cap');
+function render(){const p=P[cur];
+  tabs.innerHTML=P.map((q,i)=>`<button type="button" id="tab-${q.id}" aria-pressed="${i===cur}">${q.name}</button>`).join('');
+  let ring='';if(sel>=0){const[,x,z]=p.points[sel];const b=bandCount(p,x,z);
+    ring=S('circle',{cx:x,cy:z,r:420,fill:'none',stroke:'#ffb020','stroke-width':5,'stroke-dasharray':'18 12'})+S('circle',{cx:x,cy:z,r:600,fill:'none',stroke:'#ffb020','stroke-width':5,'stroke-dasharray':'18 12'})+
+      b.spots.map(([sx,sz,ok])=>S('circle',{cx:sx,cy:sz,r:13,fill:ok?'#5fd38a':'#ff5a3c',stroke:'#06121b','stroke-width':3})).join('');
+    cap.textContent=`${p.points[sel][0]}: ${b.n} of ${b.extra?144:96} spawn spots land on the drafted ground${b.extra?' (fewer than 8 on the 420–600 ring, so the extra 360/300 rings were added, as the code does)':''}. Green = on land, red = off land.`}
+  else cap.textContent='Click a yellow point to see its Hardpoint spawn ring.';
+  const pts=p.points.map(([n,x,z],i)=>S('g',{class:'pt',tabindex:0,role:'button','aria-label':n,'data-i':i},S('circle',{cx:x,cy:z,r:45,fill:'#ffb020',stroke:'#1b1200','stroke-width':8,opacity:sel===i?1:.95})+S('circle',{cx:x,cy:z,r:14,fill:'#1b1200'})+(p.id==='now'?label(x,z+95,n,26,'#ffe3a6'):''))).join('');
+  map.innerHTML=S('defs',{},S('radialGradient',{id:'sea'},S('stop',{offset:'0','stop-color':'#17557a'})+S('stop',{offset:'1','stop-color':'#071a2a'})))+
+    S('rect',{x:-1100,y:-1100,width:2200,height:2200,fill:'url(#sea)'})+p.draw()+fixed()+ring+pts;
+  const fitRows=p.points.map(([n,x,z])=>{const b=bandCount(p,x,z);return`<tr><td>${n}</td><td>(${x}, ${z})</td><td>${b.n}/${b.extra?144:96}${b.extra?' *':''}</td></tr>`}).join('');
+  side.innerHTML=`<div><h2>${p.title}${p.rec?'<span class="tag">Recommended</span>':''}</h2><p class="pitch">${p.pitch}</p></div>
+   <div><h3>What's in it</h3><ul>${p.things.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+   ${p.pros.length?`<div class="two"><div><h3>Strengths</h3><ul class="pro">${p.pros.map(t=>`<li>${t}</li>`).join('')}</ul></div><div><h3>Tradeoffs</h3><ul class="con">${p.cons.map(t=>`<li>${t}</li>`).join('')}</ul></div></div>`:''}
+   <div class="fit"><h3>Hardpoint points</h3><table><thead><tr><th>Point</th><th>x, z</th><th>Spawn spots on land</th></tr></thead><tbody>${fitRows}</tbody></table><p class="lbl" style="margin-top:6px">${p.id==='now'?'Layout B from HardpointRules.luau; outline approximate.':'Draft positions. * = under 8 on the main ring, extra rings used.'}</p></div>
+   ${p.src.length?`<div class="src"><h3>Inspired by</h3><ul>${p.src.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`:''}`;
+}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=[...tabs.children].indexOf(b);sel=-1;render()});
+map.addEventListener('click',e=>{const g=e.target.closest('.pt');if(!g)return;const i=+g.dataset.i;sel=sel===i?-1:i;render()});
+map.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.pt');if(!g)return;e.preventDefault();const i=+g.dataset.i;sel=sel===i?-1:i;render()});
+const start=Math.max(0,P.findIndex(q=>'#'+q.id===location.hash));cur=start;render();
+}
+</script>
