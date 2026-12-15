@@ -151,7 +151,7 @@ The new island keeps the DinoIsland folder and part-name contract, so the ~116 s
 - The test passes.
 - preview.png shows five wedges, five creeks, the peak, Islet Point and the spawn beach.
 - The manifest counts are written down.
-- Total parts are ≤ 20,000, close to 3.4's 18,619 plus the ambush grass.
+- Total parts are ≤ 22,000, props included (Kepu picked props in Stage 1).
 
 **Out of scope:** new prop models (Stage 2), BotServer, Territory.
 
@@ -239,9 +239,17 @@ Check in Play:
 | Dino in WadeWater | Stands on Creek / Mud at top −0.4. Water tests read dry, no swim, ShakeOff is not "in water". |
 | Revert | In Studio, move the backup island back to Workspace and rename it. IslandVersion 3.4 → layout B automatically. |
 
+## Red-team result (Kepu 2026-12-15 15:27)
+- Kepu picked "Add props now". Stage 1 includes simple stand-in props, placed by the generator and built by the installer:
+  - **Ice spires (Frost):** models in Rocks, 3–5 wedge parts, 20–45 tall, colour E8F4FA.
+  - **Redwood giants (Redwood):** models in Trees with "Trunk" parts so tree tests see them; trunk 9–12 wide, 70–90 tall, crown D-shaped. They replace the stand-in pines.
+  - **Mangrove root arches (Swamp):** models in Trees, made of 4–6 angled "Trunk" root parts and a canopy.
+- Part cap raised to 22,000 (test_island_v4 check).
+- The other red-team points stand as written: the full Play check before "publish", and undo by moving the backup back.
+
 ## Stage 2 (later, separate plan)
-- Redwood giant and ice spire models.
-- Mesa table rock faces, mangrove root arches.
+- Detailed versions of the Stage 1 stand-in props.
+- Mesa table rock faces.
 - Biome sounds.
 - Possibly slow movement in mud. That is not in Stage 1, because the do-not-touch default applies.
 
