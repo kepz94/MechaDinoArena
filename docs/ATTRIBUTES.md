@@ -497,6 +497,31 @@ follow the 89 seabed rectangles (top −0.8 unchanged; ShakeOffServer still read
 Verified: pit beds −45.8 (joined lake 30 cells, north-east 15); a T-Rex in the pit stands at HRP −36 (fully under);
 a 12 × 10 × 40 block 8 studs under the surface is invisible from the shore; `Hidden` in fields; 4 bots; trunks 2940.
 
+## Island 4.0 Biome Wheel (island_v4_generator 1.0 / island_v4_install 1.0)
+Same contract as 3.x (folders Ground / Rocks / Trees / TallGrass / BotSpawns / Bots / EdgeWalls + an empty MountainSteps; ground
+names Grass / Meadow / RockGround / Sand / Shallows / Seabed / Water; tree models with Trunk* / Root parts; TallGrass models with
+DinoBush + DinoTallGrass; markers with Species). New ground names no script reads (ordinary dry ground): `Snow`, `Mesa`, `Mud`,
+`Creek`. `WadeWater` parts (CanCollide / CanQuery / CanTouch false, transparency 0.35) sit from -0.4 to +1.0 over Creek beds and
+swamp pools (Mud, top -0.4). Ice spires are BaseParts in Rocks (`IceSpire_n`, `_mid`, `_tip`, `_shard`); `Redwood_n` and
+`Mangrove_n` models in Trees.
+
+| Attribute (DinoIsland) | Value | Meaning |
+|---|---|---|
+| IslandVersion | "4.0" | Map version (HardpointServer 1.14 picks layout C from it) |
+| IslandHalfSize / IslandWanderLimit | 940 / 920 | Unchanged |
+| IslandGeneratorVersion / IslandInstallVersion | "1.0" / "1.0" | tools/island_v4 |
+| IslandGroundBlocks / IslandWadeBlocks / IslandSeabedBlocks | 1940 / 201 / 12 | Built counts (tools/island_v4/manifest.json) |
+| IslandBoulders / IslandIceSpires | 54 / 25 | Rocks |
+| IslandTrees / IslandJungleTrees / IslandPalms / IslandRedwoods / IslandMangroves | 245 / 102 / 49 / 50 / 44 | Trees |
+| IslandTallGrassPatches / IslandTallGrassFields | 54 / 9 | Hunting fields (+ ambush grass: IslandAmbushGrassTall 18, Short 90, Blades 4453) |
+| IslandParts | 11009 | BaseParts at install (before the ambush grass) |
+| IslandSpawnPos | (88, -0.4, 904) | Player spawn (south beach) |
+| HardpointLayoutAuto | (unset) | false = HardpointServer keeps layout B on Island 4.x |
+
+ReplicatedStorage `IslandMapVersion` "4.0" (set by the installer): EggLoader 1.11 (`EggLoaderWheelMapEnabled`, default true) draws
+the wheel on the briefing map; PracticeLobby 1.10 reads "HARDPOINT · BIOME WHEEL". HardpointServer diagnostic `HardpointLayout`
+("B" / "C").
+
 ## Bite dip, bot pounce and shake-off (BiteTest 1.3 / BiteServer 1.5 / BitePose 1.1 / BotServer 1.2 / ShakeOffServer 1.0 / StunClient 1.0)
 Bite dip: at the press the bite looks for the smallest downward swing of the mouth about the neck (0–`BiteDipMax` 60°,
 5° steps) that reaches a hitbox of another bitable dino; sent with the request, replicated as `BiteDip` (own client

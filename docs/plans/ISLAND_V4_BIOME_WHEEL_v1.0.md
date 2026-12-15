@@ -255,3 +255,12 @@ Check in Play:
 
 ## Red-team (Phase 4.5)
 See the chat of 2026-12-15. Decisions are recorded here after Kepu answers.
+
+## Build status (2026-12-15)
+- T1 MDA-673 done: generator + test_island_v4 (all PASS); fields are 9 (jungle 3, swamp 2, redwood 2, mesa 2) so the 3 raptor
+  bot spawns sit next to fields inside the Raptor zone (the plan text said jungle 6 + swamp 3).
+- T2 MDA-674 done in Studio Edit: hashes match per stage, 11 009 parts, 3.4 backed up, ambush grass re-placed.
+- T3 MDA-675 done: HardpointRules 1.4 + HardpointServer 1.14; practice match in Studio: layout C, bots on all 5 points.
+- T4 MDA-676 code done: EggLoader 1.11 / PracticeLobby 1.10 (briefing screen not looked at on screen yet).
+- T5 MDA-677: Studio checks above passed; not checked: a raptor jumping up Titan Peak by hand, real phone, live servers.
+  Waiting on Kepu's "publish".
