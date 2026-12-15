@@ -264,3 +264,8 @@ See the chat of 2026-12-15. Decisions are recorded here after Kepu answers.
 - T4 MDA-676 code done: EggLoader 1.11 / PracticeLobby 1.10 (briefing screen not looked at on screen yet).
 - T5 MDA-677: Studio checks above passed; not checked: a raptor jumping up Titan Peak by hand, real phone, live servers.
   Waiting on Kepu's "publish".
+- Island 4.1 (2026-12-15): natural placement rebuild (generator 1.1 / install 1.1), see VERSIONS.
+- Island 4.2 (2026-12-15): look pass tools/island_v4_look.luau 1.1 on the 4.1 island (Kepu "Better models", "Keep making it
+  better"). Part limit raised from 22 000 to 25 000 (Kepu answer "Raise to 25,000 (Recommended)"); island now 24 769 parts.
+  Trunk / Root / Canopy / Leaves boxes unchanged except the 425 mangrove roots (1.1 broom bug mirrored). Not checked by hand:
+  a Herrera climbing a dressed tree, phone frame rate with 24 769 parts.

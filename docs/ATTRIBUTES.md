@@ -518,6 +518,19 @@ swamp pools (Mud, top -0.4). Ice spires are BaseParts in Rocks (`IceSpire_n`, `_
 | IslandSpawnPos | (88, -0.4, 904) | Player spawn (south beach) |
 | HardpointLayoutAuto | (unset) | false = HardpointServer keeps layout B on Island 4.x |
 
+### Island 4.2 look pass (tools/island_v4_look.luau 1.1, run on the 4.1 island in Studio Edit)
+New folder `DinoIsland.Decor`: decoration BaseParts only (Fern, Bush, Flower, Reed, Lily, Cactus, Driftwood), CanCollide /
+CanQuery / CanTouch false. New `LookNeedles` WedgeParts inside Pine_n / Redwood_n models (same three flags false). Mesh children
+named `Look` (CylinderMesh / SpecialMesh) on existing parts change only how they are drawn. Names no script reads.
+
+| Attribute (DinoIsland) | Value | Meaning |
+|---|---|---|
+| IslandVersion | "4.2" | Map version (major 4: HardpointServer layout C unchanged) |
+| IslandLookVersion | "1.1" | island_v4_look version applied |
+| IslandDecorParts | 1338 | Parts in DinoIsland.Decor |
+
+ReplicatedStorage attribute IslandMapVersion = "4.2". Whole island 24 769 BaseParts in Edit (limit 25 000, Kepu 2026-12-15).
+
 ReplicatedStorage `IslandMapVersion` "4.0" (set by the installer): EggLoader 1.11 (`EggLoaderWheelMapEnabled`, default true) draws
 the wheel on the briefing map; PracticeLobby 1.10 reads "HARDPOINT · BIOME WHEEL". HardpointServer diagnostic `HardpointLayout`
 ("B" / "C").
