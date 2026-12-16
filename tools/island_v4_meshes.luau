@@ -17,11 +17,14 @@
 --   CFrame and Size (Lookout template; the arch's pillarA + pillarB + lintel get one Arch template over their joint box).
 --   The decoration caps / moss on top (Lookout_n_cap / _moss, CanCollide false) get Transparency 1. The log ramp log stays.
 --   PickupServer 1.0 reads Lookout_n_* (collidable, level) parts: they keep names, boxes and CanCollide, so its spots stay.
+-- 1.1 (Kepu 2026-12-15 "All three (Recommended)", snow moss fix): a lookout group standing on "Snow" ground (ray down at its
+--   first part over DinoIsland.Ground) uses template LookoutSnow (AI snowy stone, asset 122644337824834) instead of Lookout,
+--   whose green moss looked wrong on snow. Everything else as 1.0.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.0"
+M.VERSION = "1.1"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -35,7 +38,8 @@ local function groundAt(island, x, z)
 	end
 	groundParams.FilterDescendantsInstances = {island.Ground}
 	local r = workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -400, 0), groundParams)
-	return r and r.Position.Y or 0
+	if not r then return 0, nil end
+	return r.Position.Y, r.Instance.Name
 end
 
 local function template(T, name)
@@ -97,13 +101,15 @@ function M.lookouts(island, T)
 	for n, g in pairs(groups) do
 		local byName = {}
 		for _, p in ipairs(g) do byName[p.Name] = p end
+		local _, gname = groundAt(island, g[1].Position.X, g[1].Position.Z)
+		local tpl = gname == "Snow" and template(T, "LookoutSnow") or look
 		local A, B, Lt = byName[("Lookout_%d_pillarA"):format(n)], byName[("Lookout_%d_pillarB"):format(n)], byName[("Lookout_%d_lintel"):format(n)]
 		for _, p in ipairs(g) do
 			local suffix = p.Name:match("^Lookout_%d+_(.+)$")
 			if suffix == "cap" or suffix == "moss" then
 				p.Transparency = 1
 			elseif p.CanCollide and suffix ~= "log" and not (A and (p == A or p == B or p == Lt)) then
-				lookMesh(look, ("LookoutMesh_%d_%s"):format(n, suffix), p.CFrame, p.Size, rocks)
+				lookMesh(tpl, ("LookoutMesh_%d_%s"):format(n, suffix), p.CFrame, p.Size, rocks)
 				p.Transparency = 1
 				meshes += 1
 			end
