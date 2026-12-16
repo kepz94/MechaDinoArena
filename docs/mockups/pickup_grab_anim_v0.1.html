@@ -1,0 +1,113 @@
+<title>Pickup grab animation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Animated mockup of what happens when a dinosaur grabs a power-up orb in a battle game: three animation styles side by side (burst, absorb, aura) for heal, speed and shield pickups. Pick a style and a buff, then replay the grab. Game VFX proposal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1a26;--panel:#10283a;--line:#24455c;--ink:#e8f1f5;--dim:#9fb8c6;--acc:#ffb020;--hot:#ff5a3c;--c:#5fd38a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px)}
+h3{font-size:18px;color:var(--acc);margin-bottom:4px}
+.lede{color:var(--dim);max-width:70ch;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:600 15px "Chakra Petch",Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#1b1200;border-color:var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tag{font:600 12px Inter,sans-serif;background:var(--hot);color:#fff;border-radius:6px;padding:1px 7px;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card.pick{border-color:var(--acc)}
+.stage{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:linear-gradient(#5aa9df,#bfe3f5 62%,#c9764a 62%,#b0623a)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.toast{position:absolute;left:50%;top:7%;transform:translateX(-50%);font:700 15px "Chakra Petch",Inter,sans-serif;padding:5px 12px;border-radius:9px;background:rgba(6,16,24,.8);border:2px solid var(--c);white-space:nowrap;opacity:0}
+.desc{font-size:14px;color:var(--dim);margin-top:8px}
+.note{font-size:13px;color:var(--dim);margin-top:14px}
+/* timeline: 0-1.0s run in, 1.0s grab, effect after */
+@keyframes run{0%{transform:translateX(-150px)}55%,100%{transform:translateX(0)}}
+@keyframes toast{0%,55%{opacity:0}60%,92%{opacity:1}100%{opacity:0}}
+@keyframes orbGone{0%,54%{opacity:1;transform:scale(1)}58%,100%{opacity:0;transform:scale(1.8)}}
+@keyframes burst{0%,54%{opacity:0;transform:scale(.2)}58%{opacity:1}80%,100%{opacity:0;transform:scale(2.4)}}
+@keyframes ring{0%,55%{opacity:0;transform:scale(.2)}60%{opacity:.9}90%,100%{opacity:0;transform:scale(3.2)}}
+@keyframes flash{0%,54%{opacity:0}58%{opacity:.9}75%,100%{opacity:0}}
+@keyframes absorb{0%,48%{opacity:1;transform:translate(0,0) scale(1)}60%{opacity:1;transform:translate(-28px,22px) scale(.35)}62%,100%{opacity:0;transform:translate(-28px,22px) scale(.1)}}
+@keyframes trail{0%,50%{opacity:0}55%{opacity:.8}66%,100%{opacity:0}}
+@keyframes aura{0%,58%{opacity:0}64%,94%{opacity:.85}100%{opacity:0}}
+@keyframes lines{0%{transform:translateX(30px);opacity:0}30%{opacity:.9}100%{transform:translateX(-40px);opacity:0}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.play .dino{animation:run 3.6s ease-out both}
+.play .toast{animation:toast 3.6s both}
+.play .orb{animation:orbGone 3.6s both}
+.play .burst{animation:burst 3.6s both}
+.play .ring{animation:ring 3.6s both}
+.play .flash{animation:flash 3.6s both}
+.play .absorb{animation:absorb 3.6s both}
+.play .trail{animation:trail 3.6s both}
+.play .aura{animation:aura 3.6s both}
+.play .lines line{animation:lines .5s linear 2.2s 3 both}
+.play .rise text{animation:rise .9s ease-out 2.2s 2 both}
+.burst,.ring,.flash,.absorb,.trail,.aura,.orb{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.play *{animation-duration:.01s!important}}
+</style>
+
+<div class="band">
+  <h1>What a dino does when it grabs a pickup</h1>
+  <p class="lede">Today the orb just disappears and the toast shows; nothing happens on the dino. Three animation styles, played for the buff you pick. Each replays a Raptor running into the orb.</p>
+  <div class="row" id="buffs"></div>
+  <div class="row"><button id="replay">▶ Replay</button></div>
+</div>
+<div class="band" style="padding-top:0">
+  <div class="grid" id="grid"></div>
+  <p class="note">Everything here is client-side looks only (no gameplay change): parts and ParticleEmitter-style sparks with no collide / query / touch, removed when the buff ends. Heal has no duration, so its aura is a 1 s flash.</p>
+</div>
+
+<script>
+{
+const BUFF={heal:{c:'#5fd38a',t:'+30 HP',sym:'+'},speed:{c:'#ffd23c',t:'SPEED SURGE · 10 s',sym:'»'},shield:{c:'#58b8ff',t:'SHIELD · 4 s',sym:'⬡'}};
+const STY=[
+ {k:'burst',n:'A · Burst',d:'The orb pops into sparks with a ground ring; the dino flashes the buff colour once. Quick and clear, nothing stays on the dino.'},
+ {k:'absorb',n:'B · Absorb',d:'The orb shrinks and shoots into the dino\'s chest with a short trail, then a small flash. Feels like "I took it".'},
+ {k:'aura',n:'C · Burst + aura',rec:true,d:'A burst, then a buff aura stays on the dino for the whole buff: speed lines while fast, a blue bubble while shielded, rising + for heal. Enemies can see who has a buff.'},
+];
+let buff='speed';
+const $=id=>document.getElementById(id);
+function dino(c){return `<g class="dino"><ellipse cx="150" cy="232" rx="46" ry="7" fill="#000" opacity=".2"/>
+ <path d="M96 196 Q120 176 160 182 L196 170 Q210 166 214 176 L206 186 L176 196 Q170 214 150 214 L118 212 Q100 210 96 196Z" fill="#4c8a3a"/>
+ <path d="M96 196 L60 188 L94 204Z" fill="#3f7530"/><path d="M134 212 L128 232 L138 232 L144 212Z M156 212 L162 232 L172 232 L166 210Z" fill="#3f7530"/>
+ <circle cx="204" cy="176" r="2.4" fill="#111"/>
+ <path class="flash" d="M96 196 Q120 176 160 182 L196 170 Q210 166 214 176 L206 186 L176 196 Q170 214 150 214 L118 212 Q100 210 96 196Z" fill="${c}" opacity="0"/></g>`}
+function scene(style){
+ const b=BUFF[buff],c=b.c,ox=170,oy=168;
+ let fx='';
+ if(style==='burst'||style==='aura'){
+  fx+=`<g class="burst" opacity="0">${Array.from({length:10},(_,i)=>{const a=i*36*Math.PI/180;return `<line x1="${ox}" y1="${oy}" x2="${ox+Math.cos(a)*26}" y2="${oy+Math.sin(a)*26}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`}).join('')}</g>
+  <ellipse class="ring" cx="${ox}" cy="232" rx="22" ry="6" fill="none" stroke="${c}" stroke-width="4" opacity="0"/>`;
+ }
+ if(style==='absorb'){
+  fx+=`<line class="trail" x1="${ox}" y1="${oy}" x2="${ox-28}" y2="${oy+22}" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity="0"/>`;
+ }
+ if(style==='aura'){
+  if(buff==='speed')fx+=`<g class="aura lines" opacity="0">${[0,1,2,3].map(i=>`<line x1="${92-i*6}" y1="${180+i*10}" x2="${60-i*6}" y2="${180+i*10}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`).join('')}</g>`;
+  if(buff==='shield')fx+=`<ellipse class="aura" cx="150" cy="196" rx="74" ry="44" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="3" opacity="0"/>`;
+  if(buff==='heal')fx+=`<g class="aura rise" opacity="0">${[120,150,180].map((x,i)=>`<text x="${x}" y="${170-i*6}" fill="${c}" font-size="22" font-weight="700" font-family="Inter">+</text>`).join('')}</g>`;
+ }
+ const orb=style==='absorb'?`<g class="absorb"><circle cx="${ox}" cy="${oy}" r="11" fill="${c}" stroke="#fff" stroke-width="2"/></g>`:`<g class="orb"><circle cx="${ox}" cy="${oy}" r="11" fill="${c}" stroke="#fff" stroke-width="2"/></g>`;
+ return `<svg viewBox="0 0 300 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect x="${ox-3}" y="0" width="6" height="${oy-10}" fill="${c}" opacity=".4" class="orb"/>${orb}${dino(c)}${fx}</svg>
+  <div class="toast" style="--c:${c}">${b.t}</div>`;
+}
+function render(){
+ $('buffs').innerHTML=Object.keys(BUFF).map(k=>`<button aria-pressed="${k===buff}" data-k="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+ $('buffs').querySelectorAll('button').forEach(b=>b.onclick=()=>{buff=b.dataset.k;render()});
+ $('grid').innerHTML=STY.map(s=>`<div class="card${s.rec?' pick':''}"><h3>${s.n}${s.rec?'<span class="tag">Recommended</span>':''}</h3><div class="stage play">${scene(s.k)}</div><p class="desc">${s.d}</p></div>`).join('');
+}
+function replay(){document.querySelectorAll('.stage').forEach(s=>{s.classList.remove('play');void s.offsetWidth;s.classList.add('play')})}
+$('replay').onclick=replay;
+render();
+setInterval(replay,4200);
+}
+</script>
