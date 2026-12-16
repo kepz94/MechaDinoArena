@@ -64,11 +64,17 @@
 --     "LedgeWall": when the lowest neighbouring ground top (rays down over Ground at 9 studs out from each side's centre
 --     and corners) is more than LEDGE_TOP below the top, one more RockLedge from there up to the top ledge.
 --     The stand surface is the column's own top, so feet sit on the ledge top exactly as before.
+-- 1.6 (Kepu 2026-12-16 phone performance, "start with the first 2": shadows off on grass / plants / rocks / ledges, and
+--   about half as many grass clumps; trees keep their shadows):
+--   * M.shadowsOff: CastShadow false on every BasePart in DinoIsland.GrassLooks, Decor, PropLooks and LedgeLooks.
+--   * M.grass: GRASS_CELL 7 -> 10 and GRASS_W 8 -> 11 (one clump per 10-stud square of blades, wider to cover the same
+--     ground; about half the clumps), and the clumps are made with CastShadow false. The Blade parts (what hiding uses)
+--     are not touched.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.5"
+M.VERSION = "1.6"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -290,7 +296,7 @@ function M.props(island, T)
 end
 
 -- 1.4 plants and grass ---------------------------------------------------------------------------------------------------
-M.FERN_R, M.GRASS_CELL, M.GRASS_W = 7, 7, 8
+M.FERN_R, M.GRASS_CELL, M.GRASS_W = 7, 10, 11
 local function plantPart(tpl, name, cf, size, parent, shadow)
 	local m = lookPart(tpl, name, cf, size, parent)
 	m.CastShadow = shadow ~= false
@@ -430,14 +436,34 @@ function M.grass(island, T)
 			for key, c in pairs(cells) do
 				local p = c.sum / c.n
 				local h = math.max(2, c.top - c.foot)
-				lookPart(tpl, "GrassLook_" .. m.Name, CFrame.new(p.X, c.foot + h / 2, p.Z) * CFrame.Angles(0, nameYaw(m.Name .. key), 0),
+				local clump = lookPart(tpl, "GrassLook_" .. m.Name, CFrame.new(p.X, c.foot + h / 2, p.Z) * CFrame.Angles(0, nameYaw(m.Name .. key), 0),
 					Vector3.new(M.GRASS_W, h, M.GRASS_W), f)
+				clump.CastShadow = false
 				n += 1
 			end
 			if n % 300 == 0 then task.wait() end
 		end
 	end
 	return ("grass: %d blades hidden, %d clumps"):format(blades, n)
+end
+
+-- 1.6 shadows off on the small looks --------------------------------------------------------------------------------------
+function M.shadowsOff(island)
+	local counts = {}
+	for _, name in ipairs({"GrassLooks", "Decor", "PropLooks", "LedgeLooks"}) do
+		local f = island:FindFirstChild(name)
+		local n = 0
+		if f then
+			for _, d in ipairs(f:GetDescendants()) do
+				if d:IsA("BasePart") and d.CastShadow then
+					d.CastShadow = false
+					n += 1
+				end
+			end
+		end
+		table.insert(counts, name .. " " .. n)
+	end
+	return "shadows off: " .. table.concat(counts, ", ")
 end
 
 -- 1.5 ground textures and rock ledges --------------------------------------------------------------------------------------
