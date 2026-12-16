@@ -52,11 +52,23 @@
 --     1. Looks go in DinoIsland.GrassLooks (read by no script): per GRASS_CELL (7) stud square of blades one PlantGrass clump,
 --     GRASS_W (8) wide, as tall as the cell's tallest blade, its foot at the cell's lowest blade foot, yaw from the cell.
 --   Part count: Decor 1338 parts -> one per plant; grass adds one per cell.
+-- 1.5 (Kepu 2026-12-15 "Ground, water, mountain"; ground test: AI materials for Grass / Meadow kept (MaterialVariant
+--   MDA_Grass, MaterialService.AssistantMaterials), AI mesa / snow / sand / mud / path materials rejected (pink / icy blue);
+--   peak: an AI mountain dome sat ~11 studs off the climb steps (measured), so "Rock ledges on the steps (Recommended)"):
+--   * M.groundTextures: Ground parts named Grass / Meadow get MaterialVariant "MDA_Grass" (Material stays Grass; the
+--     CustomPhysicalProperties = Plastic's from island_v4_look 1.2 stay, so walking does not change).
+--   * M.ledges: every Ground part named RockGround (Titan Peak columns and rock ground, 16-stud columns from y -50 up to
+--     their top) keeps its box, flags and name, gets Transparency 1 (Material back to Slate, no variant), and gets in
+--     DinoIsland.LedgeLooks (read by no script; no collide / query / touch):
+--     "LedgeTop": template RockLedge (AI rock slab) over the column's top LEDGE_TOP (12) studs, same X / Z size and yaw;
+--     "LedgeWall": when the lowest neighbouring ground top (rays down over Ground at 9 studs out from each side's centre
+--     and corners) is more than LEDGE_TOP below the top, one more RockLedge from there up to the top ledge.
+--     The stand surface is the column's own top, so feet sit on the ledge top exactly as before.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.4"
+M.VERSION = "1.5"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -426,6 +438,54 @@ function M.grass(island, T)
 		end
 	end
 	return ("grass: %d blades hidden, %d clumps"):format(blades, n)
+end
+
+-- 1.5 ground textures and rock ledges --------------------------------------------------------------------------------------
+M.LEDGE_TOP = 12
+function M.groundTextures(island)
+	local n = 0
+	for _, p in ipairs(island.Ground:GetChildren()) do
+		if p:IsA("BasePart") and (p.Name == "Grass" or p.Name == "Meadow") then
+			p.MaterialVariant = "MDA_Grass"
+			n += 1
+		end
+	end
+	return ("ground textures: %d grass parts"):format(n)
+end
+
+function M.ledges(island, T)
+	local f = looksFolder(island, "LedgeLooks")
+	local tpl = template(T, "RockLedge")
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = {island.Ground}
+	local tops, walls = 0, 0
+	for i, p in ipairs(island.Ground:GetChildren()) do
+		if p:IsA("BasePart") and p.Name == "RockGround" then
+			local s = p.Size
+			local top = p.Position.Y + s.Y / 2
+			local low = top
+			for _, o in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) do
+				local q = (p.CFrame * CFrame.new(o[1] * (s.X / 2 + 1), 0, o[2] * (s.Z / 2 + 1))).Position
+				local r = workspace:Raycast(Vector3.new(q.X, top + 1, q.Z), Vector3.new(0, -300, 0), rp)
+				low = math.min(low, r and r.Position.Y or -2)
+			end
+			local rot = p.CFrame - p.Position
+			lookPart(tpl, "LedgeTop", CFrame.new(p.Position.X, top - M.LEDGE_TOP / 2, p.Position.Z) * rot, Vector3.new(s.X + 0.4, M.LEDGE_TOP, s.Z + 0.4), f)
+			tops += 1
+			local wallTop = top - M.LEDGE_TOP + 1
+			if low < wallTop - 0.5 then
+				local h = wallTop - low
+				lookPart(tpl, "LedgeWall", CFrame.new(p.Position.X, low + h / 2, p.Position.Z) * rot, Vector3.new(s.X + 0.2, h, s.Z + 0.2), f)
+				walls += 1
+			end
+			p.Material = Enum.Material.Slate
+			p.MaterialVariant = ""
+			p.Transparency = 1
+		end
+		if i % 400 == 0 then task.wait() end
+	end
+	return ("ledges: %d tops, %d walls"):format(tops, walls)
 end
 
 return M
