@@ -38,11 +38,25 @@
 -- 1.3 (Kepu 2026-12-15 "Mix in a broadleaf tree (Recommended)": the jungle read as one big palm field): a JungleTree whose
 --   name hash (h = h * 31 + byte, mod 100) is below JUNGLE_BROAD_PCT (55) uses template TreeJungleBroad (AI rainforest
 --   broadleaf, layered crown, vines) when it exists; the rest keep TreeJungle. Everything else as 1.2.
+-- 1.4 (Kepu 2026-12-15 "AI bushes, cactus, reeds, grass (Recommended)"; keeps: bushes, fern, cactus, reeds, tall grass
+--   stretched; lily pad and driftwood regenerated):
+--   * M.plants: DinoIsland.Decor (island_v4_look 1.1 understory: decoration only, CanCollide / CanQuery / CanTouch false, read
+--     by no script) is rebuilt with one AI MeshPart per plant, same flags, and the primitive parts are destroyed:
+--     Fern (4 WedgeParts from one point: grouped within FERN_R 7 studs of a seed) -> PlantFern over the group's flat box,
+--     3 studs tall; Cactus (a 2-wide trunk + 4 arm parts within 4.5 studs) -> PlantCactus, trunk height, trunk yaw;
+--     Reed (3 stems within 4 studs) -> PlantReeds, tallest stem height; Bush -> PlantBush (PlantBushFlower when a Flower part
+--     sits within the bush radius; the Flower part goes too), same CFrame and Size; Lily -> PlantLily (d x 0.3 x d);
+--     Driftwood (long side Y) -> PlantDriftwood with its long side (Z) turned onto it.
+--   * M.grass: every TallGrass model (AmbushGrass / TallGrass, read by BotServer / GrassCover through the model's bounding box
+--     and attributes, and left out of rays by folder) keeps every Blade part, name, box and flag; the blades get Transparency
+--     1. Looks go in DinoIsland.GrassLooks (read by no script): per GRASS_CELL (7) stud square of blades one PlantGrass clump,
+--     GRASS_W (8) wide, as tall as the cell's tallest blade, its foot at the cell's lowest blade foot, yaw from the cell.
+--   Part count: Decor 1338 parts -> one per plant; grass adds one per cell.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.3"
+M.VERSION = "1.4"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -261,6 +275,157 @@ function M.props(island, T)
 		counts.ice += 1
 	end
 	return ("props: rock %d, ice spire %d, log %d"):format(counts.rock, counts.ice, counts.log)
+end
+
+-- 1.4 plants and grass ---------------------------------------------------------------------------------------------------
+M.FERN_R, M.GRASS_CELL, M.GRASS_W = 7, 7, 8
+local function plantPart(tpl, name, cf, size, parent, shadow)
+	local m = lookPart(tpl, name, cf, size, parent)
+	m.CastShadow = shadow ~= false
+	return m
+end
+-- greedy groups: take the first free part, add every free part within r of it
+local function groupNear(list, r)
+	local used, groups = {}, {}
+	for i, p in ipairs(list) do
+		if not used[i] then
+			used[i] = true
+			local g = {p}
+			for j = i + 1, #list do
+				if not used[j] then
+					local d = list[j].Position - p.Position
+					if Vector3.new(d.X, 0, d.Z).Magnitude <= r then
+						used[j] = true
+						table.insert(g, list[j])
+					end
+				end
+			end
+			table.insert(groups, g)
+		end
+	end
+	return groups
+end
+function M.plants(island, T)
+	local f = island.Decor
+	local byKind = {}
+	for _, p in ipairs(f:GetChildren()) do
+		if p:IsA("BasePart") and not p.Name:match("^Plant") then
+			byKind[p.Name] = byKind[p.Name] or {}
+			table.insert(byKind[p.Name], p)
+		end
+	end
+	local new, gone, counts = {}, {}, {}
+	local function add(kind, tpl, cf, size, shadow)
+		table.insert(new, {kind = kind, tpl = template(T, tpl), cf = cf, size = size, shadow = shadow})
+		counts[kind] = (counts[kind] or 0) + 1
+	end
+	local function drop(list) for _, p in ipairs(list) do table.insert(gone, p) end end
+	-- ferns
+	for _, g in ipairs(groupNear(byKind.Fern or {}, M.FERN_R)) do
+		local c = Vector3.zero
+		for _, p in ipairs(g) do c += p.Position end
+		c /= #g
+		local w = 0
+		for _, p in ipairs(g) do w = math.max(w, (Vector3.new(p.Position.X - c.X, 0, p.Position.Z - c.Z)).Magnitude + p.Size.Z / 2) end
+		local y = groundAt(island, c.X, c.Z)
+		add("Fern", "PlantFern", CFrame.new(c.X, y + 1.4, c.Z) * CFrame.Angles(0, nameYaw(("%d,%d"):format(math.floor(c.X), math.floor(c.Z))), 0), Vector3.new(w * 2, 3, w * 2), false)
+		drop(g)
+	end
+	-- cactus: trunks are the 2-wide parts; arms go to the nearest trunk within 4.5
+	local trunks, arms = {}, {}
+	for _, p in ipairs(byKind.Cactus or {}) do
+		if math.abs(p.Size.X - 2) < 0.01 then table.insert(trunks, p) else table.insert(arms, p) end
+	end
+	for _, t in ipairs(trunks) do
+		local h = t.Size.Y
+		local tpl = template(T, "PlantCactus")
+		local k = h / tpl.Size.Y
+		local bottom = t.Position.Y - h / 2
+		add("Cactus", "PlantCactus", CFrame.new(t.Position.X, bottom + h / 2, t.Position.Z) * CFrame.Angles(0, select(2, t.CFrame:ToEulerAnglesYXZ()), 0), tpl.Size * k, true)
+	end
+	drop(trunks)
+	drop(arms)
+	-- reeds
+	for _, g in ipairs(groupNear(byKind.Reed or {}, 4)) do
+		local c, top, bottom = Vector3.zero, -math.huge, math.huge
+		for _, p in ipairs(g) do
+			c += p.Position
+			top = math.max(top, p.Position.Y + p.Size.Y / 2)
+			bottom = math.min(bottom, p.Position.Y - p.Size.Y / 2)
+		end
+		c /= #g
+		local h = top - bottom
+		add("Reed", "PlantReeds", CFrame.new(c.X, bottom + h / 2, c.Z) * CFrame.Angles(0, nameYaw(("%d,%d"):format(math.floor(c.X), math.floor(c.Z))), 0), Vector3.new(4, h, 4), true)
+		drop(g)
+	end
+	-- bushes (+ flowers on them)
+	local flowers = byKind.Flower or {}
+	for _, b in ipairs(byKind.Bush or {}) do
+		local r = b.Size.X / 2
+		local flowered = false
+		for _, q in ipairs(flowers) do
+			local d = q.Position - b.Position
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= r then flowered = true end
+		end
+		add("Bush", flowered and "PlantBushFlower" or "PlantBush", b.CFrame, b.Size, true)
+	end
+	drop(byKind.Bush or {})
+	drop(flowers)
+	-- lily pads
+	for _, l in ipairs(byKind.Lily or {}) do
+		add("Lily", "PlantLily", CFrame.new(l.Position) * CFrame.Angles(0, nameYaw(("%d,%d"):format(math.floor(l.Position.X), math.floor(l.Position.Z))), 0), Vector3.new(l.Size.X, 0.3, l.Size.Z), false)
+	end
+	drop(byKind.Lily or {})
+	-- driftwood (long side Y)
+	for _, d in ipairs(byKind.Driftwood or {}) do
+		local s = d.Size
+		add("Driftwood", "PlantDriftwood", d.CFrame * CFrame.Angles(math.rad(90), 0, 0), Vector3.new(s.X * 1.6, s.Z * 1.2, s.Y), true)
+	end
+	drop(byKind.Driftwood or {})
+	for _, p in ipairs(gone) do p:Destroy() end
+	for i, e in ipairs(new) do
+		plantPart(e.tpl, "Plant" .. e.kind, e.cf, e.size, f, e.shadow)
+		if i % 200 == 0 then task.wait() end
+	end
+	island:SetAttribute("IslandDecorParts", #f:GetChildren())
+	local out = {}
+	for k, v in pairs(counts) do table.insert(out, k .. " " .. v) end
+	table.sort(out)
+	return ("plants: %d primitive parts -> %d looks (%s)"):format(#gone, #new, table.concat(out, ", "))
+end
+
+function M.grass(island, T)
+	local f = looksFolder(island, "GrassLooks")
+	local tpl = template(T, "PlantGrass")
+	local n, blades = 0, 0
+	for _, m in ipairs(island.TallGrass:GetChildren()) do
+		if m:IsA("Model") then
+			local cells = {}
+			for _, b in ipairs(m:GetDescendants()) do
+				if b:IsA("BasePart") then
+					blades += 1
+					b.Transparency = 1
+					local key = ("%d,%d"):format(math.floor(b.Position.X / M.GRASS_CELL), math.floor(b.Position.Z / M.GRASS_CELL))
+					local c = cells[key] or {sum = Vector3.zero, n = 0, foot = math.huge, top = -math.huge}
+					c.sum += b.Position
+					c.n += 1
+					local h = b.Size.Y / 2 * math.abs(b.CFrame.UpVector.Y)
+					c.foot = math.min(c.foot, b.Position.Y - h)
+					c.top = math.max(c.top, b.Position.Y + h)
+					cells[key] = c
+				end
+			end
+			for key, c in pairs(cells) do
+				local p = c.sum / c.n
+				local h = math.max(2, c.top - c.foot)
+				lookPart(tpl, "GrassLook_" .. m.Name, CFrame.new(p.X, c.foot + h / 2, p.Z) * CFrame.Angles(0, nameYaw(m.Name .. key), 0),
+					Vector3.new(M.GRASS_W, h, M.GRASS_W), f)
+				n += 1
+			end
+			if n % 300 == 0 then task.wait() end
+		end
+	end
+	return ("grass: %d blades hidden, %d clumps"):format(blades, n)
 end
 
 return M
