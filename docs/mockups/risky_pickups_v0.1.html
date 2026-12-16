@@ -1,0 +1,161 @@
+<title>Risky spot pickups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Mockup of power-up pickups placed on the hardest-to-reach spots of a dinosaur battle island: the mountain top, mesa tops, deep swamp and climbable lookouts. Switch between three designs, click a spot on the top-down map to see its pickup, and preview the glowing orb and the on-screen toast. Game design proposal, risk and reward map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1a26;--panel:#10283a;--line:#24455c;--ink:#e8f1f5;--dim:#9fb8c6;--acc:#ffb020;--hot:#ff5a3c;--heal:#5fd38a;--speed:#ffd23c;--shield:#58b8ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,48px)}
+h2{font-size:clamp(22px,2.6vw,30px)}
+h3{font-size:18px;margin-bottom:6px;color:var(--acc)}
+p{margin:0}
+.lede{color:var(--dim);max-width:70ch;margin-top:10px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav button{font:600 15px "Chakra Petch",Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--acc);color:#1b1200;border-color:var(--acc)}
+nav button:focus-visible,.spot:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tag{display:inline-block;font:600 12px Inter,sans-serif;background:var(--hot);color:#fff;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:#071521;border:1px solid var(--line);border-radius:16px;padding:8px}
+svg.map{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--dim);padding:6px 8px 2px}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pitch{font-size:17px;margin-top:6px}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:3px 0}
+.pro li::marker{color:var(--heal)}.con li::marker{color:var(--hot)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.spot{cursor:pointer}
+.scene{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;max-width:100%}
+.scene svg{display:block;width:100%;height:100%}
+.toast{position:absolute;left:50%;top:9%;transform:translateX(-50%);font:700 clamp(13px,2.2vw,20px) "Chakra Petch",Inter,sans-serif;padding:8px 16px;border-radius:10px;background:rgba(6,16,24,.78);border:2px solid var(--c);color:#fff;white-space:nowrap}
+.toast small{display:block;font:600 12px Inter,sans-serif;color:var(--dim);text-align:center}
+.bar{position:absolute;left:4%;bottom:6%;display:flex;gap:6px}
+.bar span{font:600 12px Inter,sans-serif;background:rgba(6,16,24,.78);border:1px solid var(--c);color:#fff;border-radius:8px;padding:4px 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.note{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.orb{animation:bob 2.4s ease-in-out infinite}
+</style>
+
+<div class="band">
+  <h1>Pickups on the risky spots</h1>
+  <p class="lede">Island 4.3 mockup. Power-ups sit only where it's hard or dangerous to get: Titan Peak's top, the 3 highest mesa tops, the deep swamp and the 8 new lookouts. Prey and food are off in the game (ArenaScope, Oct 28), so the rewards use things the game already has: health, run speed and the damage-blocking shield. Pick a design.</p>
+  <nav id="tabs"></nav>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="grid">
+    <div>
+      <div class="mapbox">
+        <svg class="map" id="map" viewBox="-960 -960 1920 1920" role="img" aria-label="Top-down island map with pickup spots"></svg>
+        <p class="cap">Top-down, north up. ◆ pickup spot (tap one) · ○ Hardpoint point (no pickups there) · coloured by what it gives.</p>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card" id="pitch"></div>
+      <div class="card" id="detail"></div>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h2>In the game</h2>
+  <p class="lede">A pickup floats over its spot with a light beam you can see from across the island. Touch it to take it; it comes back after its respawn time.</p>
+  <div class="two" style="margin-top:16px">
+    <div class="scene" id="scene"></div>
+    <div class="card">
+      <h3>What each buff does</h3>
+      <table>
+        <tr><th>Buff</th><th>Effect</th><th>Uses</th></tr>
+        <tr><td><span class="dot" style="background:var(--heal)"></span>Heal</td><td>Health back now (small 20 %, big 50 % of max)</td><td>Humanoid health, as DinoHealthServer</td></tr>
+        <tr><td><span class="dot" style="background:var(--speed)"></span>Speed</td><td>+30 % move speed for 10 s</td><td>a SprintTest speed multiplier</td></tr>
+        <tr><td><span class="dot" style="background:var(--shield)"></span>Shield</td><td>Blocks all damage for 4 s</td><td>EnergyShieldUntil, which the damage scripts already check</td></tr>
+      </table>
+      <p class="note" style="margin-top:10px">Numbers are first guesses for you to change.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const C={heal:'#5fd38a',speed:'#ffd23c',shield:'#58b8ff',rand:'#d89bff'};
+const WEDGES=[['Frost Horns',-126,-54,'#c9dbe6'],['Redwood Giants',-54,18,'#4f7a45'],['Red Mesa',18,90,'#c9764a'],['Fern Jungle',90,162,'#3f9a48'],['Mangrove Swamp',162,234,'#5f6a4a']];
+const POINTS=[[0,-380],[330,-210],[240,320],[-250,300],[-360,-120]];
+const SPOTS=[
+ {id:'peak',name:'Titan Peak top',x:0,z:0,kind:'peak',why:'90 studs up, 12-stud jumps, open to everyone'},
+ {id:'m1',name:'Mesa top (48 up)',x:560,z:330,kind:'mesa',why:'8-stud terraces, seen from far'},
+ {id:'m2',name:'Mesa top (32 up)',x:450,z:560,kind:'mesa',why:'8-stud terraces'},
+ {id:'m3',name:'Mesa top (24 up)',x:286,z:165,kind:'mesa',why:'next to the peak foot'},
+ {id:'sw',name:'Deep swamp (Grand Mangrove)',x:-600,z:-250,kind:'swamp',why:'20 % slower in the pools, ambush grass'},
+ ...[[178,-721],[147,-439],[487,-299],[82,425],[320,659],[371,351],[-403,346],[-696,-178]].map((p,i)=>({id:'l'+i,name:'Lookout '+(i+1),x:p[0],z:p[1],kind:'lookout',why:'7-stud rock steps, a vantage point'}))
+];
+const V={
+ A:{name:'A · One buff per place',rec:true,pitch:'Each kind of place always gives the same buff, so players learn the map: the peak heals big, mesa tops give speed, the deep swamp gives a shield, lookouts heal a little.',
+   pro:['Easy to learn and plan around','Ties each biome to a role','Fights happen over known spots'],con:['Same every match','The peak heal may decide close fights'],
+   buff:k=>({peak:['heal','Big heal 50 %',60],mesa:['speed','Speed +30 % · 10 s',45],swamp:['shield','Shield · 4 s',60],lookout:['heal','Small heal 20 %',45]})[k]},
+ B:{name:'B · Random orb',pitch:'Every spot spawns an orb with a random buff. Colour shows which one, so you see from afar whether it is worth the climb.',
+   pro:['Different every time','Players check spots often'],con:['Harder to plan','A lucky roll can swing a fight'],
+   buff:k=>['rand',k==='peak'?'Random · stronger roll':'Random: heal / speed / shield',k==='peak'?60:45]},
+ C:{name:'C · Charge totem',pitch:'No orb to grab: stand on the spot alone for 3 s to charge it. An enemy stepping in pauses the charge, like a tiny Hardpoint.',
+   pro:['Real risk: you stand still in the open','Uses the Hardpoint habit players already have'],con:['Slower, fewer pickups per match','Needs a charge ring and timer on screen'],
+   buff:k=>({peak:['heal','Big heal 50 % (charge 3 s)',60],mesa:['speed','Speed +30 % · 10 s (charge 3 s)',45],swamp:['shield','Shield · 4 s (charge 3 s)',60],lookout:['heal','Small heal 20 % (charge 3 s)',45]})[k]},
+};
+let cur='A',sel='peak';
+const $=id=>document.getElementById(id);
+function wedgePath(a0,a1,r){const p=a=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M0 0L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z`}
+function drawMap(){
+ const v=V[cur];let s=`<circle r="950" fill="#0e3a52"/>`;
+ s+=WEDGES.map(w=>`<path d="${wedgePath(w[1],w[2],900)}" fill="${w[3]}" opacity=".55"/>`).join('');
+ s+=`<circle r="170" fill="#7d7f80" opacity=".9"/><circle r="40" fill="#a9abac"/>`;
+ s+=WEDGES.map(w=>{const a=(w[1]+w[2])/2*Math.PI/180;return `<text x="${Math.cos(a)*640}" y="${Math.sin(a)*640}" fill="#e8f1f5" font-size="46" font-family="Chakra Petch" text-anchor="middle" opacity=".85">${w[0]}</text>`}).join('');
+ s+=POINTS.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="34" fill="none" stroke="#fff" stroke-width="7" opacity=".8"/>`).join('');
+ s+=SPOTS.map(sp=>{const b=v.buff(sp.kind),c=C[b[0]],r=sp.kind==='lookout'?26:sp.kind==='peak'?44:34,on=sp.id===sel;
+   return `<g class="spot" tabindex="0" role="button" aria-label="${sp.name}" data-id="${sp.id}"><rect x="${sp.x-r}" y="${sp.z-r}" width="${r*2}" height="${r*2}" transform="rotate(45 ${sp.x} ${sp.z})" fill="${c}" stroke="${on?'#fff':'#07131c'}" stroke-width="${on?12:6}"/></g>`}).join('');
+ $('map').innerHTML=s;
+ $('map').querySelectorAll('.spot').forEach(g=>{const f=()=>{sel=g.dataset.id;render()};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
+}
+function render(){
+ const v=V[cur];
+ $('tabs').innerHTML=Object.keys(V).map(k=>`<button aria-pressed="${k===cur}" data-k="${k}">${V[k].name}${V[k].rec?'<span class="tag">Recommended</span>':''}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;render()});
+ $('pitch').innerHTML=`<h3>${v.name}</h3><p class="pitch">${v.pitch}</p><div class="two" style="margin-top:8px"><ul class="pro">${v.pro.map(x=>`<li>${x}</li>`).join('')}</ul><ul class="con">${v.con.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+ const sp=SPOTS.find(s=>s.id===sel),b=v.buff(sp.kind);
+ $('detail').innerHTML=`<h3>${sp.name}</h3><p><span class="dot" style="background:${C[b[0]]}"></span><b>${b[1]}</b></p><p class="note" style="margin-top:4px">Respawn ${b[2]} s · why risky: ${sp.why}</p>`;
+ drawMap();drawScene(b,sp);
+}
+function drawScene(b,sp){
+ const c=C[b[0]];
+ const label=b[0]==='rand'?'MYSTERY ORB':b[1].toUpperCase();
+ $('scene').style.setProperty('--c',c);
+ $('scene').innerHTML=`<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa7e8"/><stop offset="1" stop-color="#bfe3f5"/></linearGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+ <rect width="640" height="360" fill="url(#sky)"/>
+ <path d="M0 250 L120 200 L210 230 L330 170 L470 225 L640 190 L640 360 L0 360Z" fill="#8fa3ad" opacity=".6"/>
+ ${sp.kind==='peak'?'<path d="M140 360 L250 150 L390 150 L520 360Z" fill="#7d7f80"/><path d="M250 150 L390 150 L370 170 L270 170Z" fill="#a9abac"/>':
+   sp.kind==='mesa'?'<path d="M90 360 L150 210 L490 210 L560 360Z" fill="#b0623a"/><path d="M150 210 L490 210 L470 228 L170 228Z" fill="#c98a5a"/><path d="M120 290 L520 290" stroke="#944f2e" stroke-width="8"/>':
+   sp.kind==='swamp'?'<rect y="250" width="640" height="110" fill="#5f6a4a"/><ellipse cx="320" cy="300" rx="220" ry="34" fill="#3e8fbf" opacity=".6"/><path d="M80 250 L100 150 L120 250 M520 250 L540 140 L560 250" stroke="#6b5a3e" stroke-width="8"/><ellipse cx="100" cy="140" rx="60" ry="22" fill="#4e7a3a"/><ellipse cx="540" cy="130" rx="64" ry="22" fill="#4e7a3a"/>':
+   '<rect y="250" width="640" height="110" fill="#4f7a45"/><path d="M200 360 L220 250 L420 250 L440 360Z" fill="#8f938a"/><path d="M250 250 L265 190 L375 190 L390 250Z" fill="#70746c"/><path d="M290 190 L300 140 L345 140 L355 190Z" fill="#8f938a"/>'}
+ <rect x="305" y="0" width="30" height="${sp.kind==='peak'?150:sp.kind==='mesa'?210:sp.kind==='swamp'?260:140}" fill="url(#beam)"/>
+ <g class="orb"><circle cx="320" cy="${sp.kind==='peak'?118:sp.kind==='mesa'?178:sp.kind==='swamp'?228:108}" r="34" fill="url(#glow)"/>
+ <path transform="translate(320 ${sp.kind==='peak'?118:sp.kind==='mesa'?178:sp.kind==='swamp'?228:108})" d="M0 -16 L14 -8 L14 8 L0 16 L-14 8 L-14 -8Z" fill="${c}" stroke="#fff" stroke-width="3"/></g>
+ </svg>
+ <div class="toast">${label}<small>picked up · ${sp.name}</small></div>
+ <div class="bar"><span>${b[0]==='speed'?'⏵ 10 s':b[0]==='shield'?'⛨ 4 s':b[0]==='rand'?'? rolled':'+ HP'}</span></div>`;
+}
+render();
+}
+</script>
