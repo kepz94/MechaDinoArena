@@ -5,7 +5,8 @@
 --   * "peak"    Titan Peak top: the ground under (0, 0)                                  -> heal BIG_HEAL (0.5) of MaxHealth, respawn 60 s
 --   * "mesa"    the ground under each MESA_TOPS point (island_v4_generator 1.1 MESA_TABLES, the 3 highest: (560, 330),
 --               (450, 560), (286, 165)), used only when that ground is a "Mesa" part      -> speed x SPEED_MUL (1.3) for SPEED_TIME (10) s, 45 s
---   * "swamp"   the ground under SWAMP (-600, -250) (the Grand Mangrove)                  -> shield for SHIELD_TIME (4) s, 60 s
+--   * "swamp"   next to SWAMP (-600, -250) (the Grand Mangrove): the first clear point on 18 / 26 / 34-stud rings
+--               (no collidable Trees / Rocks part within 7 studs)                         -> shield for SHIELD_TIME (4) s, 60 s
 --   * "lookout" each Rocks "Lookout_<n>_*" group (island_v4_look 1.2): the top centre of its highest level collidable part
 --                                                                                         -> heal SMALL_HEAL (0.2) of MaxHealth, 45 s
 -- Pickup look (folder DinoIsland.Pickups, all CanCollide / CanQuery / CanTouch false, so no ray, overlap, bot or climb sees
@@ -84,8 +85,27 @@ do
 		local h = groundAt(p.X, p.Z)
 		if h and h.Instance.Name == "Mesa" then addSpot("mesa", h.Position, KINDS.mesa.name) end
 	end
-	local s = groundAt(SWAMP.X, SWAMP.Z)
-	if s then addSpot("swamp", s.Position, KINDS.swamp.name) end
+	-- 1.0 (Studio 2026-12-15: the point itself is the Grand Mangrove's trunk and roots, a dino stopped 7.4 studs from the orb):
+	-- the first point on rings of 18 / 26 / 34 studs (12 directions) with no collidable Trees / Rocks part within CLEAR_R (7)
+	local CLEAR_R = 7
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = {island:FindFirstChild("Trees"), island:FindFirstChild("Rocks")}
+	local found
+	for _, r in ipairs({18, 26, 34}) do
+		for k = 0, 11 do
+			local a = k * math.pi / 6
+			local h = groundAt(SWAMP.X + math.cos(a) * r, SWAMP.Z + math.sin(a) * r)
+			if h then
+				local hits = workspace:GetPartBoundsInRadius(h.Position + Vector3.new(0, 4, 0), CLEAR_R, op)
+				local blocked = false
+				for _, p in ipairs(hits) do if p.CanCollide then blocked = true break end end
+				if not blocked then found = h.Position break end
+			end
+		end
+		if found then break end
+	end
+	if found then addSpot("swamp", found, KINDS.swamp.name) end
 	local rocks = island:FindFirstChild("Rocks")
 	local best = {}
 	for _, p in ipairs(rocks and rocks:GetChildren() or {}) do
