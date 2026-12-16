@@ -25,12 +25,26 @@
 --   Every take writes character PickupLastKind ("heal" / "speed" / "shield"), PickupLastAmount (healed HP, whole, or the
 --   seconds), PickupLastSpot (spot name) and, last, PickupLastAt (server time; PickupToast 1.0 shows it).
 -- Switch: script attribute PickupsEnabled (default true, read every tick: false = every pickup hidden, nothing taken).
+-- 1.1 (Kepu 2026-12-15 20:38 "Yes" on docs/reference/island_v4/gen/pickup_preview_v0.1.mp4): AI textured look. When script
+--   attribute PickupLookV2 (default true, read once at start) is on and ServerStorage.IslandMeshTemplates has CellHeal /
+--   CellSpeed / CellShield (MeshParts, Roblox AI generate_mesh), each spot also gets, in DinoIsland.Pickups (all CanCollide /
+--   CanQuery / CanTouch false, CastShadow false):
+--   * "PickupCell": the buff's cell, scaled to CELL_H (3.6) tall, at the orb centre; attribute PickupCellPos (its resting
+--     centre) so PickupFX 1.1 spins and bobs it on each client (smooth; the server does not move it). In it: a PointLight
+--     (range 16, brightness 3) and an Attachment with ParticleEmitters "PickupHalo" (glow texture, size 5 -> 7, rate 6) and
+--     "PickupSparks" (spark texture, rising 2-4 studs/s, rate 8).
+--   * "PickupBase": an invisible 1-stud part 0.6 over the spot with ParticleEmitter "PickupGroundRing" (ring texture, flat,
+--     1 -> 7 studs, rate 1.2) and a textured Beam "PickupSkyBeam" (streak texture, 70 studs up, width 2 -> 0.6, fading).
+--   Textures: images uploaded to Kepu's account 2026-12-15 (assets/fx): glow 95628679908516, spark 85866237771263, ring
+--   111337201576645, streak 81548375300058. The 1.0 orb and beam are still built (same names and attributes) but stay
+--   Transparency 1, light off. setShown shows / hides the cell, its light, emitters and beam the same way as 1.0's orb.
+--   Off (or a template missing) = 1.0 look exactly. Diagnostic PickupLook ("v2" / "v1" / "v1 noTemplates").
 -- Diagnostics: script PickupServerVersion, PickupServerState ("running" / "disabled" / "noIsland" / "oldMap"), PickupSpots
 --   ("peak 1 · mesa n · swamp 1 · lookout n"), PickupTakes (count).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local TICK = 0.1
 local BIG_HEAL, SMALL_HEAL = 0.5, 0.2
 local SPEED_MUL, SPEED_TIME, SHIELD_TIME = 1.3, 10, 4
@@ -158,8 +172,102 @@ for i, s in ipairs(spots) do
 	s.beam = decorPart("PickupBeam", Enum.PartType.Block, Vector3.new(0.8, BEAM_H, 0.8), CFrame.new(s.pos + Vector3.new(0, BEAM_H / 2 + 2, 0)), c, 0.55)
 end
 
+-- 1.1 AI textured look (see the header)
+if script:GetAttribute("PickupLookV2") == nil then script:SetAttribute("PickupLookV2", true) end
+local CELL_H = 3.6
+local TEX = {glow = "rbxassetid://95628679908516", spark = "rbxassetid://85866237771263", ring = "rbxassetid://111337201576645",
+	streak = "rbxassetid://81548375300058"}
+local CELL_TEMPLATE = {heal = "CellHeal", speed = "CellSpeed", shield = "CellShield"}
+do
+	local T = game:GetService("ServerStorage"):FindFirstChild("IslandMeshTemplates")
+	local ok = T ~= nil
+	for _, n in pairs(CELL_TEMPLATE) do
+		local t = T and T:FindFirstChild(n)
+		if not (t and t:IsA("MeshPart")) then ok = false end
+	end
+	if script:GetAttribute("PickupLookV2") == false then
+		script:SetAttribute("PickupLook", "v1")
+	elseif not ok then
+		script:SetAttribute("PickupLook", "v1 noTemplates")
+	else
+		script:SetAttribute("PickupLook", "v2")
+		local function seq(a, b) return NumberSequence.new(a, b) end
+		local function emitter(name, parent, props)
+			local e = Instance.new("ParticleEmitter")
+			e.Name = name
+			e.LightEmission = 1
+			for k, v in pairs(props) do e[k] = v end
+			e.Parent = parent
+			return e
+		end
+		for _, s in ipairs(spots) do
+			local c = COLOURS[KINDS[s.kind].buff]
+			local cell = T[CELL_TEMPLATE[KINDS[s.kind].buff]]:Clone()
+			cell.Name = "PickupCell"
+			cell.Size *= CELL_H / cell.Size.Y
+			cell.CFrame = CFrame.new(s.pos)
+			cell.Anchored = true
+			cell.CanCollide, cell.CanQuery, cell.CanTouch = false, false, false
+			cell.CastShadow = false
+			cell:SetAttribute("PickupCellPos", s.pos)
+			cell:SetAttribute("PickupBuff", KINDS[s.kind].buff)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = c, 16, 3
+			light.Parent = cell
+			local a = Instance.new("Attachment")
+			a.Parent = cell
+			local halo = emitter("PickupHalo", a, {Texture = TEX.glow, Color = ColorSequence.new(c), Size = seq(5, 7),
+				Transparency = seq(0.6, 1), Lifetime = NumberRange.new(0.8), Rate = 6, Speed = NumberRange.new(0), LockedToPart = true})
+			local sparks = emitter("PickupSparks", a, {Texture = TEX.spark, Color = ColorSequence.new(c), Size = seq(0.5, 0),
+				Lifetime = NumberRange.new(1, 1.6), Rate = 8, Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(25, 25),
+				EmissionDirection = Enum.NormalId.Top, Shape = Enum.ParticleEmitterShape.Cylinder,
+				ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward})
+			cell.Parent = folder
+			local base = Instance.new("Part")
+			base.Name = "PickupBase"
+			base.Size = Vector3.new(1, 1, 1)
+			base.CFrame = CFrame.new(s.base + Vector3.new(0, 0.6, 0))
+			base.Transparency = 1
+			base.Anchored = true
+			base.CanCollide, base.CanQuery, base.CanTouch = false, false, false
+			base.CastShadow = false
+			local ab = Instance.new("Attachment")
+			ab.Parent = base
+			local ring = emitter("PickupGroundRing", ab, {Texture = TEX.ring, Color = ColorSequence.new(c),
+				Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Top,
+				Speed = NumberRange.new(0.01), Size = seq(1, 7), Transparency = seq(0.3, 1), Lifetime = NumberRange.new(1.4), Rate = 1.2})
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, BEAM_H, 0)
+			top.Parent = base
+			local bm = Instance.new("Beam")
+			bm.Name = "PickupSkyBeam"
+			bm.Attachment0, bm.Attachment1 = ab, top
+			bm.Texture = TEX.streak
+			bm.TextureMode = Enum.TextureMode.Stretch
+			bm.Color = ColorSequence.new(c)
+			bm.LightEmission = 1
+			bm.Width0, bm.Width1 = 2, 0.6
+			bm.FaceCamera = true
+			bm.Transparency = NumberSequence.new(0.2, 1)
+			bm.Parent = base
+			base.Parent = folder
+			s.v2 = {cell = cell, light = light, fx = {halo, sparks, ring}, beam = bm}
+		end
+	end
+end
+
 local function setShown(s, on)
 	s.shown = on
+	if s.v2 then
+		-- 1.1: the 1.0 orb / beam stay hidden; the cell look shows instead
+		s.orb.Transparency, s.beam.Transparency = 1, 1
+		s.light.Enabled = false
+		s.v2.cell.Transparency = on and 0 or 1
+		s.v2.light.Enabled = on
+		for _, e in ipairs(s.v2.fx) do e.Enabled = on end
+		s.v2.beam.Enabled = on
+		return
+	end
 	s.orb.Transparency = on and 0 or 1
 	s.beam.Transparency = on and 0.55 or 1
 	s.light.Enabled = on

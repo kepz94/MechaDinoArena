@@ -1,6 +1,6 @@
 {
 	"attributes": {
 		"SprintTestMudEnabled": false,
-		"SprintTestPickupEnabled": false
+		"SprintTestPickupEnabled": true
 	}
 }

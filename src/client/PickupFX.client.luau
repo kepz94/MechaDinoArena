@@ -17,12 +17,27 @@
 --            side by side along the camera's right, rising 8 studs and fading.
 --   A newer take replaces the aura. Everything is removed at the buff end, on the character's removal or death.
 -- Colours: heal 5FD38A, speed FFD23C, shield 58B8FF (PickupServer COLOURS).
+-- 1.1 (Kepu 2026-12-15 20:38 "Yes" on docs/reference/island_v4/gen/pickup_preview_v0.1.mp4): textured particles. When script
+--   attribute PickupFXTextured (default true, read at each take) is on, burst and aura are ParticleEmitters with the textures
+--   uploaded 2026-12-15 (assets/fx: glow 95628679908516, spark 85866237771263, ring 111337201576645, streak 81548375300058,
+--   plus 83439742335474, hex 71709573112271) instead of the 1.0 Neon parts / Trail / bubble:
+--   * burst: an anchored invisible part at the HumanoidRootPart emitting once: a colour flash (glow 2 -> 16, 0.35 s), a white
+--     core (glow 1 -> 7, 0.2 s), a flat shock ring (ring 3 -> 26, 0.5 s, lying flat), 30 sparks out (18-30 studs/s, drag 4);
+--     plus the 1.0 Highlight flash. The part goes after 2 s.
+--   * aura: one anchored invisible "PickupAuraShell" in Workspace, the dino's bounding box x 1.15, moved onto the box every
+--     frame (nothing goes into the character), with one emitter: speed = streaks flying backwards (rate 45, 0.3-0.45 s);
+--     shield = hex tiles on the shell's surface (sphere shape, locked to it, rate 90); heal = plus signs rising from the box
+--     (rate 28, 0.9-1.2 s). Same timing as 1.0 (buff end / HEAL_T, a newer take, death or removal end it); the emitter stops
+--     and the shell goes 1.5 s later so the last particles fade.
+--   Off = 1.0 exactly.
+--   Cells (PickupServer 1.1 "PickupCell" with attribute PickupCellPos): every frame each visible cell is spun (1.5 rad/s) and
+--   bobbed (0.4 studs, 2 rad/s) around PickupCellPos on this client. Switch: PickupCellSpin (default true).
 -- Switch: script attribute PickupFXEnabled (default true, read at each take). Diagnostic: script PickupFXPlayed (count).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local BURST_T, RING_T, HEAL_T = 0.45, 0.6, 1.2
 local COLOURS = {heal = Color3.fromHex("5FD38A"), speed = Color3.fromHex("FFD23C"), shield = Color3.fromHex("58B8FF")}
 script:SetAttribute("PickupFXVersion", VERSION)
@@ -161,6 +176,95 @@ local function healAura(char, c)
 	return function() for _, b in ipairs(parts) do b:Destroy() end end
 end
 
+-- 1.1 textured particles ------------------------------------------------------------------------------------------------
+if script:GetAttribute("PickupFXTextured") == nil then script:SetAttribute("PickupFXTextured", true) end
+if script:GetAttribute("PickupCellSpin") == nil then script:SetAttribute("PickupCellSpin", true) end
+local TEX = {glow = "rbxassetid://95628679908516", spark = "rbxassetid://85866237771263", ring = "rbxassetid://111337201576645",
+	streak = "rbxassetid://81548375300058", plus = "rbxassetid://83439742335474", hex = "rbxassetid://71709573112271"}
+local function seq(a, b) return NumberSequence.new(a, b) end
+local function emitter(parent, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.LightEmission = 1
+	for k, v in pairs(props) do e[k] = v end
+	e.Parent = parent
+	return e
+end
+
+local function burstTextured(char, root, c)
+	local p = fxPart("PickupBurstFX", Vector3.new(1, 1, 1), root.CFrame, c, nil, 1)
+	local a = Instance.new("Attachment")
+	a.Parent = p
+	emitter(a, {Texture = TEX.glow, Color = ColorSequence.new(c), Size = seq(2, 16), Transparency = seq(0, 1),
+		Lifetime = NumberRange.new(0.35), Speed = NumberRange.new(0)}):Emit(1)
+	emitter(a, {Texture = TEX.glow, Color = ColorSequence.new(Color3.new(1, 1, 1)), Size = seq(1, 7), Transparency = seq(0, 1),
+		Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0)}):Emit(1)
+	emitter(a, {Texture = TEX.ring, Color = ColorSequence.new(c), Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+		EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(0.01), Size = seq(3, 26), Transparency = seq(0, 1),
+		Lifetime = NumberRange.new(0.5)}):Emit(1)
+	emitter(a, {Texture = TEX.spark, Color = ColorSequence.new(c), Size = seq(0.8, 0), Lifetime = NumberRange.new(0.5, 0.8),
+		Speed = NumberRange.new(18, 30), SpreadAngle = Vector2.new(180, 180), Drag = 4}):Emit(30)
+	local hl = Instance.new("Highlight")
+	hl.Name = "PickupFlash"
+	hl.FillColor, hl.OutlineColor = c, c
+	hl.FillTransparency, hl.OutlineTransparency = 0.35, 0.2
+	hl.Adornee = char
+	hl.Parent = workspace
+	TweenService:Create(hl, TweenInfo.new(0.35), {FillTransparency = 1, OutlineTransparency = 1}):Play()
+	task.delay(0.4, function() hl:Destroy() end)
+	task.delay(2, function() p:Destroy() end)
+end
+
+local function auraTextured(char, kind, c)
+	local shell = fxPart("PickupAuraShell", Vector3.new(1, 1, 1), CFrame.new(), c, nil, 1)
+	local function place()
+		if not char.Parent then return end
+		local cf, size = char:GetBoundingBox()
+		shell.Size = size * 1.15
+		shell.CFrame = cf
+	end
+	place()
+	local e
+	if kind == "speed" then
+		e = emitter(shell, {Texture = TEX.streak, Color = ColorSequence.new(c), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			EmissionDirection = Enum.NormalId.Back, Speed = NumberRange.new(6, 10), Size = seq(1.4, 0.4), Transparency = seq(0.2, 1),
+			Lifetime = NumberRange.new(0.3, 0.45), Rate = 45, Shape = Enum.ParticleEmitterShape.Box})
+	elseif kind == "shield" then
+		e = emitter(shell, {Texture = TEX.hex, Color = ColorSequence.new(c), Shape = Enum.ParticleEmitterShape.Sphere,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, LockedToPart = true, Speed = NumberRange.new(0), Size = seq(1.6, 1.2),
+			Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35),
+				NumberSequenceKeypoint.new(1, 1)}), Lifetime = NumberRange.new(0.5), Rate = 90})
+	else
+		e = emitter(shell, {Texture = TEX.plus, Color = ColorSequence.new(c), Shape = Enum.ParticleEmitterShape.Box,
+			EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(4, 7), Size = seq(1.2, 0.6), Transparency = seq(0, 1),
+			Lifetime = NumberRange.new(0.9, 1.2), Rate = 28, Acceleration = Vector3.new(0, 2, 0)})
+	end
+	local conn = RunService.RenderStepped:Connect(place)
+	return function()
+		e.Enabled = false
+		task.delay(1.5, function()
+			conn:Disconnect()
+			shell:Destroy()
+		end)
+	end
+end
+
+-- cells spin + bob on this client (PickupServer 1.1 does not move them)
+local spinT0 = os.clock()
+RunService.RenderStepped:Connect(function()
+	if script:GetAttribute("PickupCellSpin") == false then return end
+	local isl = workspace:FindFirstChild("DinoIsland")
+	local f = isl and isl:FindFirstChild("Pickups")
+	if not f then return end
+	local t = os.clock() - spinT0
+	for _, cell in ipairs(f:GetChildren()) do
+		local pos = cell.Name == "PickupCell" and cell:GetAttribute("PickupCellPos")
+		if pos and cell.Transparency < 1 then
+			cell.CFrame = CFrame.new(pos + Vector3.new(0, math.sin(t * 2) * 0.4, 0)) * CFrame.Angles(0, t * 1.5, 0)
+		end
+	end
+end)
+
 local function onTake(char)
 	if script:GetAttribute("PickupFXEnabled") == false then return end
 	local kind = char:GetAttribute("PickupLastKind")
@@ -168,16 +272,29 @@ local function onTake(char)
 	local root = char:FindFirstChild("HumanoidRootPart")
 	if not (c and root) then return end
 	script:SetAttribute("PickupFXPlayed", (script:GetAttribute("PickupFXPlayed") or 0) + 1)
-	burst(char, root, c)
 	stopAura(char)
 	local stop, untilT
-	if kind == "speed" then
+	if script:GetAttribute("PickupFXTextured") ~= false then
+		-- 1.1
+		burstTextured(char, root, c)
+		if kind == "speed" then
+			untilT = tonumber(char:GetAttribute("PickupSpeedUntil")) or now()
+		elseif kind == "shield" then
+			untilT = tonumber(char:GetAttribute("PickupShieldUntil")) or now()
+		else
+			untilT = now() + HEAL_T
+		end
+		stop = auraTextured(char, kind, c)
+	elseif kind == "speed" then
+		burst(char, root, c)
 		untilT = tonumber(char:GetAttribute("PickupSpeedUntil")) or now()
 		stop = speedAura(char, root, c, untilT)
 	elseif kind == "shield" then
+		burst(char, root, c)
 		untilT = tonumber(char:GetAttribute("PickupShieldUntil")) or now()
 		stop = shieldAura(char, c)
 	else
+		burst(char, root, c)
 		untilT = now() + HEAL_T
 		stop = healAura(char, c)
 	end
