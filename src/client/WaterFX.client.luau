@@ -1,4 +1,4 @@
--- WaterFX v1.0 (Mecha Dino Arena) — moving water look on the island (Kepu 2026-12-15 "Moving water look (Recommended)":
+-- WaterFX v1.1 (Mecha Dino Arena) — moving water look on the island (Kepu 2026-12-15 "Moving water look (Recommended)":
 -- "Animated ripples and shine on the same water parts; nothing about swimming changes").
 -- Client only, looks only: on this client, every Workspace.DinoIsland.Ground part named "Water" or "WadeWater" gets two
 -- Texture objects "WaterFX_A" / "WaterFX_B" on its Top face with the caustic image WATER_TEX (assets/fx/water_caustic.png,
@@ -10,10 +10,14 @@
 -- arrive and leave: the Ground folder is scanned again every RESCAN (2) s for undressed water parts, and layers whose part
 -- has gone are dropped.
 -- Switch: script attribute WaterFXEnabled (default true, read each update: false = textures removed, nothing runs).
--- Diagnostics: WaterFXVersion, WaterFXParts (parts dressed).
+-- 1.1 (Kepu 2026-12-16 "None on phones", iPhone 17e performance): on a phone / tablet (UserInputService.TouchEnabled and
+--   not MouseEnabled, read each update) the water is left plain: no textures, nothing updated. Switch WaterFXPhone (default
+--   false; true = phones get the same two layers as PC). PC / mouse devices unchanged.
+-- Diagnostics: WaterFXVersion, WaterFXParts (parts dressed), WaterFXDevice ("phone" / "pc").
 local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local WATER_TEX = "rbxassetid://107147752600900"
 local NAMES = {Water = true, WadeWater = true}
 local LAYER_A, LAYER_B = 26, 41
@@ -25,6 +29,7 @@ local RESCAN = 2
 
 script:SetAttribute("WaterFXVersion", VERSION)
 if script:GetAttribute("WaterFXEnabled") == nil then script:SetAttribute("WaterFXEnabled", true) end
+if script:GetAttribute("WaterFXPhone") == nil then script:SetAttribute("WaterFXPhone", false) end
 
 local layers = {} -- {texA, texB, base offset}
 local dressed = false
@@ -71,7 +76,9 @@ RunService.Heartbeat:Connect(function(dt)
 	acc += dt
 	if acc < 1 / UPDATE_HZ then return end
 	acc = 0
-	local on = script:GetAttribute("WaterFXEnabled") ~= false
+	local phone = UIS.TouchEnabled and not UIS.MouseEnabled
+	script:SetAttribute("WaterFXDevice", phone and "phone" or "pc")
+	local on = script:GetAttribute("WaterFXEnabled") ~= false and (not phone or script:GetAttribute("WaterFXPhone") == true)
 	if not on then
 		if dressed then
 			undress()
