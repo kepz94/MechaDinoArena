@@ -531,6 +531,18 @@ named `Look` (CylinderMesh / SpecialMesh) on existing parts change only how they
 
 ReplicatedStorage attribute IslandMapVersion = "4.2". Whole island 24 769 BaseParts in Edit (limit 25 000, Kepu 2026-12-15).
 
+### Island 4.3 (island_v4_look 1.2 + BiomeMood 1.0)
+- `DinoIsland.Landmarks`: decoration BaseParts (Horn, Stump, Hoodoo, Gate, Vine, Bone), CanCollide / CanQuery / CanTouch false.
+- `Rocks.Lookout_<n>_*`: collidable climbable rock tiers / arch / log ramps (CustomPhysicalProperties = Plastic's). Names no script reads.
+- Ground parts (not Water / Seabed / WadeWater): biome Material, smooth faces, CustomPhysicalProperties = Plastic's.
+- IslandVersion "4.3", IslandLookVersion "1.2"; ReplicatedStorage IslandMapVersion "4.3".
+
+| Attribute (BiomeMood LocalScript, StarterPlayerScripts) | Value | Meaning |
+|---|---|---|
+| BiomeMoodEnabled | true | false = the place's own Lighting look |
+| BiomeMoodVersion | "1.0" | Script version |
+| BiomeMoodNow | biome name / "none" | Mood applied on this client |
+
 ReplicatedStorage `IslandMapVersion` "4.0" (set by the installer): EggLoader 1.11 (`EggLoaderWheelMapEnabled`, default true) draws
 the wheel on the briefing map; PracticeLobby 1.10 reads "HARDPOINT · BIOME WHEEL". HardpointServer diagnostic `HardpointLayout`
 ("B" / "C").

@@ -1,4 +1,4 @@
--- island_v4_look v1.1 (Mecha Dino Arena) — Island 4.2 "look pass" for the 4.1 island (Kepu 2026-12-15 16:12 "Better models",
+-- island_v4_look v1.2 (Mecha Dino Arena) — Island 4.2 "look pass" for the 4.1 island (Kepu 2026-12-15 16:12 "Better models",
 -- 16:25 "This map needs more work. Keep making it better").
 -- Rule: every collision / query / climb shape stays EXACTLY as island_v4_install 1.1 built it. This pass adds no part and moves no
 -- part's box: it only adds a mesh child (CylinderMesh / SpecialMesh) to change how a part is drawn, and sets Color.
@@ -22,9 +22,25 @@
 --     pads in the swamp, cacti by mesa boulders, flowers in meadows, driftwood on beaches. Clusters at the base of big plants
 --     (gamedeveloper.com "Art tips for building forests"); none on Path ground, near a Hardpoint point or near the spawn.
 --     Deterministic (fixed seed, trees sorted by name) and capped by L.PART_LIMIT for the whole island.
+-- 1.2 (Kepu 2026-12-15 17:11 "what else could be improved", picks "Point landmarks + biome mood", "Smooth ground + materials",
+--   "More high ground", "Gameplay reasons"; this file does the first three on the map side, BiomeMood.client does the mood):
+--   * L.groundLook: Ground parts get smooth faces and a biome Material (Grass / Snow / Sand / Sandstone / Slate / Mud / Pebble /
+--     Ground) with CustomPhysicalProperties = Plastic's own (density 0.7, friction 0.3, elasticity 0.5), so walking, sliding
+--     and knockback stay as 1.1. Scripts only compare FloorMaterial with Air and ray hits with Water (grep 2026-12-15), so a
+--     new material changes no rule. Water / LakeWater / Seabed / WadeWater keep everything.
+--   * L.landmarks: one decoration landmark per Hardpoint point (LAYOUT_C, HardpointRules 1.4), 58 studs from its centre on
+--     the side facing Titan Peak, in DinoIsland.Landmarks (BaseParts, CanCollide / CanQuery / CanTouch false), so a point
+--     can be told from far away (Epic "Level design best practices": landmarks / distinct POIs). Frost Horns: two ice horns;
+--     Redwood Giants: a hollow giant stump; Red Mesa: a balanced-rock hoodoo; Fern Jungle: a vine-hung stone gate; Mangrove
+--     Swamp: a dino ribcage.
+--   * L.highGround: 8 climbable vantage pieces in Rocks (collidable like boulders; names Lookout_n_*, no script reads them):
+--     stepped rock lookouts (tiers 7 / 14 / 21 studs, every step <= 7 so every dino jumps it: ledge test 2026-12-15 cleared
+--     14), a mesa rock arch, and fallen-log ramps onto a rock (log top slope ~15 deg). Spots from island_v4_generator data:
+--     flat (range <= 2) one-biome ground, >= 110 studs from a point, >= 320 from the spawn, >= 30 from trees / rocks.
 -- Usage (Studio Edit, plugin context): local L = <this chunk>; L.dressIsland(workspace.DinoIsland); L.plantIsland(workspace.DinoIsland)
+--   then (1.2) L.groundLook(island); L.landmarks(island); L.highGround(island)
 local L = {}
-L.VERSION = "1.1"
+L.VERSION = "1.2"
 L.PART_LIMIT = 25000 -- whole DinoIsland BaseParts (Kepu 2026-12-15, was 22000)
 
 local H = function(n) return Color3.fromHex(n) end
@@ -503,6 +519,221 @@ function L.plantIsland(island)
 	for k, v in pairs(made) do table.insert(s, k .. "=" .. v) end
 	table.sort(s)
 	return ("decor parts %d (%s), island parts %d / %d"):format(#f:GetChildren(), table.concat(s, " "), used + #f:GetChildren(), L.PART_LIMIT)
+end
+
+---------------------------------------------------------------- 1.2 ground materials
+local GROUND_MAT = {
+	Grass = Enum.Material.Grass, Meadow = Enum.Material.Grass, Snow = Enum.Material.Snow, Sand = Enum.Material.Sand,
+	Shallows = Enum.Material.Sand, Mesa = Enum.Material.Sandstone, RockGround = Enum.Material.Slate, Mud = Enum.Material.Mud,
+	Creek = Enum.Material.Pebble, Path = Enum.Material.Ground,
+}
+local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
+
+function L.groundLook(island)
+	local n, skip = 0, 0
+	for i, p in ipairs(island.Ground:GetChildren()) do
+		local mat = p:IsA("BasePart") and GROUND_MAT[p.Name]
+		if mat then
+			p.CustomPhysicalProperties = PLASTIC_PHYS
+			p.Material = mat
+			for _, f in ipairs({"Top", "Bottom", "Front", "Back", "Left", "Right"}) do p[f .. "Surface"] = Enum.SurfaceType.Smooth end
+			n += 1
+		else
+			skip += 1
+		end
+		if i % 400 == 0 then task.wait() end
+	end
+	return ("ground look: %d parts, %d left as they are"):format(n, skip)
+end
+
+---------------------------------------------------------------- 1.2 point landmarks (decoration only)
+local LANDMARK_POINTS = {{"Frost Horns", 0, -380}, {"Redwood Giants", 330, -210}, {"Red Mesa", 240, 320}, {"Fern Jungle", -250, 300},
+	{"Mangrove Swamp", -360, -120}}
+local LM = {
+	ice = H("CFEAF7"), iceDeep = H("9FD0EA"), stump = H("6E3A22"), stumpIn = H("8A5A36"), moss = H("5E8B45"),
+	hoodoo = H("B0623A"), hoodooDark = H("8E4A2A"), hoodooCap = H("C98A5A"), stone = H("8F938A"), stoneDark = H("70746C"),
+	vine = H("3B7A33"), bone = H("E8E0C8"), boneDark = H("C9BFA3"),
+}
+
+local landmark = {}
+local LANDMARK_SCALE = {["Frost Horns"] = 1.5, ["Redwood Giants"] = 1.6, ["Red Mesa"] = 2.0, ["Fern Jungle"] = 1.5, ["Mangrove Swamp"] = 2.2}
+
+-- two curved horns of stacked, bending blocks
+landmark["Frost Horns"] = function(f, base)
+	for s = -1, 1, 2 do
+		local cf = base * CFrame.new(s * 9, 0, 0) * CFrame.Angles(0, 0, math.rad(-s * 6))
+		local w = 9
+		for k = 1, 5 do
+			local h = 10
+			decor(f, "Horn", "Part", Vector3.new(w, h + 1, w), cf * CFrame.new(0, h / 2, 0), k % 2 == 0 and LM.iceDeep or LM.ice)
+			cf = cf * CFrame.new(0, h, 0) * CFrame.Angles(0, 0, math.rad(s * 11))
+			w *= 0.78
+		end
+		decor(f, "Horn", "WedgePart", Vector3.new(w, 7, w), cf * CFrame.new(0, 3.5, 0), LM.ice)
+	end
+end
+
+-- a hollow giant stump: a ring of tall bark blocks around a lighter heart, mossy rim, buttress roots
+landmark["Redwood Giants"] = function(f, base)
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		local h = 20 + (k % 3) * 4
+		decor(f, "Stump", "Part", Vector3.new(9, h, 4), base * CFrame.Angles(0, a, 0) * CFrame.new(0, h / 2 - 1, -11), k % 2 == 0 and LM.stump or LM.stumpIn)
+	end
+	decor(f, "Stump", "Part", Vector3.new(20, 2, 20), base * CFrame.new(0, 14, 0), LM.stumpIn)
+	decor(f, "Stump", "Part", Vector3.new(26, 1, 26), base * CFrame.new(0, 20.5, 0) * CFrame.Angles(0, math.rad(22.5), 0), LM.moss).Transparency = 0.3
+end
+
+-- a balanced-rock hoodoo: a tapering column with a wide cap stone
+landmark["Red Mesa"] = function(f, base)
+	local y = 0
+	for k, s in ipairs({{16, 12}, {12, 12}, {9, 10}, {7, 8}}) do
+		decor(f, "Hoodoo", "Part", Vector3.new(s[1], s[2] + 1, s[1]), base * CFrame.new(0, y + s[2] / 2, 0) * CFrame.Angles(0, k * 0.4, 0),
+			k % 2 == 0 and LM.hoodooDark or LM.hoodoo)
+		y += s[2]
+	end
+	decor(f, "Hoodoo", "Part", Vector3.new(22, 7, 16), base * CFrame.new(1.5, y + 3, 0) * CFrame.Angles(0, 0.3, math.rad(6)), LM.hoodooCap)
+end
+
+-- a stone gate: two pillars, a lintel, hanging vines
+landmark["Fern Jungle"] = function(f, base)
+	for s = -1, 1, 2 do
+		decor(f, "Gate", "Part", Vector3.new(7, 30, 7), base * CFrame.new(s * 12, 15, 0), LM.stone)
+		decor(f, "Gate", "Part", Vector3.new(9, 3, 9), base * CFrame.new(s * 12, 1.5, 0), LM.stoneDark)
+	end
+	decor(f, "Gate", "Part", Vector3.new(36, 6, 9), base * CFrame.new(0, 33, 0), LM.stoneDark)
+	for k = -2, 2 do
+		local len = 8 + (k % 2) * 6
+		local p = decor(f, "Vine", "Part", Vector3.new(0.6, len, 0.6), base * CFrame.new(k * 5, 30 - len / 2, 4.6), LM.vine, false)
+		local m = Instance.new("CylinderMesh") m.Name = "Look" m.Parent = p
+	end
+end
+
+-- a dino ribcage: a spine with paired curved ribs
+landmark["Mangrove Swamp"] = function(f, base)
+	local L0 = 44
+	local spine = decor(f, "Bone", "Part", Vector3.new(3, L0, 3), base * CFrame.new(0, 17, 0) * CFrame.Angles(math.rad(90), 0, 0), LM.bone)
+	local m = Instance.new("CylinderMesh") m.Name = "Look" m.Parent = spine
+	for k = 0, 5 do
+		local z = -L0 / 2 + 5 + k * 7
+		local h = 17 - math.abs(k - 2.5) * 1.6
+		for s = -1, 1, 2 do
+			local rib = decor(f, "Bone", "Part", Vector3.new(1.6, h + 2, 1.6),
+				base * CFrame.new(s * 5, h / 2 + 0.5, z) * CFrame.Angles(0, 0, math.rad(s * 24)), k % 2 == 0 and LM.bone or LM.boneDark)
+			local mm = Instance.new("CylinderMesh") mm.Name = "Look" mm.Parent = rib
+		end
+	end
+end
+
+function L.landmarks(island)
+	local old = island:FindFirstChild("Landmarks")
+	if old then old:Destroy() end
+	local f = Instance.new("Folder")
+	f.Name = "Landmarks"
+	local out = {}
+	for _, pt in ipairs(LANDMARK_POINTS) do
+		local name, px, pz = pt[1], pt[2], pt[3]
+		local toPeak = Vector3.new(-px, 0, -pz).Unit
+		local at = Vector3.new(px, 0, pz) + toPeak * 58
+		local _, gy = groundAt(island, at.X, at.Z)
+		local base = CFrame.lookAt(Vector3.new(at.X, gy - 0.5, at.Z), Vector3.new(px, gy - 0.5, pz))
+		local tmp = Instance.new("Folder")
+		landmark[name](tmp, base)
+		-- scaled about the base after building (Studio look 2026-12-15: at 1x they did not read from across a biome)
+		local k = LANDMARK_SCALE[name] or 1
+		for _, p in ipairs(tmp:GetChildren()) do
+			local rel = base:ToObjectSpace(p.CFrame)
+			p.Size *= k
+			p.CFrame = base * CFrame.new(rel.Position * k) * (rel - rel.Position)
+		end
+		table.insert(out, ("%s %d x%.1f"):format(name, #tmp:GetChildren(), k))
+		for _, p in ipairs(tmp:GetChildren()) do p.Parent = f end
+		tmp:Destroy()
+	end
+	f.Parent = island
+	return "landmarks: " .. table.concat(out, ", ") .. (" (%d parts)"):format(#f:GetChildren())
+end
+
+---------------------------------------------------------------- 1.2 high ground (collidable, Rocks folder)
+-- {x, z, kind, palette}: from island_v4_generator 1.1 data (see the header)
+local HIGH_SPOTS = {
+	{178, -721, "lookout", "snow"}, {147, -439, "lookout", "snow"}, {487, -299, "logramp", "redwood"},
+	{82, 425, "arch", "mesa"}, {320, 659, "lookout", "mesa"}, {371, 351, "lookout", "mesa"},
+	{-403, 346, "lookout", "jungle"}, {-696, -178, "logramp", "swamp"},
+}
+local HG_PAL = {
+	snow = {H("A9B4BE"), H("8C98A3"), C.snow}, mesa = {H("B0623A"), H("944F2E"), H("C98A5A")},
+	jungle = {H("8F938A"), H("70746C"), H("5E8B45")}, redwood = {H("8A8D91"), H("6E7175"), H("5E8B45")},
+	swamp = {H("7A7D70"), H("5F6358"), H("5E8B45")},
+}
+
+local function solid(f, name, size, cf, color, mat)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.Slate
+	p.CustomPhysicalProperties = PLASTIC_PHYS
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch = true, true, false
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = f
+	return p
+end
+
+local high = {}
+
+-- three tiers stepping up 7 studs each, offset so they read as a natural stair of slabs
+function high.lookout(f, n, base, pal)
+	local tiers = {{30, 7, 0}, {21, 7, 5}, {13, 7, 9}}
+	local y = 0
+	for k, t in ipairs(tiers) do
+		solid(f, ("Lookout_%d_%d"):format(n, k), Vector3.new(t[1], t[2] + 1, t[1] * 0.85), base * CFrame.new(t[3], y + t[2] / 2 - 0.5, -t[3] * 0.4)
+			* CFrame.Angles(0, k * 0.25, 0), k % 2 == 1 and pal[1] or pal[2])
+		y += t[2]
+	end
+	local cap = decor(f, ("Lookout_%d_cap"):format(n), "Part", Vector3.new(11, 0.6, 9), base * CFrame.new(9, y + 0.6, -3.6) * CFrame.Angles(0, 0.75, 0), pal[3], false)
+	cap.Material = pal[3] == C.snow and Enum.Material.Snow or Enum.Material.Grass
+end
+
+-- a rock arch: two pillars and a lintel (top 25); a 7 / 14 step block beside one pillar gets a dino up
+function high.arch(f, n, base, pal)
+	solid(f, ("Lookout_%d_pillarA"):format(n), Vector3.new(9, 21, 9), base * CFrame.new(-13, 9.5, 0), pal[1])
+	solid(f, ("Lookout_%d_pillarB"):format(n), Vector3.new(9, 21, 9), base * CFrame.new(13, 9.5, 0), pal[2])
+	solid(f, ("Lookout_%d_lintel"):format(n), Vector3.new(36, 5, 11), base * CFrame.new(0, 22.5, 0) * CFrame.Angles(0, 0, math.rad(3)), pal[3])
+	solid(f, ("Lookout_%d_step1"):format(n), Vector3.new(12, 8, 12), base * CFrame.new(-25, 3.5, 0), pal[2])
+	solid(f, ("Lookout_%d_step2"):format(n), Vector3.new(9, 15, 9), base * CFrame.new(-20, 7, 7), pal[1])
+end
+
+-- a fallen giant log ramp: a rock (top 16) with a log leaning onto it from the ground
+function high.logramp(f, n, base, pal, island)
+	solid(f, ("Lookout_%d_rock"):format(n), Vector3.new(16, 17, 16), base * CFrame.new(0, 7.5, 0) * CFrame.Angles(0, 0.3, 0), pal[1])
+	local top = Vector3.new(0, 16, 6)
+	local a = (base * CFrame.new(top)).Position
+	local b = (base * CFrame.new(0, 0, 62)).Position
+	local _, fy = groundAt(island, b.X, b.Z)
+	b = Vector3.new(b.X, fy + 1.5, b.Z) -- the foot rests on the ground where it lands
+	local len = (a - b).Magnitude
+	local log = solid(f, ("Lookout_%d_log"):format(n), Vector3.new(6, len + 4, 6), CFrame.lookAt((a + b) / 2, a) * CFrame.Angles(math.rad(-90), 0, 0), C.bark, Enum.Material.Wood)
+	local m = Instance.new("CylinderMesh") m.Name = "Look" m.Parent = log
+	local moss = decor(f, ("Lookout_%d_moss"):format(n), "Part", Vector3.new(14, 0.6, 12), base * CFrame.new(0, 16.3, 0) * CFrame.Angles(0, 0.3, 0), pal[3], false)
+	moss.Material = Enum.Material.Grass
+end
+
+function L.highGround(island)
+	local f = island.Rocks
+	for _, c in ipairs(f:GetChildren()) do if c.Name:match("^Lookout_") then c:Destroy() end end
+	local out = {}
+	for n, s in ipairs(HIGH_SPOTS) do
+		local _, gy = groundAt(island, s[1], s[2])
+		local base = CFrame.new(s[1], gy, s[2]) * CFrame.Angles(0, math.rad((n * 47) % 360), 0)
+		high[s[3]](f, n, base, HG_PAL[s[4]], island)
+		table.insert(out, ("%d %s y%.0f"):format(n, s[3], gy))
+	end
+	local parts = 0
+	for _, c in ipairs(f:GetChildren()) do if c.Name:match("^Lookout_") then parts += 1 end end
+	return ("high ground: %s (%d parts)"):format(table.concat(out, ", "), parts)
 end
 
 return L
