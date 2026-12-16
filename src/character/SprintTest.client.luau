@@ -507,6 +507,51 @@ do
 	end
 	char:SetAttribute("SprintTestVersion", "1.26")
 end
+-- v1.27 (Island 4.3, Kepu 2026-12-15 "20% slower in swamp water (Recommended)"): while the character stands in a swamp pool
+--   (a ray straight down from the HumanoidRootPart, Include DinoIsland.Ground, hits a part named "Mud" whose hit point is below
+--   MUD_POOL_Y (0): island_v4_install pool beds are Mud at top -0.4; dry swamp mud is at 0 or higher), and is not in the air
+--   (FloorMaterial ~= Air), the part multiplier gets x SprintTestMudMul (default 0.8; clamped 0.3..1); MoveSpeedParts adds "mud".
+--   Checked every MUD_CHECK (0.2) s; a change re-applies. Creeks (Creek beds) are not slowed. Bots are not touched (BotServer).
+--   Switch: script attribute SprintTestMudEnabled (default true, read at each check and apply; false = 1.26).
+--   Diagnostic: character attribute MoveInMud (true / false).
+if script:GetAttribute("SprintTestMudEnabled") == nil then script:SetAttribute("SprintTestMudEnabled", true) end
+do
+	local MUD_CHECK, MUD_POOL_Y = 0.2, 0
+	local root = char:WaitForChild("HumanoidRootPart", 10)
+	local mudRay = RaycastParams.new()
+	mudRay.FilterType = Enum.RaycastFilterType.Include
+	local inMud = false
+	local function mudNow()
+		if script:GetAttribute("SprintTestMudEnabled") == false or not root or hum.FloorMaterial == Enum.Material.Air then return false end
+		local isl = workspace:FindFirstChild("DinoIsland")
+		local ground = isl and isl:FindFirstChild("Ground")
+		if not ground then return false end
+		mudRay.FilterDescendantsInstances = {ground}
+		local r = workspace:Raycast(root.Position, Vector3.new(0, -40, 0), mudRay)
+		return r ~= nil and r.Instance.Name == "Mud" and r.Position.Y < MUD_POOL_Y
+	end
+	local partSpeedV126 = partSpeed
+	partSpeed = function()
+		local mul, names, ends = partSpeedV126()
+		if inMud and script:GetAttribute("SprintTestMudEnabled") ~= false then
+			mul *= math.clamp(tonumber(script:GetAttribute("SprintTestMudMul")) or 0.8, 0.3, 1)
+			names = (names == "none" and "" or names .. "+") .. "mud"
+		end
+		return mul, names, ends
+	end
+	task.spawn(function()
+		while char.Parent and hum.Parent do
+			local m = mudNow()
+			if m ~= inMud then
+				inMud = m
+				char:SetAttribute("MoveInMud", m)
+				apply()
+			end
+			task.wait(MUD_CHECK)
+		end
+	end)
+	char:SetAttribute("SprintTestVersion", "1.27")
+end
 apply()
 
 local function cleanup()

@@ -35,12 +35,27 @@
 --   PreyWaterCuts, PreySpawnedAt; script PreyServerVersion, PreyServerState ("running" / "disabled" / "noIsland" /
 --   "noModels"), PreyCount, PreyCompies, PreyGroups, PreyZones ("Compy n · Chicken n · Crab n"), PreyZonesActive,
 --   PreySpawned, PreyDespawned, PreyKOs.
+-- v1.1 golden compies (Island 4.3; Kepu 2026-12-15 "Golden compies (Recommended)": "Gold, 2x food, only on the peak, mesa
+--   tops and deep swamp"; level-design practice: risk / reward, a reason to go to the dangerous places):
+--   * golden zones, picked once at start (same island = same zones), only on Island 4.x (DinoIsland IslandVersion major >= 4):
+--     Titan Peak top: dry "RockGround" tops >= GOLD_PEAK_Y (70) -> at most 1 zone; mesa tops: dry "Mesa" tops >= GOLD_MESA_Y (16)
+--     -> at most 3; deep swamp: dry "Mud" tops >= -0.4 within GOLD_SWAMP_R (160) of GOLD_SWAMP (-600, -250) (the Grand
+--     Mangrove, island_v4_generator LANDMARK_TREES) -> at most 1. Each list: sorted by X then Z, taken in order while
+--     GOLD_SPACING (80) from every zone already taken. PreyZones gets " · Golden n".
+--   * a golden zone spawns a compy group of GOLD_GROUP (1..2) golden compies under the 1.0 zone rules (a player within
+--     ZONE_ACTIVE, none within NO_POP, MAX_GROUPS / MAX_COMPIES), and not again until GOLD_RESPAWN (90) s after its group is
+--     gone (eaten / despawned).
+--   * a golden compy = the 1.0 compy with DummyMaxHealth x GOLD_FOOD_MUL (2: 30, so its carcass gives 2x food and
+--     GrowthServer 2x kill XP, and it takes 2x the bites), PreyGolden = true, DisplayName "Golden Compy", every body part that
+--     is not near-black / near-white tinted 75 % to GOLD, and a Sparkles "GoldSparkles" on its HumanoidRootPart.
+--   Switch: script attribute PreyGoldenEnabled (default true, read at start: false = no golden zones = 1.0).
+--   Diagnostics: script PreyGoldenZones (count), PreyGoldenSpawned; model PreyGolden.
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local RunService = game:GetService("RunService")
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local TICK = 0.1
 local ZONE_MAX, ZONE_SPACING, ZONE_ACTIVE, NO_POP = 6, 150, 300, 40
 local PLAYER_GROUPS, NEAR_MIN, NEAR_MAX = 2, 60, 150
@@ -52,6 +67,9 @@ local GRAZE_RADIUS, FLEE_DIST, GOAL_EVERY = 15, 20, 0.5
 local ROLL_TIME, GETUP_TIME = 0.4, 0.5
 local DIRS = {0, 45, -45, 90, -90, 135, -135}
 local COMPY_SCRIPTS = {"IdleAnimation", "StatusBadges", "PounceFX", "StunFX"}
+local GOLD_PEAK_Y, GOLD_MESA_Y, GOLD_SWAMP, GOLD_SWAMP_R = 70, 16, Vector3.new(-600, 0, -250), 160 -- v1.1
+local GOLD_SPACING, GOLD_GROUP, GOLD_RESPAWN, GOLD_FOOD_MUL = 80, {1, 2}, 90, 2
+local GOLD = Color3.fromRGB(232, 184, 58)
 
 script:SetAttribute("PreyServerVersion", VERSION)
 if script:GetAttribute("PreyEnabled") == nil then script:SetAttribute("PreyEnabled", true) end
@@ -158,6 +176,49 @@ do
 		for _, pos in ipairs(picked) do table.insert(zones, {kind = kind, pos = pos, group = nil}) end
 		table.insert(counts, ("%s %d"):format(kind, #picked))
 	end
+	-- v1.1 golden zones (see the header)
+	local nGold = 0
+	local major = tonumber(string.match(tostring(island:GetAttribute("IslandVersion") or ""), "^(%d+)")) or 0
+	if script:GetAttribute("PreyGoldenEnabled") ~= false and major >= 4 then
+		local function goldCands(test)
+			local list = {}
+			for _, p in ipairs(ground:GetChildren()) do
+				if p:IsA("BasePart") and test(p, p.Position.Y + p.Size.Y / 2) then
+					local q = flat(p.Position)
+					if dryGround(q) then table.insert(list, q) end
+				end
+			end
+			table.sort(list, function(a, b)
+				if a.X ~= b.X then return a.X < b.X end
+				return a.Z < b.Z
+			end)
+			return list
+		end
+		local function pickN(cands, n)
+			local chosen = {}
+			for _, c in ipairs(cands) do
+				if #chosen >= n then break end
+				local ok = true
+				for _, o in ipairs(chosen) do if (o - c).Magnitude < GOLD_SPACING then ok = false break end end
+				if ok then table.insert(chosen, c) end
+			end
+			return chosen
+		end
+		local sets = {
+			{pickN(goldCands(function(p, top) return p.Name == "RockGround" and top >= GOLD_PEAK_Y end), 1)},
+			{pickN(goldCands(function(p, top) return p.Name == "Mesa" and top >= GOLD_MESA_Y end), 3)},
+			{pickN(goldCands(function(p, top) return p.Name == "Mud" and top >= -0.4 and (flat(p.Position) - GOLD_SWAMP).Magnitude <= GOLD_SWAMP_R end), 1)},
+		}
+		for _, set in ipairs(sets) do
+			for _, pos in ipairs(set[1]) do
+				table.insert(zones, {kind = "Compy", pos = pos, group = nil, golden = true, readyAt = 0})
+				nGold += 1
+			end
+		end
+	end
+	table.insert(counts, ("Golden %d"):format(nGold))
+	script:SetAttribute("PreyGoldenZones", nGold)
+	script:SetAttribute("PreyGoldenSpawned", 0)
 	script:SetAttribute("PreyZones", table.concat(counts, " · "))
 end
 
@@ -219,6 +280,22 @@ local function spawnMember(g, pos)
 	local hrp = m:FindFirstChild("HumanoidRootPart")
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	if not (hrp and hum) then m:Destroy() return nil end
+	if g.golden then -- v1.1
+		m:SetAttribute("PreyGolden", true)
+		m:SetAttribute("DisplayName", "Golden Compy")
+		m:SetAttribute("DummyMaxHealth", (PM.STATS[g.kind].health or 15) * GOLD_FOOD_MUL)
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+				local h, sat, v = d.Color:ToHSV()
+				if v > 0.15 and not (sat < 0.12 and v > 0.85) then d.Color = d.Color:Lerp(GOLD, 0.75) end
+			end
+		end
+		local sp = Instance.new("Sparkles")
+		sp.Name = "GoldSparkles"
+		sp.SparkleColor = GOLD
+		sp.Parent = hrp
+		script:SetAttribute("PreyGoldenSpawned", (script:GetAttribute("PreyGoldenSpawned") or 0) + 1)
+	end
 	m:SetAttribute("PreyState", "graze")
 	m:SetAttribute("PreyGroup", g.id)
 	m:SetAttribute("PreyWaterCuts", 0)
@@ -241,13 +318,14 @@ local function spawnGroup(kind, centre, zone, player)
 	if g >= MAX_GROUPS then return nil end
 	local st = PM.STATS[kind]
 	local n = math.random(st.group[1], st.group[2])
+	if zone and zone.golden then n = math.random(GOLD_GROUP[1], GOLD_GROUP[2]) end -- v1.1
 	if kind == "Compy" then
 		n = math.min(n, MAX_COMPIES - compies)
 		if n < 1 then return nil end
 	end
 	nextGroupId += 1
 	local grp = {id = nextGroupId, kind = kind, centre = centre, members = {}, zone = zone, player = player,
-		state = "graze", stateUntil = 0, farSince = nil}
+		state = "graze", stateUntil = 0, farSince = nil, golden = zone ~= nil and zone.golden == true}
 	for i = 1, n do
 		local a = (i - 1) / n * 2 * math.pi
 		local q = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * 3
@@ -270,6 +348,7 @@ local function removeGroup(g, despawned)
 	g.members = {}
 	groups[g.id] = nil
 	if g.zone and g.zone.group == g then g.zone.group = nil end
+	if g.zone and g.zone.golden then g.zone.readyAt = os.clock() + GOLD_RESPAWN end -- v1.1
 end
 
 -- KO / pin roll (as BotServer 1.5's, copied) -----------------------------------------------------------------------------
@@ -518,8 +597,12 @@ end
 -- spawning ---------------------------------------------------------------------------------------------------------------
 local function topUp(players)
 	for _, z in ipairs(zones) do
-		if z.group and not groups[z.group.id] then z.group = nil end
-		if not z.group and playerWithin(z.pos, ZONE_ACTIVE, players) and not playerWithin(z.pos, NO_POP, players) then
+		if z.group and not groups[z.group.id] then
+			z.group = nil
+			if z.golden then z.readyAt = os.clock() + GOLD_RESPAWN end -- v1.1
+		end
+		local goldWait = z.golden and os.clock() < (z.readyAt or 0) -- v1.1
+		if not z.group and not goldWait and playerWithin(z.pos, ZONE_ACTIVE, players) and not playerWithin(z.pos, NO_POP, players) then
 			local hit = dryGround(z.pos)
 			if hit then z.group = spawnGroup(z.kind, Vector3.new(z.pos.X, hit.Position.Y, z.pos.Z), z, nil) end
 		end
