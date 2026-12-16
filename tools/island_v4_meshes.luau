@@ -20,11 +20,26 @@
 -- 1.1 (Kepu 2026-12-15 "All three (Recommended)", snow moss fix): a lookout group standing on "Snow" ground (ray down at its
 --   first part over DinoIsland.Ground) uses template LookoutSnow (AI snowy stone, asset 122644337824834) instead of Lookout,
 --   whose green moss looked wrong on snow. Everything else as 1.0.
+-- 1.2 (Kepu 2026-12-15 "AI trees + props (Recommended)", keeps: jungle, palm, pine, snowy pine, mangrove, rock, ice spire, log;
+--   redwood regenerated): AI looks over the trees and props. No collision / query / climb / tree-top shape changes:
+--   * M.trees: every Trees model keeps every part (names, boxes, CanCollide / CanQuery / CanTouch); its BaseParts get
+--     Transparency 1 and one no-collide / no-query / no-touch MeshPart "TreeLook_<tree name>" goes in DinoIsland.TreeLooks
+--     (a folder no script reads), stretched to the tree's bounding box (so the canopy sits where TreeTopServer's stand proxies
+--     are), yaw from the tree name (stable). Templates: JungleTree -> TreeJungle, CoconutPalm -> TreePalm, Redwood ->
+--     TreeRedwood, Pine -> TreePine (TreePineSnow when the ground under it is "Snow"), Mangrove -> TreeMangrove.
+--     The 1.1-look "LookNeedles" WedgeParts (decoration, CanCollide / CanQuery / CanTouch false, read by no script) are
+--     destroyed: hidden anyway, and they free 2064 parts for the 25000 limit.
+--   * M.props: Rocks parts named Rock_*, IceSpire_*, Log_* (boulders, ice spires, fallen logs; not Lookout_*) keep their box
+--     and get Transparency 1; a MeshPart "PropLook_<name>" (PropRock / PropLog) in DinoIsland.PropLooks has the same CFrame and
+--     Size (a log's long side, Y or X, gets the template's long side, Z, turned onto it); an ice spire (4 parts IceSpire_n,
+--     _mid, _tip, _shard) gets one PropIceSpire look "PropLook_IceSpire_n" over the group's world box.
+--   Code facts (grep 2026-12-15): no script compares a map part's Transparency (only dino bodies); scripts read Trees parts by
+--   name (Trunk*, Root, Canopy*, Leaves1-4, Crown, Frond, Tuft) and CanCollide / CanQuery; TreeLooks / PropLooks are read by none.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.1"
+M.VERSION = "1.2"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -123,6 +138,120 @@ function M.lookouts(island, T)
 		end
 	end
 	return ("lookouts: %d meshes over the tested steps"):format(meshes)
+end
+
+-- 1.2 trees and props ----------------------------------------------------------------------------------------------------
+local TREE_TEMPLATE = {JungleTree = "TreeJungle", CoconutPalm = "TreePalm", Redwood = "TreeRedwood", Pine = "TreePine",
+	Mangrove = "TreeMangrove"}
+local function nameYaw(name)
+	local h = 0
+	for i = 1, #name do h = (h * 31 + string.byte(name, i)) % 3600 end
+	return math.rad(h / 10)
+end
+local function looksFolder(island, name)
+	local f = island:FindFirstChild(name)
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = island
+	end
+	f:ClearAllChildren()
+	return f
+end
+local function lookPart(tpl, name, cf, size, parent)
+	local m = tpl:Clone()
+	m.Name = name
+	m.Size = size
+	m.CFrame = cf
+	m.Anchored = true
+	m.CanCollide, m.CanQuery, m.CanTouch = false, false, false
+	m.Parent = parent
+	return m
+end
+
+function M.trees(island, T)
+	local f = looksFolder(island, "TreeLooks")
+	local counts, needles, n = {}, 0, 0
+	for _, tree in ipairs(island.Trees:GetChildren()) do
+		local kind = tree.Name:match("^(%a+)_")
+		local tname = kind and TREE_TEMPLATE[kind]
+		if tname and tree:IsA("Model") then
+			if kind == "Pine" then
+				local _, g = groundAt(island, tree:GetPivot().Position.X, tree:GetPivot().Position.Z)
+				if g == "Snow" then tname = "TreePineSnow" end
+			end
+			local cf, size = tree:GetBoundingBox()
+			lookPart(template(T, tname), "TreeLook_" .. tree.Name, CFrame.new(cf.Position) * CFrame.Angles(0, nameYaw(tree.Name), 0), size, f)
+			for _, d in ipairs(tree:GetDescendants()) do
+				if d:IsA("BasePart") then
+					if d.Name == "LookNeedles" and not d.CanCollide and not d.CanQuery then
+						d:Destroy()
+						needles += 1
+					else
+						d.Transparency = 1
+					end
+				end
+			end
+			counts[tname] = (counts[tname] or 0) + 1
+			n += 1
+			if n % 100 == 0 then task.wait() end
+		end
+	end
+	local out = {}
+	for k, v in pairs(counts) do table.insert(out, k .. " " .. v) end
+	table.sort(out)
+	return ("trees: %d looks (%s), %d LookNeedles removed"):format(n, table.concat(out, ", "), needles)
+end
+
+function M.props(island, T)
+	local f = looksFolder(island, "PropLooks")
+	local rock, ice, log = template(T, "PropRock"), template(T, "PropIceSpire"), template(T, "PropLog")
+	local counts = {rock = 0, ice = 0, log = 0}
+	for _, p in ipairs(island.Rocks:GetChildren()) do
+		if p:IsA("BasePart") then
+			local s = p.Size
+			if p.Name:match("^Rock_") then
+				lookPart(rock, "PropLook_" .. p.Name, p.CFrame, s, f)
+				counts.rock += 1
+				p.Transparency = 1
+			elseif p.Name:match("^IceSpire_") then
+				-- a spire is 4 parts (IceSpire_n, _mid, _tip, _shard): one look over the group, below
+				p.Transparency = 1
+			elseif p.Name:match("^Log_") then
+				if s.Y >= s.X and s.Y >= s.Z then
+					-- long side Y (island_v4_look 1.0 turned logs): the template's long side (Z) onto the part's Y
+					lookPart(log, "PropLook_" .. p.Name, p.CFrame * CFrame.Angles(math.rad(90), 0, 0), Vector3.new(s.X, s.Z, s.Y), f)
+				elseif s.X > s.Z then
+					-- long side X: the template's Z turned onto the part's X
+					lookPart(log, "PropLook_" .. p.Name, p.CFrame * CFrame.Angles(0, math.rad(90), 0), Vector3.new(s.Z, s.Y, s.X), f)
+				else
+					lookPart(log, "PropLook_" .. p.Name, p.CFrame, s, f)
+				end
+				counts.log += 1
+				p.Transparency = 1
+			end
+		end
+	end
+	-- ice spires: one look per IceSpire_<n> group, over the group's world box
+	local groups = {}
+	for _, p in ipairs(island.Rocks:GetChildren()) do
+		local n = p:IsA("BasePart") and p.Name:match("^IceSpire_(%d+)")
+		if n then
+			local c, h = p.Position, p.Size / 2
+			local e = Vector3.new(math.abs(p.CFrame.RightVector.X) * h.X + math.abs(p.CFrame.UpVector.X) * h.Y + math.abs(p.CFrame.LookVector.X) * h.Z,
+				math.abs(p.CFrame.RightVector.Y) * h.X + math.abs(p.CFrame.UpVector.Y) * h.Y + math.abs(p.CFrame.LookVector.Y) * h.Z,
+				math.abs(p.CFrame.RightVector.Z) * h.X + math.abs(p.CFrame.UpVector.Z) * h.Y + math.abs(p.CFrame.LookVector.Z) * h.Z)
+			local g = groups[n] or {min = c - e, max = c + e}
+			g.min, g.max = g.min:Min(c - e), g.max:Max(c + e)
+			groups[n] = g
+		end
+	end
+	for n, g in pairs(groups) do
+		local size = g.max - g.min
+		lookPart(ice, "PropLook_IceSpire_" .. n, CFrame.new((g.min + g.max) / 2) * CFrame.Angles(0, nameYaw("IceSpire_" .. n), 0), size, f)
+		counts.ice += 1
+	end
+	return ("props: rock %d, ice spire %d, log %d"):format(counts.rock, counts.ice, counts.log)
 end
 
 return M
