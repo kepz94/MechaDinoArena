@@ -3928,3 +3928,16 @@ Model numbers are generator output (old version = the flag in the last column, b
 - HubLockRules 1.4: `ATTACK_PARTS.oswap` (Swap Pod padlocked on the islet; no switch).
 - Orbit Pods hook break (MDA-663): TrooSlotServer 1.7 `TrooSlotOrbitHoldBreakEnabled` (script, default true, read every frame), diagnostic `TrooSlotOrbitHoldBreaks`; Troodon stamps `HoldBreakBy`, `HoldBreakReason` ("orbitpods"), `HoldBreakAt`. HookServer 1.18 `HookHoldBreakEnabled` (read at each contact), `HookHoldBreaks`, Pachy `HookBrokenAt`. TheriMovesServer 1.17 `TheriMovesHoldBreakEnabled`, `TheriMovesReelBreaks`, Theri `TheriReelBrokenAt`, TheriReelResult "released". HookPull 1.2 `HookPullBreakEnabled` (character, read every frame), diagnostic `HookPullCut`.
 - Micro Missiles aim (2026-12-15): MicroMissileServer 1.2 `MicroAimLockEnabled` (script, default true, read per volley), character diagnostic `MicroAimLock`; AimLockHUD 1.6 `AimLockHUDMicroEnabled` (script, default true, read at start).
+
+## Island pickups (PickupServer 1.0 / PickupToast 1.0 / SprintTest 1.28)
+| Attribute | On | Meaning |
+|---|---|---|
+| PickupsEnabled | PickupServer script | false = every pickup hidden, nothing taken |
+| PickupServerVersion / PickupServerState / PickupSpots / PickupTakes | PickupServer script | Diagnostics |
+| PickupKind / PickupBuff / PickupIndex | DinoIsland.Pickups.PickupOrb | Spot kind (peak / mesa / swamp / lookout), buff (heal / speed / shield) |
+| PickupSpeedUntil / PickupSpeedMul | character | Speed pickup (server time, x1.3) |
+| PickupShieldUntil | character | Pickup shield end (also written to EnergyShieldUntil) |
+| PickupLastKind / PickupLastAmount / PickupLastSpot / PickupLastAt | character | Last take (PickupLastAt last) |
+| PickupToastEnabled / PickupToastShown | PickupToast LocalScript | Toast switch / count |
+| SprintTestPickupEnabled | SprintTest | false = 1.27 |
+| SprintTestMudEnabled / SprintTestMudMul / MoveInMud | SprintTest / character | Swamp pool slow (1.27) |

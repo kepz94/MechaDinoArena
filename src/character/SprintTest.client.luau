@@ -552,6 +552,39 @@ do
 	end)
 	char:SetAttribute("SprintTestVersion", "1.27")
 end
+-- v1.28 (PickupServer 1.0, Island 4.3; Kepu 2026-12-15 17:44 "A" on docs/mockups/risky_pickups_v0.1.html):
+--   * speed pickup: while PickupSpeedUntil (server time) is ahead, the part multiplier gets x PickupSpeedMul (clamped 1..2);
+--     MoveSpeedParts adds "pickup"; the end time is scheduled like every part end.
+--   * shield pickup: PickupServer writes EnergyShieldUntil = PickupShieldUntil. When the two are equal and ahead (the pickup owns
+--     the shield, not the raptor's Energy Shield button), the 1.6 "shield" multiplier (EnergyShieldSpeedMul, the button's
+--     slow) is taken back out, so a pickup shield never slows.
+--   Re-applied when PickupSpeedUntil / PickupSpeedMul / PickupShieldUntil change.
+--   Switch: script attribute SprintTestPickupEnabled (default true, read at each apply; false = 1.27).
+if script:GetAttribute("SprintTestPickupEnabled") == nil then script:SetAttribute("SprintTestPickupEnabled", true) end
+do
+	local partSpeedV127 = partSpeed
+	partSpeed = function()
+		local mul, names, ends = partSpeedV127()
+		if script:GetAttribute("SprintTestPickupEnabled") ~= false then
+			local t = workspace:GetServerTimeNow()
+			local su, sm = char:GetAttribute("PickupSpeedUntil"), char:GetAttribute("PickupSpeedMul")
+			if typeof(su) == "number" and typeof(sm) == "number" and t < su then
+				mul *= math.clamp(sm, 1, 2)
+				names = (names == "none" and "" or names .. "+") .. "pickup"
+				table.insert(ends, su)
+			end
+			local pu, eu, em = char:GetAttribute("PickupShieldUntil"), char:GetAttribute("EnergyShieldUntil"), char:GetAttribute("EnergyShieldSpeedMul")
+			if typeof(pu) == "number" and pu == eu and t < pu and typeof(em) == "number" and em > 0 then
+				mul /= em
+			end
+		end
+		return mul, names, ends
+	end
+	for _, a in ipairs({"PickupSpeedUntil", "PickupSpeedMul", "PickupShieldUntil"}) do
+		char:GetAttributeChangedSignal(a):Connect(apply)
+	end
+	char:SetAttribute("SprintTestVersion", "1.28")
+end
 apply()
 
 local function cleanup()
