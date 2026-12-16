@@ -35,11 +35,14 @@
 --     _mid, _tip, _shard) gets one PropIceSpire look "PropLook_IceSpire_n" over the group's world box.
 --   Code facts (grep 2026-12-15): no script compares a map part's Transparency (only dino bodies); scripts read Trees parts by
 --   name (Trunk*, Root, Canopy*, Leaves1-4, Crown, Frond, Tuft) and CanCollide / CanQuery; TreeLooks / PropLooks are read by none.
+-- 1.3 (Kepu 2026-12-15 "Mix in a broadleaf tree (Recommended)": the jungle read as one big palm field): a JungleTree whose
+--   name hash (h = h * 31 + byte, mod 100) is below JUNGLE_BROAD_PCT (55) uses template TreeJungleBroad (AI rainforest
+--   broadleaf, layered crown, vines) when it exists; the rest keep TreeJungle. Everything else as 1.2.
 -- Undo: ServerStorage.DinoArcade_TestAreaBackup.DinoIsland_v4.3 (built by island_v4_look 1.2, untouched).
 -- Usage (Studio Edit): local M = <this chunk>; local T = game.ServerStorage.IslandMeshTemplates
 --   M.landmarks(workspace.DinoIsland, T); M.lookouts(workspace.DinoIsland, T)
 local M = {}
-M.VERSION = "1.2"
+M.VERSION = "1.3"
 
 local PLASTIC_PHYS = PhysicalProperties.new(Enum.Material.Plastic)
 local POINTS = {{"Frost", 0, -380}, {"Redwood", 330, -210}, {"Mesa", 240, 320}, {"Jungle", -250, 300}, {"Swamp", -360, -120}}
@@ -143,6 +146,7 @@ end
 -- 1.2 trees and props ----------------------------------------------------------------------------------------------------
 local TREE_TEMPLATE = {JungleTree = "TreeJungle", CoconutPalm = "TreePalm", Redwood = "TreeRedwood", Pine = "TreePine",
 	Mangrove = "TreeMangrove"}
+M.JUNGLE_BROAD_PCT = 55
 local function nameYaw(name)
 	local h = 0
 	for i = 1, #name do h = (h * 31 + string.byte(name, i)) % 3600 end
@@ -176,6 +180,11 @@ function M.trees(island, T)
 		local kind = tree.Name:match("^(%a+)_")
 		local tname = kind and TREE_TEMPLATE[kind]
 		if tname and tree:IsA("Model") then
+			if kind == "JungleTree" and T:FindFirstChild("TreeJungleBroad") then
+				local h = 0
+				for i = 1, #tree.Name do h = (h * 31 + string.byte(tree.Name, i)) % 100 end
+				if h < M.JUNGLE_BROAD_PCT then tname = "TreeJungleBroad" end
+			end
 			if kind == "Pine" then
 				local _, g = groundAt(island, tree:GetPivot().Position.X, tree:GetPivot().Position.Z)
 				if g == "Snow" then tname = "TreePineSnow" end
